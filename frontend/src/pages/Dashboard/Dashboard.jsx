@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import Badge from '../../components/ui/Badge';
 import DueDate from '../../components/ui/DueDate';
 import ReportsPanel from '../../components/ReportsPanel';
+import { ACTION_LABELS } from '../../utils/auditLabels';
 import './Dashboard.css';
 
 function StatCard({ icon: Icon, label, value, color, sub, onClick }) {
@@ -25,16 +26,6 @@ function StatCard({ icon: Icon, label, value, color, sub, onClick }) {
   );
 }
 
-const ACTION_LABELS = {
-  login: 'Inicio de sesión', create_loan: 'Préstamo registrado', update_loan: 'Préstamo modificado',
-  register_return: 'Devolución registrada', create_item: 'Artículo creado', reactivate_item: 'Artículo reactivado',
-  update_item: 'Artículo editado', create_user: 'Usuario creado', update_user: 'Usuario editado',
-  change_item_status: 'Estado cambiado', delete_item: 'Artículo dado de baja', move_item_units: 'Unidades revisadas',
-  approve_order: 'Pedido aprobado', cancel_order: 'Pedido cancelado', student_cancel_order: 'Pedido cancelado por estudiante',
-  student_register: 'Registro de estudiante', activate_student: 'Estudiante activado', deactivate_student: 'Estudiante desactivado',
-  request_reset_password: 'Solicitud de contraseña', reset_student_password: 'Contraseña de estudiante restablecida',
-  export_report: 'Reporte descargado', BACKUP_DB: 'Respaldo generado', update_profile: 'Perfil actualizado',
-};
 
 export default function Dashboard() {
   const [data, setData] = useState(null);

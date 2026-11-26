@@ -11,7 +11,7 @@ import './Sidebar.css';
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/inventory', icon: Package, label: 'Inventario' },
+  { to: '/inventory', icon: Package, label: 'Inventario préstamos' },
   { to: '/lab-inventory', icon: Warehouse, label: 'Inventario general' },
   { to: '/loans', icon: ArrowLeftRight, label: 'Préstamos' },
   { to: '/returns', icon: RotateCcw, label: 'Devoluciones' },

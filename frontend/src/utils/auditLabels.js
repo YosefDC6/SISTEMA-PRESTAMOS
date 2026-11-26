@@ -1,0 +1,20 @@
+// Nombres legibles de las acciones de la bitácora (Dashboard e Historial)
+export const ACTION_LABELS = {
+  login: 'Inicio de sesión', create_loan: 'Préstamo registrado', update_loan: 'Préstamo modificado',
+  register_return: 'Devolución registrada', create_item: 'Artículo de préstamo creado', reactivate_item: 'Artículo reactivado',
+  update_item: 'Artículo editado', create_user: 'Usuario creado',
+  update_user: 'Usuario editado', change_item_status: 'Estado de artículo cambiado',
+  move_item_units: 'Unidades revisadas', delete_item: 'Artículo dado de baja', create_category: 'Categoría creada',
+  update_category: 'Categoría editada', activate_user: 'Usuario activado', deactivate_user: 'Usuario desactivado',
+  reset_password: 'Contraseña restablecida', change_password: 'Contraseña cambiada',
+  toggle_category: 'Categoría activada/desactivada', approve_order: 'Pedido aprobado',
+  cancel_order: 'Pedido cancelado', student_cancel_order: 'Pedido cancelado por estudiante',
+  student_register: 'Registro de estudiante', activate_student: 'Estudiante activado',
+  deactivate_student: 'Estudiante desactivado', request_reset_password: 'Solicitud de contraseña',
+  reset_student_password: 'Contraseña de estudiante restablecida', export_report: 'Reporte descargado',
+  BACKUP_DB: 'Respaldo generado', update_profile: 'Perfil actualizado',
+  admin_reset_own_password: 'Contraseña propia restablecida',
+  import_items: 'Inventario de préstamos importado', create_asset: 'Registro agregado al inventario general',
+  update_asset: 'Registro del inventario general editado', delete_asset: 'Registro del inventario general eliminado',
+  import_assets: 'Inventario general importado',
+};

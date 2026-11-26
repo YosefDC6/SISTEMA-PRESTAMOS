@@ -84,7 +84,7 @@ export default function Inventory() {
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
-      doc.text('REPORTE GENERAL DE INVENTARIO', 282, 12, { align: 'right' });
+      doc.text('INVENTARIO DE PRÉSTAMOS', 282, 12, { align: 'right' });
 
       doc.setTextColor(80, 80, 80);
       doc.setFont('helvetica', 'normal');
@@ -176,7 +176,7 @@ export default function Inventory() {
       });
 
       const formattedDate = new Date().toISOString().slice(0, 10);
-      doc.save(`inventario_redes_${formattedDate}.pdf`);
+      doc.save(`inventario_prestamos_${formattedDate}.pdf`);
     } catch (err) {
       console.error(err);
       setError('Error al generar el PDF del inventario');
@@ -256,8 +256,8 @@ export default function Inventory() {
     <div className="animate-fade-in">
       <div className="flex-between" style={{ marginBottom: 24 }}>
         <div>
-          <h1 className="page-title">Inventario</h1>
-          <p className="page-subtitle">{sortedItems.length} artículo(s) encontrado(s)</p>
+          <h1 className="page-title">Inventario de préstamos</h1>
+          <p className="page-subtitle">Material que los estudiantes pueden pedir · {sortedItems.length} artículo(s)</p>
         </div>
         <div className="flex-gap" style={{ flexWrap: 'wrap' }}>
           <Button

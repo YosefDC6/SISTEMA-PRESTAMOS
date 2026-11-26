@@ -122,3 +122,7 @@ select.form-input { text-overflow: ellipsis; }
 @media (max-width: 600px) {
   .inv-table td { max-width: 240px; }
 }
+
+/* Panel de reportes dentro de su tarjeta del dashboard: con margen interior */
+.dash-card > .reports-panel { padding: 16px 20px 20px; }
+.reports-panel .report-btn { min-width: 0; }
