@@ -91,3 +91,49 @@ test('CSV escapa comas, comillas y fórmulas', () => {
   const out = toCsv([{ header: 'Nombre', key: 'n' }, { header: 'Doble', key: (r) => r.v * 2 }], [{ n: 'Cable', v: 3 }]);
   assert.ok(out.startsWith('﻿Nombre,Doble\r\nCable,6'));
 });
+
+// ── Importación de inventario ───────────────────────────────────
+import {
+  normalize, parseYesNo, parseCondition, parseDateOnly, parseQty, checkCategory, readImportRequest, formatCode, hasValue,
+} from '../src/utils/importer.js';
+
+test('importer: normalize, sí/no y estado', () => {
+  assert.equal(normalize('  Cables   de CONSOLA '), 'cables de consola');
+  assert.equal(normalize('Módulos y Tarjetas'), 'modulos y tarjetas');
+  assert.equal(parseYesNo('Sí'), true);
+  assert.equal(parseYesNo('no'), false);
+  assert.equal(parseYesNo('', false), false);
+  assert.equal(parseCondition('Dañado'), 'damaged');
+  assert.equal(parseCondition('de baja'), 'retired');
+  assert.equal(parseCondition(''), 'good');
+  assert.equal(parseCondition('roto en mil pedazos'), null);
+});
+
+test('importer: fechas, cantidades y categorías', () => {
+  assert.equal(parseDateOnly('2024-02-29'), '2024-02-29');
+  assert.equal(parseDateOnly(''), null);
+  throws400(() => parseDateOnly('2023-02-29'), /inválida/);
+  assert.equal(parseDateOnly('31/12/2024'), '2024-12-31');
+  assert.equal(parseDateOnly('2024-3-5'), '2024-03-05');
+  throws400(() => parseDateOnly('31/02/2024'), /inválida/);
+  throws400(() => parseDateOnly('ayer'), /inválida/);
+  assert.equal(parseQty('5', 'La cantidad'), 5);
+  assert.equal(parseQty('', 'La cantidad', 1), 1);
+  throws400(() => parseQty('', 'La cantidad'), /requerida/);
+  throws400(() => parseQty('-2', 'La cantidad'), /entero/);
+  const active = new Set([1, 3]);
+  assert.equal(checkCategory('3', active), 3);
+  assert.equal(checkCategory('', active, false), null);
+  throws400(() => checkCategory('2', active), /desactivada/);
+  throws400(() => checkCategory('', active), /categoría/);
+  assert.equal(hasValue(' '), false);
+  assert.equal(hasValue(0), true);
+});
+
+test('importer: petición y códigos', () => {
+  throws400(() => readImportRequest({ rows: [] }), /No hay filas/);
+  throws400(() => readImportRequest({ rows: new Array(2001).fill({}) }), /Máximo/);
+  assert.deepEqual(readImportRequest({ rows: [{}], mode: 'update' }).mode, 'update');
+  assert.equal(readImportRequest({ rows: [{}], mode: 'raro' }).mode, 'skip');
+  assert.equal(formatCode('LAB', 7), 'LAB-007');
+});

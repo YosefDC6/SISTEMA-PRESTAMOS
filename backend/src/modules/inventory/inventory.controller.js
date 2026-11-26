@@ -5,6 +5,11 @@ import {
 } from '../../utils/http.js';
 import { refreshItemStatus, overdueExpr } from '../../utils/stock.js';
 import { storeImage, deleteStoredImage } from '../../utils/images.js';
+import {
+  readImportRequest, activeCategoryIds, rowNumber, parseYesNo, parseQty, checkCategory,
+  nextCodeNumber, formatCode,
+  hasValue,
+} from '../../utils/importer.js';
 
 const ITEM_STATUSES = ['available', 'loaned', 'review', 'out_of_service'];
 
@@ -419,4 +424,113 @@ export const getCatalog = async (req, res, next) => {
     );
     res.json(result.rows);
   } catch (err) { next(err); }
+};
+
+/**
+ * Importa artículos al inventario de PRÉSTAMOS desde un CSV/Excel ya leído
+ * por el navegador. body: { rows: [{ _row, code, name, category_id, model,
+ * description, total_qty, min_stock, observations, visible_to_students }],
+ * mode: 'skip' | 'update' }.
+ *  - Código vacío → se genera ITEM-###.
+ *  - Código existente activo → se omite (mode 'skip') o se actualiza ('update').
+ *  - Código de un artículo dado de baja → se reactiva con los datos del archivo.
+ *  - Solo se aceptan categorías existentes y activas.
+ * Las filas con error se reportan y no detienen las demás.
+ */
+export const importItems = async (req, res, next) => {
+  let client;
+  try {
+    const { rows, mode } = readImportRequest(req.body);
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const catIds = await activeCategoryIds(client);
+    let nextNum = await nextCodeNumber(client, 'items', 'ITEM');
+    const seen = new Set();
+    const result = { created: 0, updated: 0, reactivated: 0, skipped: 0, errors: [] };
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i] || {};
+      const row = rowNumber(r, i);
+      try {
+        const name = cleanText(r.name, 255);
+        if (!name) throw badRequest('Falta el nombre.');
+        const category_id = checkCategory(r.category_id, catIds);
+        const total_qty = parseQty(r.total_qty, 'La cantidad');
+        const min_stock = parseQty(r.min_stock, 'El stock mínimo', 0);
+        const d = {
+          name, category_id, total_qty, min_stock,
+          description: cleanText(r.description, 2000),
+          model: cleanText(r.model, 100),
+          observations: cleanText(r.observations, 2000),
+          visible_to_students: parseYesNo(r.visible_to_students, true),
+        };
+        let code = cleanText(r.code, 100);
+        if (!code) code = formatCode('ITEM', nextNum++);
+        const key = code.toUpperCase();
+        if (seen.has(key)) throw badRequest(`El código "${code}" está repetido en el archivo.`);
+        seen.add(key);
+
+        await client.query('SAVEPOINT fila');
+        try {
+          const cur = (await client.query('SELECT * FROM items WHERE code = $1 FOR UPDATE', [code])).rows[0];
+          if (!cur) {
+            await client.query(
+              `INSERT INTO items (code, name, category_id, description, model, total_qty, available_qty, min_stock, observations, visible_to_students)
+               VALUES ($1,$2,$3,$4,$5,$6,$6,$7,$8,$9)`,
+              [code, d.name, d.category_id, d.description, d.model, d.total_qty, d.min_stock, d.observations, d.visible_to_students]
+            );
+            result.created++;
+          } else if (!cur.active) {
+            await client.query(
+              `UPDATE items SET active = TRUE, name=$1, category_id=$2, description=$3, model=$4,
+                      total_qty=$5, available_qty=$5, review_qty=0, damaged_qty=0, min_stock=$6,
+                      observations=$7, visible_to_students=$8, status='available'
+               WHERE id=$9`,
+              [d.name, d.category_id, d.description, d.model, d.total_qty, d.min_stock, d.observations, d.visible_to_students, cur.id]
+            );
+            result.reactivated++;
+          } else if (mode === 'update') {
+            // Celdas vacías conservan lo que ya estaba
+            if (!hasValue(r.min_stock)) d.min_stock = cur.min_stock;
+            if (!hasValue(r.visible_to_students)) d.visible_to_students = cur.visible_to_students;
+            if (!hasValue(r.category_id)) d.category_id = cur.category_id;
+            const outOfStock = cur.total_qty - cur.available_qty;
+            if (d.total_qty < outOfStock)
+              throw badRequest(`"${code}": la cantidad no puede ser menor a ${outOfStock} (unidades prestadas, en revisión o dañadas).`);
+            await client.query(
+              `UPDATE items SET name=$1, category_id=$2, description=COALESCE($3, description), model=COALESCE($4, model),
+                      total_qty=$5, available_qty=$6, min_stock=$7, observations=COALESCE($8, observations),
+                      visible_to_students=$9
+               WHERE id=$10`,
+              [d.name, d.category_id, d.description, d.model, d.total_qty, d.total_qty - outOfStock,
+               d.min_stock, d.observations, d.visible_to_students, cur.id]
+            );
+            await refreshItemStatus(client, cur.id);
+            result.updated++;
+          } else {
+            result.skipped++;
+          }
+          await client.query('RELEASE SAVEPOINT fila');
+        } catch (e) {
+          await client.query('ROLLBACK TO SAVEPOINT fila');
+          throw e;
+        }
+      } catch (e) {
+        if (!(e instanceof HttpError) && !/^[0-9A-Z]{5}$/.test(e.code || '')) throw e; // solo errores de datos (SQLSTATE)
+        result.errors.push({ row, error: e instanceof HttpError ? e.message : 'Dato inválido para la base de datos.' });
+      }
+    }
+
+    await client.query('COMMIT');
+    await logAudit(req.user.id, 'import_items', 'item', null, {
+      created: result.created, updated: result.updated, reactivated: result.reactivated,
+      skipped: result.skipped, errors: result.errors.length,
+    });
+    res.json(result);
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    if (client) client.release();
+  }
 };

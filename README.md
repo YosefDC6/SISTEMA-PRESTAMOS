@@ -91,6 +91,24 @@ Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de 
 - **`prestamos.local` no abre en un equipo**: usa la dirección con IP de la consola; revisa que el firewall permita redes privadas.
 - **`npm install` falla en `bcrypt`**: en Windows instala las "Herramientas de compilación de C++" o cambia a Node 20 LTS.
 
+## Inventario general e importación desde Excel
+
+- **Inventario general** (menú lateral): todo lo que hay en el laboratorio (equipo de racks, herramientas,
+  mobiliario, etc.) con marca, modelo, número de serie, número de inventario, ubicación, estado y resguardo.
+  **Solo lo ve el personal**: no aparece en el catálogo ni en los pedidos de los estudiantes, y no mueve
+  existencias de préstamos. Se puede filtrar, buscar y exportar a CSV.
+- **Importar CSV / Excel** (en *Inventario* y en *Inventario general*, solo administradores):
+  acepta `.xlsx`, `.xlsm` y `.csv` (coma, punto y coma o tabulador; UTF-8 o ANSI).
+  Los `.xls` viejos se deben guardar como `.xlsx` o `.csv` desde Excel.
+  1. La primera fila del archivo son los encabezados; las columnas se reconocen solas
+     (puedes cambiarlas). Hay una plantilla para descargar.
+  2. Solo se aceptan **categorías que ya existen y están activas**. Los valores que no coinciden
+     se asignan a una categoría existente o se descartan; también puedes elegir qué categorías importar.
+  3. Si el código ya existe: omitir la fila o actualizar el registro (las celdas vacías conservan lo que tenía).
+     Filas sin código reciben uno automático (`ITEM-###` / `LAB-###`).
+  4. Se muestra una vista previa antes de guardar y, al final, qué filas fallaron y por qué.
+     Máximo 2000 filas por archivo.
+
 ## Respaldo
 
 Desde la app: **Copia de Seguridad → Generar y Descargar Backup**.

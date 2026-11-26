@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Plus, Search, Edit2, Trash2, ToggleLeft, Package, Download, Tag, Wrench } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ToggleLeft, Package, Download, Tag, Wrench, Upload } from 'lucide-react';
 import { inventoryAPI } from '../../api/inventory';
 import { categoriesAPI } from '../../api/categories';
 import { useAuth } from '../../context/AuthContext';
@@ -12,6 +12,20 @@ import Modal from '../../components/ui/Modal';
 import ItemModal from './ItemModal';
 import UnitsModal from './UnitsModal';
 import LabelsModal from './LabelsModal';
+import ImportModal from '../../components/ImportModal';
+
+// Columnas que se pueden importar desde CSV/Excel (aliases = otros nombres de encabezado)
+const IMPORT_FIELDS = [
+  { key: 'code', label: 'Código', aliases: ['clave', 'id', 'codigo articulo', 'no'], example: '', hint: 'Vacío = código automático' },
+  { key: 'name', label: 'Nombre', required: true, aliases: ['articulo', 'nombre articulo', 'producto', 'equipo', 'material', 'descripcion corta'], example: 'Cable de consola RJ45-DB9' },
+  { key: 'category_id', label: 'Categoría', type: 'category', aliases: ['categoria', 'tipo', 'clasificacion', 'grupo'] },
+  { key: 'total_qty', label: 'Cantidad', type: 'number', required: true, aliases: ['cantidad total', 'total', 'existencia', 'existencias', 'piezas', 'unidades', 'stock'], example: '10' },
+  { key: 'min_stock', label: 'Stock mínimo', type: 'number', aliases: ['minimo', 'stock minimo', 'min'], example: '2' },
+  { key: 'model', label: 'Modelo', aliases: ['marca modelo', 'no parte'], example: '' },
+  { key: 'description', label: 'Descripción', aliases: ['detalle', 'detalles'], example: '' },
+  { key: 'observations', label: 'Observaciones', aliases: ['notas', 'comentarios', 'nota'], example: '' },
+  { key: 'visible_to_students', label: 'Visible para estudiantes', aliases: ['visible', 'visibilidad', 'mostrar'], example: 'Sí', hint: 'Sí / No (vacío = Sí)' },
+];
 import './Inventory.css';
 
 const STATUS_OPTIONS = [
@@ -41,6 +55,7 @@ export default function Inventory() {
   const [unitsItem, setUnitsItem] = useState(null);
   const [selected, setSelected] = useState(new Set());
   const [labelsOpen, setLabelsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [error, setError] = useState('');
@@ -258,6 +273,11 @@ export default function Inventory() {
             Descargar PDF
           </Button>
           {isAdmin && (
+            <Button variant="secondary" icon={<Upload size={16} />} onClick={() => setImportOpen(true)}>
+              Importar CSV / Excel
+            </Button>
+          )}
+          {isAdmin && (
             <Button icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>
               Nuevo artículo
             </Button>
@@ -399,6 +419,20 @@ export default function Inventory() {
       )}
 
       {labelsOpen && <LabelsModal items={labelItems} onClose={() => setLabelsOpen(false)} />}
+
+      {isAdmin && (
+        <ImportModal
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          onDone={load}
+          title="Importar inventario de préstamos"
+          targetLabel="inventario de préstamos"
+          fields={IMPORT_FIELDS}
+          categories={categories}
+          onImport={inventoryAPI.importRows}
+          templateName="plantilla_inventario_prestamos.csv"
+        />
+      )}
 
       <Modal open={!!statusModal} onClose={() => setStatusModal(null)} title="Cambiar estado"
         footer={<>

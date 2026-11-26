@@ -16,7 +16,7 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
    "test": "node --test"
    ```
 5. Arranca el backend normalmente. Las migraciones corren solas **antes** de abrir el puerto
-   (crean la tabla `schema_migrations` y aplican 5 cambios). Si algo falla, el servidor no arranca y te dice cuál.
+   (crean la tabla `schema_migrations` y aplican los cambios pendientes). Si algo falla, el servidor no arranca y te dice cuál.
 6. Opcional: `npm run migrate:images` pasa las fotos que hoy están en base64 dentro de la BD a archivos en `backend/uploads/`.
    Si no lo corres, se convierten solas la próxima vez que edites cada artículo.
 7. Los estudiantes tendrán que **volver a iniciar sesión** (sus tokens ahora usan otro secreto).
@@ -68,6 +68,16 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Opcional: `STUDENT_REQUIRE_APPROVAL=true` hace que las cuentas nuevas esperen activación del personal.
 - Historial de devoluciones dentro del detalle del préstamo.
 - La página de pedidos se actualiza sola cada 30 s.
+
+## Inventario general, importación y ajustes visuales
+
+- Nuevo **Inventario general** del laboratorio (tabla `lab_assets`, migración `006_inventario_general`,
+  rutas `/api/assets`), oculto a estudiantes. Incluido en el respaldo.
+- **Importar CSV / Excel** en ambos inventarios (`POST /api/items/import` y `/api/assets/import`):
+  el navegador lee el archivo (sin librerías externas) y el servidor vuelve a validar cada fila en una
+  transacción; una fila con error no detiene las demás.
+- Textos largos ya no se salen de cartas, recuadros, insignias ni botones; las tablas se desplazan
+  horizontalmente dentro de su recuadro en pantallas chicas.
 
 ## Mantenimiento
 

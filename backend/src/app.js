@@ -21,6 +21,7 @@ import studentsRoutes from './modules/students/students.routes.js';
 import ordersRoutes from './modules/orders/orders.routes.js';
 import backupRoutes from './modules/backup/backup.routes.js';
 import reportsRoutes from './modules/reports/reports.routes.js';
+import assetsRoutes from './modules/assets/assets.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -128,6 +129,7 @@ app.use('/api/students', studentsRoutes);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/backup', backupRoutes);
 app.use('/api/reports', reportsRoutes);
+app.use('/api/assets', assetsRoutes);
 
 app.get('/api/health', async (req, res) => {
   try {

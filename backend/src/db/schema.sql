@@ -68,6 +68,29 @@ CREATE TABLE IF NOT EXISTS items (
   CONSTRAINT items_damaged_qty_check CHECK (damaged_qty >= 0)
 );
 
+-- Inventario general del laboratorio: todo lo que hay (equipo, mobiliario,
+-- consumibles). No se presta y los estudiantes no lo ven.
+CREATE TABLE IF NOT EXISTS lab_assets (
+  id SERIAL PRIMARY KEY,
+  code VARCHAR(100) NOT NULL UNIQUE,
+  name VARCHAR(255) NOT NULL,
+  category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+  brand VARCHAR(100),
+  model VARCHAR(100),
+  serial_number VARCHAR(150),
+  inventory_number VARCHAR(100),
+  quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 0),
+  location VARCHAR(150),
+  condition VARCHAR(20) NOT NULL DEFAULT 'good'
+    CHECK (condition IN ('good', 'fair', 'damaged', 'retired')),
+  responsible VARCHAR(150),
+  acquired_at DATE,
+  observations TEXT,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
 -- Pedidos realizados por estudiantes (NO descuentan inventario)
 CREATE TABLE IF NOT EXISTS orders (
   id SERIAL PRIMARY KEY,
@@ -149,6 +172,8 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE INDEX IF NOT EXISTS idx_items_code ON items(code);
 CREATE INDEX IF NOT EXISTS idx_items_category ON items(category_id);
 CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
+CREATE INDEX IF NOT EXISTS idx_assets_category ON lab_assets(category_id);
+CREATE INDEX IF NOT EXISTS idx_assets_active ON lab_assets(active);
 CREATE INDEX IF NOT EXISTS idx_loans_student ON loans(student_id);
 CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status);
 CREATE INDEX IF NOT EXISTS idx_loans_due ON loans(due_date) WHERE status <> 'returned';

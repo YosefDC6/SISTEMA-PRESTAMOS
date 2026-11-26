@@ -5,6 +5,7 @@ import StudentLayout from './components/layout/StudentLayout';
 import Login from './pages/Login/Login';
 import Dashboard from './pages/Dashboard/Dashboard';
 import Inventory from './pages/Inventory/Inventory';
+import LabInventory from './pages/LabInventory/LabInventory';
 import Loans from './pages/Loans/Loans';
 import Returns from './pages/Returns/Returns';
 import UsersPage from './pages/Users/Users';
@@ -76,6 +77,7 @@ function AppRoutes() {
       {/* ── Panel administrativo ───────────────────────────────────── */}
       <Route path="/" element={<PrivateRoute><Layout><Dashboard /></Layout></PrivateRoute>} />
       <Route path="/inventory" element={<PrivateRoute><Layout><Inventory /></Layout></PrivateRoute>} />
+      <Route path="/lab-inventory" element={<PrivateRoute><Layout><LabInventory /></Layout></PrivateRoute>} />
       <Route path="/loans" element={<PrivateRoute><Layout><Loans /></Layout></PrivateRoute>} />
       <Route path="/returns" element={<PrivateRoute><Layout><Returns /></Layout></PrivateRoute>} />
       <Route path="/orders" element={<PrivateRoute><Layout><OrdersPage /></Layout></PrivateRoute>} />

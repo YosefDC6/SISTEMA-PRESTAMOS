@@ -14,6 +14,7 @@ const TABLES = [
   'students',
   'categories',
   'items',
+  'lab_assets',
   'orders',
   'order_items',
   'loans',

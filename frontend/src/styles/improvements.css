@@ -65,3 +65,60 @@
 .cancel-reason { font-size: 0.8rem; color: var(--color-out-of-service); margin-top: 4px; }
 
 .scan-hint { font-size: 0.72rem; color: var(--color-text-muted); margin: -6px 0 10px; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   Textos que no se salen de cartas, recuadros ni tablas
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Palabras largas (códigos, números de serie, correos, URLs) parten en
+   lugar de desbordar su contenedor. */
+body { overflow-wrap: break-word; }
+
+/* Los contenedores flex/grid por defecto no se encogen por debajo de su
+   contenido (min-width:auto); con 0 el texto se ajusta al ancho real. */
+.page-wrapper, .page-wrapper > *, main, .student-main, .student-user-text, .modal, .modal-body, .grid-2, .form-group { min-width: 0; }
+
+/* Cartas, recuadros y listas: el texto se ajusta al borde */
+[class*="-card"], [class*="-item"], [class*="-name"], [class*="-title"],
+[class*="-info"], [class*="-content"], [class*="-meta"], [class*="-detail"],
+[class*="-value"], [class*="-label"], [class*="-desc"], [class*="-row"],
+[class*="-header"], [class*="-footer"], [class*="-notes"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Los íconos nunca se aplastan cuando el texto de al lado es largo */
+.lucide, svg { flex-shrink: 0; }
+
+/* Encabezados de página y barras de acciones bajan a otra línea */
+.flex-between { flex-wrap: wrap; gap: 12px; }
+.flex-between > * { min-width: 0; }
+.page-title, .page-subtitle { overflow-wrap: anywhere; }
+.modal-title { min-width: 0; overflow-wrap: anywhere; padding-right: 8px; }
+
+/* Etiquetas de estado: si no caben, ajustan en vez de salirse */
+.badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.3; }
+
+/* Botones con texto largo en pantallas chicas */
+.btn { max-width: 100%; white-space: normal; text-align: center; }
+
+/* Tablas: desplazamiento horizontal dentro del recuadro en vez de desbordar */
+.inv-table-wrap { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.inv-table { min-width: 720px; }
+.inv-table th { white-space: nowrap; }
+.inv-table td { overflow-wrap: break-word; word-break: normal; max-width: 360px; vertical-align: top; }
+.inv-code { white-space: nowrap; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.inv-cat { overflow-wrap: anywhere; }
+
+/* Nombre del estudiante en la barra superior: se recorta con "…" */
+.student-user-name {
+  max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block;
+}
+
+/* Inputs y selects nunca más anchos que su recuadro */
+.form-input, .form-select, select, input, textarea { max-width: 100%; min-width: 0; }
+select.form-input { text-overflow: ellipsis; }
+
+@media (max-width: 600px) {
+  .inv-table td { max-width: 240px; }
+}

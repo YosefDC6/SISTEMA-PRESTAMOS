@@ -13,3 +13,6 @@ export const inventoryAPI = {
   checkCode: (code, excludeId = null) =>
     client.get('/items/check-code', { params: { code, ...(excludeId ? { excludeId } : {}) } }).then(r => r.data),
 };
+
+// Importación masiva desde CSV/Excel (el navegador lee el archivo y manda las filas)
+inventoryAPI.importRows = (data) => client.post('/items/import', data, { timeout: 120000 }).then(r => r.data);
