@@ -1,0 +1,67 @@
+/* Estilos de las funciones nuevas: fechas límite, vencidos, reportes, unidades y etiquetas */
+
+.due-cell { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; }
+.due-cell-date { color: var(--color-text); }
+.due-cell-rel { color: var(--color-text-muted); font-size: 0.72rem; }
+.due-cell--overdue .due-cell-date,
+.due-cell--overdue .due-cell-rel { color: var(--color-out-of-service); font-weight: 600; }
+
+.row-overdue td { background: #fff5f5; }
+
+.form-hint { font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px; }
+
+.alert-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 18px; font-size: 0.9rem;
+}
+.alert-banner--danger { background: var(--color-out-of-service-bg); color: #8f1d1d; border: 1px solid #f5c2c2; }
+.alert-banner--warning { background: var(--color-partial-bg); color: #7a5a00; border: 1px solid #f4dfa0; }
+.alert-banner--info { background: #eef6ff; color: #1d4f8f; border: 1px solid #c9defa; }
+.alert-banner-content { display: flex; align-items: center; gap: 10px; }
+
+/* Panel de reportes */
+.reports-panel { display: flex; flex-direction: column; gap: 14px; }
+.reports-range { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.reports-range .form-group { min-width: 150px; }
+.reports-summary { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.85rem; color: var(--color-text-muted); }
+.reports-summary strong { color: var(--color-text); font-size: 1rem; }
+.reports-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.report-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  background: var(--color-surface); cursor: pointer; transition: var(--transition);
+}
+.report-btn:hover:not(:disabled) { border-color: var(--color-primary); box-shadow: var(--shadow-sm); }
+.report-btn:disabled { opacity: 0.6; cursor: wait; }
+.report-btn-title { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--color-text); font-size: 0.9rem; }
+.report-btn-desc { font-size: 0.75rem; color: var(--color-text-muted); }
+
+/* Lista de stock bajo */
+.low-stock-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--color-border-light); font-size: 0.875rem; }
+.low-stock-row:last-child { border-bottom: none; }
+.low-stock-qty { font-weight: 700; color: var(--color-out-of-service); }
+
+/* Unidades en revisión / dañadas */
+.units-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.units-chip { font-size: 0.68rem; padding: 1px 7px; border-radius: 10px; font-weight: 600; }
+.units-chip--review { background: var(--color-review-bg); color: var(--color-review); }
+.units-chip--damaged { background: var(--color-out-of-service-bg); color: var(--color-out-of-service); }
+
+.units-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.units-box { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; }
+.units-box-value { font-size: 1.4rem; font-weight: 700; }
+.units-box-label { font-size: 0.75rem; color: var(--color-text-muted); }
+
+/* Selección para etiquetas */
+.inv-check { width: 16px; height: 16px; cursor: pointer; accent-color: var(--color-primary); }
+
+/* Historial de devoluciones */
+.return-history { display: flex; flex-direction: column; gap: 8px; }
+.return-history-item { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 0.8rem; }
+.return-history-head { display: flex; justify-content: space-between; color: var(--color-text-muted); margin-bottom: 4px; }
+.return-history-lines { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Pedido cancelado: motivo */
+.cancel-reason { font-size: 0.8rem; color: var(--color-out-of-service); margin-top: 4px; }
+
+.scan-hint { font-size: 0.72rem; color: var(--color-text-muted); margin: -6px 0 10px; }

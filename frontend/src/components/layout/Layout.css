@@ -1,0 +1,17 @@
+.page-wrapper {
+  margin-left: var(--sidebar-width);
+  flex: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: margin-left var(--transition);
+}
+
+/* ── Responsive: móvil ──────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .page-wrapper {
+    margin-left: 0;
+    /* Espacio para la barra de navegación superior */
+    padding-top: var(--mobile-nav-height, 56px);
+  }
+}

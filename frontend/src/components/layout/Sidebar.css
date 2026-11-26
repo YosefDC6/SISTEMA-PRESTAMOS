@@ -1,0 +1,413 @@
+.sidebar {
+  position: fixed;
+  left: 0; top: 0;
+  width: var(--sidebar-width);
+  height: 100dvh;
+  background: var(--sidebar-bg);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  overflow: hidden;
+}
+
+/* ── Responsive: móvil ──────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  /* La barra lateral se convierte en una topbar fija */
+  .sidebar {
+    top: 0; left: 0; right: 0;
+    width: 100%;
+    height: var(--mobile-nav-height, 56px);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    overflow: visible;
+    padding: 0 16px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+    /* El dropdown necesita z-index alto */
+    z-index: 200;
+  }
+
+  /* El header ocupa todo el espacio disponible */
+.sidebar-header {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sidebar-nav{
+  display: none !important;
+}
+.sidebar-logout{
+  display: none !important;
+}
+
+  /* El logo es clickeable en móvil → aspecto interactivo */
+  .sidebar-logo {
+    gap: 8px;
+    padding: 8px 4px;
+    border-radius: var(--radius-md);
+    transition: background var(--transition);
+    user-select: none;
+    min-width: 0;
+    max-width: 100px;
+  }
+  .sidebar-logo:hover {
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  /* Mostrar texto del logo en móvil */
+  .sidebar-logo-text {
+    white-space: nowrap;
+    overflow: hidden;
+  text-overflow: ellipsis;
+  }
+
+  /* Ocultar subtítulo y SVG decorativo */
+  .sidebar-logo-sub,
+  .sidebar-network-bg {
+    display: none;
+  }
+
+  /* Indicador de chevron al lado del logo */
+  .sidebar-logo-chevron {
+    display: flex;
+    align-items: center;
+    color: var(--sidebar-icon);
+    transition: transform var(--transition);
+    margin-left: 2px;
+  }
+  .sidebar-logo-chevron.open {
+    transform: rotate(180deg);
+  }
+
+  /* Ocultar completamente el nav en la barra superior */
+   .sidebar-user-info {
+    display: none;
+  }
+
+  /* Footer: solo el avatar en el extremo derecho */
+  .sidebar-footer {
+    padding: 0;
+    border-top: none;
+    flex-shrink: 0;
+    gap: 0;
+  }
+
+  /* Ocultar nombre, rol y botón de logout en topbar */
+  .sidebar-user-info,
+  .sidebar-logout {
+    display: none;
+  }
+
+  .sidebar-user {
+    flex: none;
+    min-width: 0;
+  }
+
+  .sidebar-user-btn {
+    padding: 4px;
+  }
+
+  .sidebar-user-role{
+    display: none;
+  }
+
+  /* ── Dropdown del menú móvil ──────────────────────────────────────── */
+  .sidebar-mobile-menu {
+    position: fixed;
+    top: var(--mobile-nav-height, 56px);
+    left: 0;
+    right: 0;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    z-index: 199;
+    overflow: hidden;
+    /* Animación de apertura */
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 0.3s ease, opacity 0.25s ease;
+    pointer-events: none;
+  }
+
+  .sidebar-mobile-menu.open {
+    max-height: calc(100vh - var(--mobile-nav-height, 56px));
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Links dentro del dropdown */
+  .sidebar-mobile-menu .sidebar-link {
+    border-radius: 0;
+    padding: 14px 20px;
+    border-left: 3px solid transparent;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition);
+  }
+
+  .sidebar-mobile-menu .sidebar-link:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--sidebar-text-active);
+  }
+
+  .sidebar-mobile-menu .sidebar-link.active {
+    background: var(--sidebar-active-bg);
+    color: var(--sidebar-text-active);
+    border-left-color: var(--sidebar-active-border);
+    font-weight: 500;
+  }
+
+  .sidebar-mobile-menu .sidebar-link-icon {
+    flex-shrink: 0;
+    opacity: 0.8;
+  }
+
+  .sidebar-mobile-menu .sidebar-link.active .sidebar-link-icon {
+    opacity: 1;
+    color: var(--color-primary-light);
+  }
+
+  /* Divisor y botón de logout dentro del dropdown */
+  .sidebar-mobile-footer {
+    padding: 12px 20px;
+    border-top: 1px solid rgb(88, 85, 85);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sidebar-mobile-logout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  color: #fff;
+  font-size: 0.875rem;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid rgba(225, 112, 85, 0.2);
+  background: transparent;
+  transition: all var(--transition);
+}
+
+.sidebar-mobile-logout:hover {
+  color: var(--color-error);
+  background: rgba(225, 112, 85, 0.1);
+  border-color: rgba(225, 112, 85, 0.4);
+}
+
+  /* Overlay oscuro detrás del menú */
+  .sidebar-mobile-overlay {
+    position: fixed;
+    inset: 0;
+    top: var(--mobile-nav-height, 56px);
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 198;
+    backdrop-filter: blur(2px);
+    animation: fadeIn 0.2s ease;
+  }
+
+}
+
+/* En escritorio: ocultar elementos exclusivos del menú móvil */
+@media (min-width: 769px) {
+  .sidebar-logo-chevron,
+  .sidebar-mobile-menu,
+  .sidebar-mobile-overlay,
+  .sidebar-mobile-footer {
+    display: none !important;
+  }
+}
+.sidebar-header {
+  padding: 22px 20px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  position: relative;
+  overflow: hidden;
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar-logo-icon { color: var(--color-primary-light); }
+
+.sidebar-logo-text {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+}
+.sidebar-logo-sub {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--sidebar-icon);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.sidebar-network-bg {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  opacity: 0.8;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  color: var(--sidebar-text);
+  font-size: 0.9rem;
+  font-weight: 450;
+  text-decoration: none;
+  transition: all var(--transition);
+  border-left: 2px solid transparent;
+  position: relative;
+}
+
+.sidebar-link:hover {
+  background: rgba(160, 117, 61, 0.281);
+  color: var(--sidebar-text-active);
+}
+
+.sidebar-link.active {
+  background: var(--sidebar-active-bg);
+  color: var(--sidebar-text-active);
+  border-left-color: var(--sidebar-active-border);
+  font-weight: 500;
+}
+
+.sidebar-link-icon {
+  flex-shrink: 0;
+  opacity: 0.7;
+  transition: opacity var(--transition);
+}
+.sidebar-link:hover .sidebar-link-icon,
+.sidebar-link.active .sidebar-link-icon { opacity: 1; }
+.sidebar-link.active .sidebar-link-icon { color: var(--color-primary-light); }
+
+.sidebar-footer {
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-user {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Versión botón del sidebar-user */
+.sidebar-user-btn {
+  background: none;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: background var(--transition);
+}
+.sidebar-user-btn:hover {
+  background: rgba(255,255,255,0.06);
+}
+
+.sidebar-user-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Imagen de avatar */
+.sidebar-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+/* Ícono de edición en el avatar (visible al hover del botón) */
+.sidebar-avatar-edit-icon {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--transition);
+  border-radius: 50%;
+}
+.sidebar-user-btn:hover .sidebar-avatar-edit-icon { opacity: 1; }
+
+.sidebar-user-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sidebar-user-name {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--sidebar-text-active);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-user-role {
+  font-size: 0.6875rem;
+  color: var(--sidebar-icon);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sidebar-logout {
+  color: var(--sidebar-icon);
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.sidebar-logout:hover {
+  color: var(--color-error);
+  background: rgba(225, 112, 85, 0.1);
+}
+

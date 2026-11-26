@@ -1,0 +1,243 @@
+/* ── Student Portal Layout ─────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+.student-layout {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 40%, #f0fdf4 100%);
+  font-family: 'Inter', sans-serif;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+.student-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(14, 165, 233, 0.15);
+  box-shadow: 0 2px 16px rgba(14, 165, 233, 0.08);
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.student-header-left {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.student-header-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.student-header-logo-icon {
+  color: #0ea5e9;
+}
+
+.student-header-logo-text {
+  font-weight: 700;
+  font-size: 16px;
+  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  white-space: nowrap;
+}
+
+/* ── Navigation ─────────────────────────────────────────────────────── */
+.student-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.student-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.student-nav-link:hover {
+  background: rgba(14, 165, 233, 0.1);
+  color: #0ea5e9;
+  transform: translateY(-1px);
+}
+
+.student-nav-link.active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(16, 185, 129, 0.12));
+  color: #0ea5e9;
+  font-weight: 600;
+}
+
+/* ── Header Right ───────────────────────────────────────────────────── */
+.student-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.student-user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.student-user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.student-user-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.student-user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  line-height: 1.2;
+}
+
+.student-user-control {
+  font-size: 11px;
+  color: #64748b;
+  font-family: monospace;
+  line-height: 1.2;
+}
+
+.student-logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid rgba(14, 165, 233, 0.25);
+  border-radius: 10px;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  font-family: 'Inter', sans-serif;
+}
+
+.student-logout-btn:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+/* ── Main ────────────────────────────────────────────────────────────── */
+.student-main {
+  flex: 1;
+  padding: 32px 28px;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .student-header {
+    padding: 0 12px;
+    height: 56px;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+  }
+
+  .student-header::-webkit-scrollbar {
+    display: none;
+  }
+
+  .student-header-left {
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .student-header-logo-text {
+    display: none;
+  }
+
+  .student-nav {
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .student-nav-link {
+    padding: 6px 10px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .student-nav-link span {
+    font-size: 12px;
+  }
+
+  .student-header-right {
+    margin-left: auto;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  .student-user-text {
+    display: none;
+  }
+
+  .student-logout-btn span {
+    display: none;
+  }
+
+  .student-logout-btn {
+    padding: 7px 10px;
+  }
+
+  .student-main {
+    padding: 20px 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .student-nav-link span {
+    display: none;
+  }
+
+  .student-nav-link {
+    flex-direction: column;
+    padding: 6px 8px;
+    gap: 2px;
+    font-size: 0;
+  }
+}
+
