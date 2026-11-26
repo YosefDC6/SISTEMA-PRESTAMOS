@@ -4,7 +4,7 @@ import { logAudit } from '../../utils/auditHelper.js';
 import {
   badRequest, notFound, cleanText, parsePagination, toPositiveInt, validatePassword,
 } from '../../utils/http.js';
-import { signStudentToken } from '../../utils/tokens.js';
+import { signStudentToken, wantsRemember } from '../../utils/tokens.js';
 import { overdueExpr } from '../../utils/stock.js';
 
 // Si STUDENT_REQUIRE_APPROVAL=true, las cuentas nuevas quedan "pendientes"
@@ -78,7 +78,7 @@ export const loginStudent = async (req, res, next) => {
       return res.status(401).json({ error: 'Cuenta desactivada. Contacta al laboratorio.' });
 
     await pool.query('UPDATE students SET last_login = NOW() WHERE id = $1', [student.id]);
-    const token = signStudentToken(student);
+    const token = signStudentToken(student, { remember: wantsRemember(req.body) });
 
     res.json({
       token,
@@ -124,7 +124,21 @@ export const changePassword = async (req, res, next) => {
 
     const hash = await bcrypt.hash(newPassword, 12);
     await pool.query('UPDATE students SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
-    res.json({ message: 'Contraseña actualizada correctamente.' });
+    res.json({ message: 'Contraseña actualizada correctamente.', token: signStudentToken({ ...student, password_hash: hash }, req.session) });
+  } catch (err) { next(err); }
+};
+
+// ─── RENOVAR SESIÓN ─────────────────────────────────────────────────
+export const refreshStudent = async (req, res, next) => {
+  try {
+    const student = (await pool.query('SELECT * FROM students WHERE id = $1', [req.user.id])).rows[0];
+    res.json({
+      token: signStudentToken(student, req.session),
+      user: {
+        id: student.id, full_name: student.full_name, control_number: student.control_number,
+        career: student.career, group_name: student.group_name, role: 'student',
+      },
+    });
   } catch (err) { next(err); }
 };
 

@@ -10,8 +10,10 @@ const unwrap = (p) => p
 export const studentsAPI = {
   // Públicas
   register: (data) => unwrap(axios.post('/api/students/register', data)),
-  login: (control_number, password) =>
-    unwrap(axios.post('/api/students/login', { control_number, password })),
+  login: (control_number, password, remember = false) =>
+    unwrap(axios.post('/api/students/login', { control_number, password, remember })),
+  refresh: (token) =>
+    unwrap(axios.post('/api/students/refresh', null, { headers: { Authorization: `Bearer ${token}` } })),
   requestReset: (control_number) =>
     unwrap(axios.post('/api/students/request-reset', { control_number })),
 

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {
-  register, loginStudent, getMe, changePassword,
+  register, loginStudent, getMe, changePassword, refreshStudent,
   listStudents, getStudent, toggleStudentStatus,
   requestResetPassword, resetStudentPassword
 } from './students.controller.js';
@@ -18,6 +18,7 @@ router.post('/request-reset', requestResetPassword);
 // ── Rutas del estudiante autenticado ────────────────────────────────
 router.get('/me', authenticateStudent, getMe);
 router.post('/change-password', authenticateStudent, changePassword);
+router.post('/refresh', authenticateStudent, refreshStudent);
 
 // ── Rutas de administración (admin / aux) ───────────────────────────
 router.get('/', authenticate, authorize('admin', 'aux'), listStudents);

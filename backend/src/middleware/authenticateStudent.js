@@ -1,5 +1,5 @@
 import pool from '../config/db.js';
-import { extractBearer, verifyStudentToken, verifyStaffToken } from '../utils/tokens.js';
+import { extractBearer, verifyStudentToken, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
 
 /**
  * Autenticación de estudiantes. Solo acepta tokens de estudiante y
@@ -18,12 +18,15 @@ export const authenticateStudent = async (req, res, next) => {
 
   try {
     const r = await pool.query(
-      'SELECT id, control_number, full_name, status FROM students WHERE id = $1',
+      'SELECT id, control_number, full_name, status, password_hash FROM students WHERE id = $1',
       [decoded.id]
     );
     const s = r.rows[0];
     if (!s || s.status !== 'active')
       return res.status(401).json({ error: 'La cuenta no está activa.' });
+    if (!tokenMatchesPassword(decoded, s.password_hash))
+      return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
+    req.session = { remember: !!decoded.rem };
     req.user = { id: s.id, control_number: s.control_number, full_name: s.full_name, role: 'student' };
     next();
   } catch (err) {

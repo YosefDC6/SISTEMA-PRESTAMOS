@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { login, changePassword, getMe, updateProfile, adminResetOwnPassword } from './auth.controller.js';
+import { login, changePassword, getMe, updateProfile, adminResetOwnPassword, refresh } from './auth.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
 
@@ -9,5 +9,6 @@ router.post('/change-password', authenticate, changePassword);
 router.put('/profile', authenticate, updateProfile);
 router.post('/admin-reset-password', authenticate, authorize('admin'), adminResetOwnPassword);
 router.get('/me', authenticate, getMe);
+router.post('/refresh', authenticate, refresh);
 export default router;
 

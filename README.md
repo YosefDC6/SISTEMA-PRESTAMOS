@@ -91,6 +91,18 @@ Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de 
 - **`prestamos.local` no abre en un equipo**: usa la dirección con IP de la consola; revisa que el firewall permita redes privadas.
 - **`npm install` falla en `bcrypt`**: en Windows instala las "Herramientas de compilación de C++" o cambia a Node 20 LTS.
 
+## Sesiones y cuentas recordadas
+
+- **Mantener la sesión iniciada** (casilla en ambos logins): la sesión sigue abierta aunque cierres la
+  pestaña o el navegador, hasta 30 días (`JWT_REMEMBER_EXPIRES_IN`). Sin marcarla, se cierra al cerrar la pestaña.
+  Mientras se usa la app la sesión se renueva sola, así no vence a media jornada.
+- **Cuentas en este equipo**: el login muestra las cuentas usadas antes (nombre y usuario o número de control,
+  nunca la contraseña). Al elegir una solo falta escribir la contraseña; la ✕ la quita del equipo.
+- La sesión del **personal** y la de **estudiantes** son independientes: abrir una no cierra la otra.
+- Si la sesión termina, al volver a entrar regresas a la página donde estabas.
+- Al **cambiar la contraseña** (o si un admin la restablece) se cierran las sesiones abiertas en otros equipos.
+- En computadoras compartidas del laboratorio, no marques la casilla y cierra sesión al terminar.
+
 ## Inventario general e importación desde Excel
 
 - **Inventario general** (menú lateral): todo lo que hay en el laboratorio (equipo de racks, herramientas,

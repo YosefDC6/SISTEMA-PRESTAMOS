@@ -13,7 +13,7 @@ const TABS = [
 ];
 
 export default function ProfileModal({ open, onClose }) {
-  const { user, isAdmin, updateUser } = useAuth();
+  const { user, isAdmin, updateUser, updateToken } = useAuth();
   const [activeTab, setActiveTab] = useState('profile');
 
   // --- PERFIL ---
@@ -105,12 +105,11 @@ export default function ProfileModal({ open, onClose }) {
     if (newPwd.length < 8) { setPwdError('La contraseña debe tener al menos 8 caracteres.'); return; }
     setPwdLoading(true); setPwdError(''); setPwdSuccess(false);
     try {
-      if (isAdmin && !currentPwd) {
-        // Admin sin contraseña actual → reset propio
-        await authAPI.adminResetOwnPassword(newPwd, confirmPwd);
-      } else {
-        await authAPI.changePassword(currentPwd, newPwd);
-      }
+      // El servidor cierra las sesiones de otros equipos y manda un token nuevo para esta
+      const res = (isAdmin && !currentPwd)
+        ? await authAPI.adminResetOwnPassword(newPwd, confirmPwd) // admin sin contraseña actual → reset propio
+        : await authAPI.changePassword(currentPwd, newPwd);
+      updateToken(res?.token);
       setPwdSuccess(true);
       setCurrentPwd(''); setNewPwd(''); setConfirmPwd('');
       setTimeout(() => setPwdSuccess(false), 3000);

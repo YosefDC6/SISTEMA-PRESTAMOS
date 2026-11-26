@@ -1,0 +1,39 @@
+.saved-accounts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; min-width: 0; }
+.saved-accounts-title { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; opacity: .75; }
+.saved-accounts-list { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+.saved-account {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 8px 8px 8px 10px; border-radius: 10px; cursor: pointer; text-align: left;
+  border: 1px solid rgba(0, 0, 0, 0.1); background: rgba(255, 255, 255, 0.6);
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.saved-account:hover, .saved-account:focus-visible { border-color: currentColor; outline: none; }
+.saved-account--active { box-shadow: 0 0 0 2px var(--saved-accent, #9c6a0b) inset; border-color: transparent; }
+.saved-account-avatar {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.78rem; font-weight: 700; color: #fff; background: var(--saved-accent, #9c6a0b);
+}
+.saved-account-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.saved-account-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.saved-account-name, .saved-account-login { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-account-name { font-size: 0.88rem; font-weight: 600; }
+.saved-account-login { font-size: 0.75rem; opacity: .65; font-family: monospace; }
+.saved-account-forget {
+  border: none; background: transparent; cursor: pointer; padding: 6px; border-radius: 6px;
+  color: inherit; opacity: .45; display: flex; flex-shrink: 0;
+}
+.saved-account-forget:hover { opacity: 1; background: rgba(0, 0, 0, 0.06); }
+
+.saved-accounts--staff { --saved-accent: var(--color-primary, #9c6a0b); color: var(--color-text, #222); }
+.saved-accounts--student { --saved-accent: #0ea5e9; }
+
+/* Casilla "Recordarme" en ambos logins */
+.remember-row { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; }
+.remember-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.remember-row input { width: 16px; height: 16px; accent-color: var(--saved-accent, var(--color-primary, #9c6a0b)); cursor: pointer; }
+.remember-hint { font-size: 0.72rem; opacity: .65; padding-left: 24px; }
+.session-ended-note {
+  font-size: 0.82rem; padding: 8px 12px; border-radius: 8px; margin-bottom: 14px;
+  background: #fff7e6; color: #7a5a00; border: 1px solid #f4dfa0; overflow-wrap: anywhere;
+}

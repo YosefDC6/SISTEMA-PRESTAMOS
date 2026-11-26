@@ -1,5 +1,5 @@
 import pool from '../config/db.js';
-import { extractBearer, verifyStaffToken } from '../utils/tokens.js';
+import { extractBearer, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
 
 /**
  * Autenticación del personal (admin / aux).
@@ -20,12 +20,15 @@ export const authenticate = async (req, res, next) => {
 
   try {
     const r = await pool.query(
-      'SELECT id, username, full_name, role, status FROM users WHERE id = $1',
+      'SELECT id, username, full_name, role, status, password_hash FROM users WHERE id = $1',
       [decoded.id]
     );
     const u = r.rows[0];
     if (!u || u.status !== 'active')
       return res.status(401).json({ error: 'La cuenta no está activa.' });
+    if (!tokenMatchesPassword(decoded, u.password_hash))
+      return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
+    req.session = { remember: !!decoded.rem };
     req.user = { id: u.id, username: u.username, full_name: u.full_name, role: u.role };
     next();
   } catch (err) {

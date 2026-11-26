@@ -79,6 +79,14 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Textos largos ya no se salen de cartas, recuadros, insignias ni botones; las tablas se desplazan
   horizontalmente dentro de su recuadro en pantallas chicas.
 
+## Sesiones recordadas
+
+- Casilla "Mantener la sesión iniciada": token de 30 días en `localStorage`; sin ella, `sessionStorage`.
+  Renovación automática con `POST /api/auth/refresh` y `/api/students/refresh`.
+- Lista de cuentas usadas en el equipo en ambos logins (sin contraseñas), con opción de quitarlas.
+- Sesiones separadas para personal y estudiantes; sincronizadas entre pestañas; al vencer, se vuelve a la misma página.
+- Los tokens llevan una huella de la contraseña: cambiarla o restablecerla invalida las sesiones de otros equipos.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

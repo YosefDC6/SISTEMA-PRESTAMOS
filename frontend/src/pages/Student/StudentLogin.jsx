@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useRef } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Eye, EyeOff, GraduationCap } from 'lucide-react';
 import { studentsAPI } from '../../api/students';
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
+import SavedAccounts from '../../components/SavedAccounts';
+import { getRememberChoice, setRememberChoice } from '../../utils/session';
 import './StudentAuth.css';
 
 function ResetRequestModal({ open, onClose }) {
@@ -67,16 +69,28 @@ export default function StudentLogin() {
   const [loading, setLoading] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
-  const { loginStudent } = useAuth();
+  const [remember, setRemember] = useState(() => getRememberChoice('student'));
+  const { loginStudent, sessionEndedReason } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const pwdRef = useRef(null);
+  const from = typeof location.state?.from === 'string' && location.state.from.startsWith('/student/')
+    ? location.state.from : '/student/dashboard';
+
+  const pickAccount = (control_number) => {
+    setForm({ control_number, password: '' });
+    setError('');
+    if (control_number) setTimeout(() => pwdRef.current?.focus(), 0);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      await loginStudent(form.control_number.trim(), form.password);
-      navigate('/student/dashboard');
+      setRememberChoice('student', remember);
+      await loginStudent(form.control_number.trim(), form.password, remember);
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err?.error || 'Error al iniciar sesión.');
     } finally {
@@ -104,6 +118,9 @@ export default function StudentLogin() {
           </div>
         </div>
 
+        {sessionEndedReason && <div className="session-ended-note">{sessionEndedReason}</div>}
+        <SavedAccounts area="student" theme="student" selected={form.control_number} onPick={pickAccount} />
+
         <form className="sauth-form" onSubmit={handleSubmit}>
           <div className="sauth-form-group">
             <label className="sauth-label">Número de Control</label>
@@ -125,6 +142,7 @@ export default function StudentLogin() {
             <div className="sauth-pwd-wrap">
               <input
                 id="password"
+                ref={pwdRef}
                 className="sauth-input"
                 type={showPwd ? 'text' : 'password'}
                 placeholder="••••••••"
@@ -137,6 +155,14 @@ export default function StudentLogin() {
                 {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+          </div>
+
+          <div className="remember-row saved-accounts--student">
+            <label>
+              <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+              Mantener la sesión iniciada
+            </label>
+            <span className="remember-hint">Sigue abierta aunque cierres la página. No lo marques en las computadoras del laboratorio.</span>
           </div>
 
           {error && <div className="sauth-error">{error}</div>}

@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import { badRequest, cleanText, validatePassword } from '../../utils/http.js';
-import { signStaffToken } from '../../utils/tokens.js';
+import { signStaffToken, wantsRemember } from '../../utils/tokens.js';
 import { storeImage, deleteStoredImage } from '../../utils/images.js';
 
 // Hash fijo para comparar cuando el usuario no existe: así la respuesta tarda
@@ -25,8 +25,9 @@ export const login = async (req, res, next) => {
       return res.status(401).json({ error: 'Cuenta desactivada. Contacta al administrador.' });
 
     await pool.query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
-    const token = signStaffToken(user);
-    await logAudit(user.id, 'login', 'user', user.id, { username: user.username });
+    const remember = wantsRemember(req.body);
+    const token = signStaffToken(user, { remember });
+    await logAudit(user.id, 'login', 'user', user.id, { username: user.username, remember });
 
     res.json({
       token,
@@ -50,7 +51,8 @@ export const changePassword = async (req, res, next) => {
     const hash = await bcrypt.hash(newPassword, 12);
     await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
     await logAudit(req.user.id, 'change_password', 'user', req.user.id, {});
-    res.json({ message: 'Contraseña actualizada correctamente.' });
+    // Las demás sesiones (otros equipos) se cierran; esta recibe un token nuevo
+    res.json({ message: 'Contraseña actualizada correctamente.', token: signStaffToken({ ...user, password_hash: hash }, req.session) });
   } catch (err) { next(err); }
 };
 
@@ -90,9 +92,9 @@ export const adminResetOwnPassword = async (req, res, next) => {
     validatePassword(newPassword);
 
     const hash = await bcrypt.hash(newPassword, 12);
-    await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [hash, req.user.id]);
+    const user = (await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2 RETURNING *', [hash, req.user.id])).rows[0];
     await logAudit(req.user.id, 'admin_reset_own_password', 'user', req.user.id, {});
-    res.json({ message: 'Contraseña actualizada correctamente.' });
+    res.json({ message: 'Contraseña actualizada correctamente.', token: signStaffToken(user, req.session) });
   } catch (err) { next(err); }
 };
 
@@ -103,5 +105,17 @@ export const getMe = async (req, res, next) => {
       [req.user.id]
     );
     res.json(result.rows[0]);
+  } catch (err) { next(err); }
+};
+
+// Renueva el token de una sesión activa (el navegador lo pide solo mientras se usa
+// la app), así una sesión abierta no expira a media jornada.
+export const refresh = async (req, res, next) => {
+  try {
+    const user = (await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id])).rows[0];
+    res.json({
+      token: signStaffToken(user, req.session),
+      user: { id: user.id, full_name: user.full_name, username: user.username, role: user.role, avatar_url: user.avatar_url || null },
+    });
   } catch (err) { next(err); }
 };

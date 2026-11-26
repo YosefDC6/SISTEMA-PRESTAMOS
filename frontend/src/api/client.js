@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { areaFromPath, getToken, clearToken } from '../utils/session';
 
 const client = axios.create({
   baseURL: '/api',
@@ -6,7 +7,8 @@ const client = axios.create({
 });
 
 client.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  // Cada área (personal / estudiantes) usa su propia sesión
+  const token = getToken(areaFromPath());
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -15,10 +17,13 @@ client.interceptors.response.use(
   (res) => res,
   async (err) => {
     if (err.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('userRole');
-      const isStudentRoute = window.location.pathname.startsWith('/student');
-      window.location.href = isStudentRoute ? '/student/login' : '/login';
+      // Sesión vencida o cerrada: se borra solo la de esta área y la app manda
+      // al login correspondiente, que regresa a esta misma página al entrar.
+      const area = areaFromPath();
+      clearToken(area);
+      window.dispatchEvent(new CustomEvent('lab:session-ended', {
+        detail: { area, reason: err.response?.data?.error || 'Tu sesión terminó. Vuelve a iniciar sesión.' },
+      }));
     }
     // En descargas (responseType: 'blob') el error también llega como Blob
     let data = err.response?.data;

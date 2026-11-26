@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Network, Eye, EyeOff } from 'lucide-react';
 import Button from '../../components/ui/Button';
+import SavedAccounts from '../../components/SavedAccounts';
+import { getRememberChoice, setRememberChoice } from '../../utils/session';
 import './Login.css';
 
 export default function Login() {
@@ -10,16 +12,29 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
-  const { login } = useAuth();
+  const [remember, setRemember] = useState(() => getRememberChoice('staff'));
+  const { login, sessionEndedReason } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const pwdRef = useRef(null);
+  // Regresar a la página que se estaba viendo cuando se pidió iniciar sesión
+  const from = typeof location.state?.from === 'string' && !location.state.from.startsWith('/student')
+    ? location.state.from : '/';
+
+  const pickAccount = (username) => {
+    setForm({ username, password: '' });
+    setError('');
+    if (username) setTimeout(() => pwdRef.current?.focus(), 0);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      await login(form.username, form.password);
-      navigate('/');
+      setRememberChoice('staff', remember);
+      await login(form.username.trim(), form.password, remember);
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err?.error || 'Error al iniciar sesión.');
     } finally {
@@ -62,6 +77,9 @@ export default function Login() {
           </div>
         </div>
 
+        {sessionEndedReason && <div className="session-ended-note">{sessionEndedReason}</div>}
+        <SavedAccounts area="staff" selected={form.username} onPick={pickAccount} />
+
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-label">Usuario</label>
@@ -82,6 +100,7 @@ export default function Login() {
             <div className="login-pwd-wrap">
               <input
                 id="password"
+                ref={pwdRef}
                 className="form-input"
                 type={showPwd ? 'text' : 'password'}
                 placeholder="••••••••"
@@ -93,6 +112,14 @@ export default function Login() {
                 {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+          </div>
+
+          <div className="remember-row">
+            <label>
+              <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+              Mantener la sesión iniciada en este equipo
+            </label>
+            <span className="remember-hint">Sigue abierta aunque cierres la página. No lo marques en equipos compartidos.</span>
           </div>
 
           {error && <div className="login-error">{error}</div>}

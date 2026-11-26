@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 
 // Los tokens de personal y de estudiantes se firman con secretos distintos,
 // así un token de estudiante nunca es aceptado por las rutas del personal.
@@ -12,21 +13,43 @@ function studentSecret() {
   return process.env.JWT_STUDENT_SECRET || `${staffSecret()}::student`;
 }
 
+// Sesión normal: dura lo de JWT_EXPIRES_IN (8 h). "Recordarme": JWT_REMEMBER_EXPIRES_IN (30 días).
+// En ambos casos el navegador la renueva sola mientras se use (ver /refresh).
 const EXPIRES = process.env.JWT_EXPIRES_IN || '8h';
+const REMEMBER_EXPIRES = process.env.JWT_REMEMBER_EXPIRES_IN || '30d';
 
-export const signStaffToken = (user) =>
+/**
+ * Huella corta del hash de la contraseña. Va dentro del token: si la
+ * contraseña cambia (o un admin la restablece), todas las sesiones abiertas
+ * con la contraseña anterior dejan de servir, en cualquier dispositivo.
+ */
+export const passwordStamp = (passwordHash) =>
+  crypto.createHash('sha256').update(String(passwordHash || '')).digest('base64url').slice(0, 12);
+
+const options = (remember) => ({ expiresIn: remember ? REMEMBER_EXPIRES : EXPIRES });
+
+export const signStaffToken = (user, { remember = false } = {}) =>
   jwt.sign(
-    { id: user.id, username: user.username, role: user.role, full_name: user.full_name },
+    { id: user.id, username: user.username, role: user.role, full_name: user.full_name,
+      pv: passwordStamp(user.password_hash), rem: !!remember },
     staffSecret(),
-    { expiresIn: EXPIRES }
+    options(remember)
   );
 
-export const signStudentToken = (student) =>
+export const signStudentToken = (student, { remember = false } = {}) =>
   jwt.sign(
-    { id: student.id, control_number: student.control_number, full_name: student.full_name, role: 'student' },
+    { id: student.id, control_number: student.control_number, full_name: student.full_name, role: 'student',
+      pv: passwordStamp(student.password_hash), rem: !!remember },
     studentSecret(),
-    { expiresIn: EXPIRES }
+    options(remember)
   );
+
+/** ¿El token sigue correspondiendo a la contraseña actual? (tokens viejos sin huella: sí, hasta que expiren) */
+export const tokenMatchesPassword = (decoded, passwordHash) =>
+  !decoded.pv || decoded.pv === passwordStamp(passwordHash);
+
+/** Pide "recordarme" en el cuerpo del login (true/'true'/1). */
+export const wantsRemember = (body) => [true, 'true', 1, '1', 'on'].includes(body?.remember);
 
 export const verifyStaffToken = (token) => {
   const decoded = jwt.verify(token, staffSecret());

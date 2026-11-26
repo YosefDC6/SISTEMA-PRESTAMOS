@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/layout/Layout';
 import StudentLayout from './components/layout/StudentLayout';
@@ -22,44 +22,48 @@ import Catalog from './pages/Student/Catalog';
 import NewOrder from './pages/Student/NewOrder';
 import MyOrders from './pages/Student/MyOrders';
 
+const Loading = () => <div className="flex-center" style={{ height: '100vh' }}><span className="spinner spinner-lg" /></div>;
+
 // ── Ruta privada para staff (admin / aux) ────────────────────────────
 function PrivateRoute({ children, adminOnly = false }) {
-  const { user, loading, isStudent } = useAuth();
-  if (loading) return <div className="flex-center" style={{ height: '100vh' }}><span className="spinner spinner-lg" /></div>;
-  if (!user) return <Navigate to="/login" replace />;
-  // Si es estudiante, redirigir a su portal
-  if (isStudent) return <Navigate to="/student/dashboard" replace />;
+  const { user, loading, studentUser } = useAuth();
+  const location = useLocation();
+  if (loading) return <Loading />;
+  if (!user) {
+    // Solo hay sesión de estudiante en este navegador → a su portal
+    if (studentUser) return <Navigate to="/student/dashboard" replace />;
+    // Al iniciar sesión se regresa a la página que se estaba viendo
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  }
   if (adminOnly && user.role !== 'admin') return <Navigate to="/" replace />;
   return children;
 }
 
 // ── Ruta privada exclusiva para estudiantes ──────────────────────────
 function StudentRoute({ children }) {
-  const { user, loading, isStudent } = useAuth();
-  if (loading) return <div className="flex-center" style={{ height: '100vh' }}><span className="spinner spinner-lg" /></div>;
-  if (!user) return <Navigate to="/student/login" replace />;
-  if (!isStudent) return <Navigate to="/student/login" replace />;
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <Loading />;
+  if (!user) return <Navigate to="/student/login" replace state={{ from: location.pathname + location.search }} />;
   return children;
 }
 
 function AppRoutes() {
-  const { user, isStudent } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) return <Loading />;
   return (
     <Routes>
       {/* ── Auth ──────────────────────────────────────────────────────── */}
-      {/* Personal y estudiantes comparten dirección (y sesión): cada login solo
-          redirige si ya hay una sesión de SU tipo; si hay una del otro tipo,
-          se muestra el formulario y al entrar se reemplaza la sesión. */}
-      <Route path="/login" element={
-        user && !isStudent ? <Navigate to="/" replace /> : <Login />
-      } />
+      {/* Personal y estudiantes tienen sesiones separadas: cada login redirige
+          solo si ya hay una sesión abierta de su tipo. */}
+      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
 
       {/* ── Portal Estudiantil ──────────────────────────────────────── */}
       <Route path="/student/login" element={
-        user && isStudent ? <Navigate to="/student/dashboard" replace /> : <StudentLogin />
+        user ? <Navigate to="/student/dashboard" replace /> : <StudentLogin />
       } />
       <Route path="/student/register" element={
-        user && isStudent ? <Navigate to="/student/dashboard" replace /> : <StudentRegister />
+        user ? <Navigate to="/student/dashboard" replace /> : <StudentRegister />
       } />
       <Route path="/student/dashboard" element={
         <StudentRoute><StudentLayout><StudentDashboard /></StudentLayout></StudentRoute>
@@ -93,10 +97,10 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <BrowserRouter>
+      <AuthProvider>
         <AppRoutes />
-      </BrowserRouter>
-    </AuthProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
