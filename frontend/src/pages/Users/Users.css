@@ -1,0 +1,104 @@
+/* Users page — extends shared inventory table styles */
+
+/* ── Tabs ────────────────────────────────────────────────────────────── */
+.users-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--color-border);
+  padding-bottom: 0;
+}
+
+.users-tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 0.18s, border-color 0.18s;
+  font-family: inherit;
+  margin-bottom: -2px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.users-tab:hover {
+  color: var(--color-primary);
+  background: var(--color-primary-bg);
+}
+
+.users-tab.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  font-weight: 700;
+}
+
+.users-tab-count {
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+  border-radius: 20px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.users-tab.active .users-tab-count {
+  background: var(--color-primary);
+  color: white;
+}
+
+/* ── Students filters ────────────────────────────────────────────────── */
+.users-students-filters {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+/* ── Student detail modal ────────────────────────────────────────────── */
+.students-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 12px 16px;
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.students-detail-label {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.inv-action-btn--warning {
+  color: #d97706 !important;
+}
+.inv-action-btn--warning:hover {
+  background: #fef3c7 !important;
+  color: #b45309 !important;
+}
+
+.pulse-warning {
+  box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+  animation: pulse-warn 1.5s infinite;
+}
+
+@keyframes pulse-warn {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(245, 158, 11, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+}

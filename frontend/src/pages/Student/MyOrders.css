@@ -1,0 +1,284 @@
+/* ── My Orders Page ─────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+.mo { font-family: 'Inter', sans-serif; }
+
+.mo-header { margin-bottom: 20px; }
+.mo-title { font-size: 24px; font-weight: 700; color: #0f172a; margin: 0 0 4px; }
+.mo-subtitle { font-size: 14px; color: #64748b; margin: 0; }
+
+/* ── Filters ─────────────────────────────────────────────────────────── */
+.mo-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.mo-filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: white;
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.18s;
+  font-family: 'Inter', sans-serif;
+}
+
+.mo-filter-btn:hover { border-color: #0ea5e9; color: #0ea5e9; }
+.mo-filter-btn.active {
+  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  border-color: transparent;
+  color: white;
+  font-weight: 600;
+}
+
+.mo-filter-count {
+  background: rgba(255,255,255,0.3);
+  border-radius: 20px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mo-filter-btn:not(.active) .mo-filter-count {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+/* ── Loading / Empty ─────────────────────────────────────────────────── */
+.mo-loading {
+  display: flex;
+  justify-content: center;
+  padding: 60px;
+}
+
+.mo-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #e0f2fe;
+  border-top-color: #0ea5e9;
+  border-radius: 50%;
+  animation: mo-spin 0.7s linear infinite;
+}
+@keyframes mo-spin { to { transform: rotate(360deg); } }
+
+.mo-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: #94a3b8;
+}
+.mo-empty-icon { margin-bottom: 12px; opacity: 0.4; }
+.mo-empty p { font-size: 14px; margin: 0; }
+
+/* ── Order List ──────────────────────────────────────────────────────── */
+.mo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Order Card ──────────────────────────────────────────────────────── */
+.mo-order-card {
+  background: white;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.mo-order-card:hover { box-shadow: 0 6px 20px rgba(14, 165, 233, 0.1); }
+
+.mo-order-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  cursor: pointer;
+  gap: 12px;
+}
+
+.mo-order-head-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.mo-order-id {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0ea5e9;
+  white-space: nowrap;
+}
+
+.mo-order-date {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.mo-order-meta {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.mo-order-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mo-order-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mo-expand-btn {
+  background: #f1f5f9;
+  border: none;
+  border-radius: 8px;
+  padding: 4px;
+  cursor: pointer;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  transition: background 0.15s;
+}
+.mo-expand-btn:hover { background: #e2e8f0; }
+
+/* ── Order Body ──────────────────────────────────────────────────────── */
+.mo-order-body {
+  border-top: 1px solid #f1f5f9;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.mo-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #374151;
+  margin: 0 0 12px;
+}
+
+/* Items */
+.mo-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  background: #f8fafc;
+  border-radius: 10px;
+}
+
+.mo-item-name { font-size: 13px; font-weight: 500; color: #1e293b; }
+.mo-item-qty { font-size: 13px; font-weight: 700; color: #0ea5e9; }
+
+/* Notes */
+.mo-notes {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+}
+.mo-notes-label { font-weight: 600; color: #374151; white-space: nowrap; }
+.mo-notes-text { color: #64748b; }
+
+/* ── Timeline ────────────────────────────────────────────────────────── */
+.mo-timeline { display: flex; flex-direction: column; gap: 0; position: relative; }
+
+.mo-timeline-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 16px;
+}
+.mo-timeline-step:last-child { padding-bottom: 0; }
+
+.mo-timeline-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2.5px solid #cbd5e1;
+  background: white;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: all 0.2s;
+  position: relative;
+  z-index: 1;
+}
+
+.mo-timeline-step.done .mo-timeline-dot {
+  border-color: #10b981;
+  background: #10b981;
+}
+.mo-timeline-step.cancelled .mo-timeline-dot {
+  border-color: #ef4444;
+  background: #ef4444;
+}
+
+.mo-timeline-line {
+  position: absolute;
+  left: 6px;
+  top: 16px;
+  bottom: 0;
+  width: 2px;
+  background: #e2e8f0;
+}
+.mo-timeline-step.done .mo-timeline-line { background: #bbf7d0; }
+
+.mo-timeline-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.mo-timeline-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+}
+.mo-timeline-step:not(.done) .mo-timeline-label { color: #94a3b8; }
+
+.mo-timeline-date { font-size: 11px; color: #64748b; }
+
+.mo-loan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .mo-order-body { grid-template-columns: 1fr; }
+  .mo-order-head { padding: 12px 14px; }
+}

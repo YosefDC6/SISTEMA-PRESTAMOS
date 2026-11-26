@@ -1,0 +1,273 @@
+/* ── Admin Orders Panel ─────────────────────────────────────────────── */
+
+.orders-pending-badge {
+  display: inline-block;
+  background: var(--color-review-bg);
+  color: var(--color-review);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 20px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+
+/* ── Filters ─────────────────────────────────────────────────────────── */
+.orders-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.orders-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+
+.orders-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.orders-search-input {
+  padding-left: 36px !important;
+}
+
+.orders-status-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.orders-tab {
+  padding: 7px 14px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.18s;
+  font-family: inherit;
+}
+
+.orders-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+.orders-tab.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: white;
+  font-weight: 600;
+}
+
+/* ── Table cells ─────────────────────────────────────────────────────── */
+.orders-student-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.orders-student-name {
+  font-weight: 600;
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.orders-student-control {
+  font-family: monospace;
+  font-size: 12px;
+  color: var(--color-primary);
+  background: var(--color-primary-bg);
+  padding: 1px 6px;
+  border-radius: 4px;
+  width: fit-content;
+}
+
+.orders-student-career {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.orders-items-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.orders-item-chip {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.orders-item-chip-more {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.orders-classroom {
+  font-size: 13px;
+  color: var(--color-text);
+}
+
+.orders-classroom-desc {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.orders-date {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* ── Row expansion ───────────────────────────────────────────────────── */
+.orders-row-expanded > td {
+  background: var(--color-primary-bg);
+}
+
+.orders-detail-row > td {
+  padding: 0 !important;
+}
+
+.orders-detail {
+  padding: 16px 20px;
+  background: var(--color-surface-alt);
+  border-top: 1px solid var(--color-border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.orders-detail-section {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.orders-detail-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.orders-detail-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: white;
+  border-radius: 8px;
+  font-size: 13px;
+  border: 1px solid var(--color-border-light);
+}
+
+.orders-detail-item-qty {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+/* ── Action buttons ──────────────────────────────────────────────────── */
+.inv-action-btn--success {
+  color: var(--color-available) !important;
+  border-color: var(--color-available) !important;
+}
+.inv-action-btn--success:hover {
+  background: var(--color-available-bg) !important;
+}
+
+/* ── Modal ───────────────────────────────────────────────────────────── */
+.orders-modal-info {
+  padding: 14px;
+  background: var(--color-surface-alt);
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.orders-modal-student {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.orders-modal-student strong {
+  display: block;
+  font-size: 15px;
+  color: var(--color-text);
+}
+
+.orders-modal-student span {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-family: monospace;
+}
+
+.orders-modal-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.orders-modal-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: 8px;
+}
+
+.orders-modal-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.orders-modal-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--color-surface-alt);
+  border-radius: 8px;
+  font-size: 13px;
+  border: 1px solid var(--color-border-light);
+}
+
+.orders-modal-item-qty {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.orders-modal-obs {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  padding: 10px;
+  background: var(--color-surface-alt);
+  border-radius: 8px;
+  border-left: 3px solid var(--color-primary-light);
+}
+
+.orders-modal-warning {
+  font-size: 13px;
+  color: var(--color-review);
+  background: var(--color-review-bg);
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(225, 112, 85, 0.2);
+}

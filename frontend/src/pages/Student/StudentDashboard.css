@@ -1,0 +1,286 @@
+/* ── Student Dashboard ──────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+.sdash { font-family: 'Inter', sans-serif; }
+
+@keyframes animate-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-in { animation: animate-in 0.35s ease; }
+
+/* ── Greeting ─────────────────────────────────────────────────────────── */
+.sdash-greeting {
+  margin-bottom: 24px;
+}
+
+.sdash-greeting-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 6px;
+}
+
+.sdash-greeting-sub {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0;
+}
+
+/* ── Stats ───────────────────────────────────────────────────────────── */
+.sdash-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.sdash-stat-card {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  border: 1px solid rgba(255,255,255,0.8);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.sdash-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+}
+
+.sdash-stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sdash-stat-blue .sdash-stat-icon { background: #dbeafe; color: #2563eb; }
+.sdash-stat-amber .sdash-stat-icon { background: #fef3c7; color: #d97706; }
+.sdash-stat-green .sdash-stat-icon { background: #d1fae5; color: #059669; }
+
+.sdash-stat-info { display: flex; flex-direction: column; }
+
+.sdash-stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1;
+}
+
+.sdash-stat-label {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+/* ── Quick actions ───────────────────────────────────────────────────── */
+.sdash-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.sdash-action-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 18px;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.sdash-action-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: rgba(255,255,255,0.1);
+}
+
+.sdash-action-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.14);
+}
+
+.sdash-action-card:hover::before { opacity: 1; }
+
+.sdash-action-catalog {
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: white;
+}
+
+.sdash-action-order {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+}
+
+.sdash-action-icon {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.sdash-action-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sdash-action-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sdash-action-desc {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.sdash-action-arrow {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+/* ── Section ─────────────────────────────────────────────────────────── */
+.sdash-section {
+  background: white;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+
+.sdash-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.sdash-section-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.sdash-section-link {
+  font-size: 13px;
+  color: #0ea5e9;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sdash-section-link:hover { text-decoration: underline; }
+
+/* ── Loading ─────────────────────────────────────────────────────────── */
+.sdash-loading {
+  display: flex;
+  justify-content: center;
+  padding: 40px;
+}
+
+.sdash-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e0f2fe;
+  border-top-color: #0ea5e9;
+  border-radius: 50%;
+  animation: sdash-spin 0.7s linear infinite;
+}
+
+@keyframes sdash-spin { to { transform: rotate(360deg); } }
+
+/* ── Empty ───────────────────────────────────────────────────────────── */
+.sdash-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #94a3b8;
+}
+
+.sdash-empty-icon {
+  margin-bottom: 12px;
+  opacity: 0.4;
+}
+
+.sdash-empty p { margin: 0 0 12px; font-size: 14px; }
+
+.sdash-empty-link {
+  font-size: 14px;
+  color: #0ea5e9;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sdash-empty-link:hover { text-decoration: underline; }
+
+/* ── Orders list ─────────────────────────────────────────────────────── */
+.sdash-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sdash-order-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  transition: background 0.15s;
+}
+
+.sdash-order-item:hover { background: #f0f9ff; }
+
+.sdash-order-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.sdash-order-id {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0ea5e9;
+  font-family: monospace;
+}
+
+.sdash-order-date, .sdash-order-classroom, .sdash-order-items {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.sdash-order-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .sdash-stats { grid-template-columns: 1fr; }
+  .sdash-actions { grid-template-columns: 1fr; }
+  .sdash-greeting-title { font-size: 20px; }
+}
