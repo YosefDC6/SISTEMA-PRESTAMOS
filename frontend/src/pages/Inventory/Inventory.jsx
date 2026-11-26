@@ -1,0 +1,435 @@
+import { useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Plus, Search, Edit2, Trash2, ToggleLeft, Package, Download, Tag, Wrench } from 'lucide-react';
+import { inventoryAPI } from '../../api/inventory';
+import { categoriesAPI } from '../../api/categories';
+import { useAuth } from '../../context/AuthContext';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
+import ItemModal from './ItemModal';
+import UnitsModal from './UnitsModal';
+import LabelsModal from './LabelsModal';
+import './Inventory.css';
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'Todos los estados' },
+  { value: 'available', label: 'Disponible' },
+  { value: 'loaned', label: 'Prestado' },
+  { value: 'review', label: 'Por revisión' },
+  { value: 'out_of_service', label: 'Fuera de servicio' },
+];
+
+export default function Inventory() {
+  const { isAdmin, user } = useAuth();
+  const location = useLocation();
+  const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [filterCat, setFilterCat] = useState('');
+  const [filterStatus, setFilterStatus] = useState(location.state?.status || '');
+  const [onlyUnits, setOnlyUnits] = useState(!!location.state?.units);
+  const [onlyLow, setOnlyLow] = useState(false);
+  const [sortBy, setSortBy] = useState('name_asc');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [statusModal, setStatusModal] = useState(null);
+  const [deleteModal, setDeleteModal] = useState(null);
+  const [unitsItem, setUnitsItem] = useState(null);
+  const [selected, setSelected] = useState(new Set());
+  const [labelsOpen, setLabelsOpen] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const downloadPDF = async () => {
+    setPdfLoading(true);
+    try {
+      const allItems = await inventoryAPI.list();
+      const sortedAllItems = [...allItems].sort((a, b) => a.name.localeCompare(b.name));
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+      const burgundyColor = [65, 24, 24];
+      const goldColor = [156, 106, 11];
+
+      doc.setFillColor(...burgundyColor);
+      doc.rect(0, 0, 297, 24, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.text('LABORATORIO DE REDES', 15, 10);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Sistema de Gestión de Inventario', 15, 15);
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('REPORTE GENERAL DE INVENTARIO', 282, 12, { align: 'right' });
+
+      doc.setTextColor(80, 80, 80);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+
+      const dateStr = new Date().toLocaleString('es-MX', {
+        year: 'numeric', month: 'long', day: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+
+      doc.text(`Fecha de generación: ${dateStr}`, 15, 32);
+      if (user?.full_name) {
+        doc.text(`Generado por: ${user.full_name}`, 15, 37);
+      }
+
+      const totalItems = sortedAllItems.length;
+      const totalQtySum = sortedAllItems.reduce((acc, curr) => acc + (curr.total_qty || 0), 0);
+      const availQtySum = sortedAllItems.reduce((acc, curr) => acc + (curr.available_qty || 0), 0);
+
+      doc.text(`Total de artículos registrados: ${totalItems}`, 180, 32);
+      doc.text(`Stock Total (Disponible / Total): ${availQtySum} / ${totalQtySum}`, 180, 37);
+
+      doc.setDrawColor(...goldColor);
+      doc.setLineWidth(0.5);
+      doc.line(15, 42, 282, 42);
+
+      const tableColumns = [
+        { header: 'Código', dataKey: 'code' },
+        { header: 'Artículo', dataKey: 'name' },
+        { header: 'Categoría', dataKey: 'category' },
+        { header: 'Modelo', dataKey: 'model' },
+        { header: 'Descripción', dataKey: 'description' },
+        { header: 'Disp.', dataKey: 'available_qty' },
+        { header: 'Prest.', dataKey: 'loaned_qty' },
+        { header: 'Rev./Dañ.', dataKey: 'out_qty' },
+        { header: 'Total', dataKey: 'total_qty' },
+        { header: 'Estado', dataKey: 'status' }
+      ];
+
+      const statusMap = {
+        available: 'Disponible',
+        loaned: 'Prestado',
+        review: 'Por revisión',
+        out_of_service: 'Fuera de servicio'
+      };
+
+      const tableRows = sortedAllItems.map(item => ({
+        code: item.code || '—',
+        name: item.name || '—',
+        category: item.category_name || '—',
+        model: item.model || '—',
+        description: item.description || '—',
+        available_qty: String(item.available_qty),
+        loaned_qty: String(item.loaned_qty ?? 0),
+        out_qty: `${item.review_qty || 0} / ${item.damaged_qty || 0}`,
+        total_qty: String(item.total_qty),
+        status: statusMap[item.status] || item.status || '—'
+      }));
+
+      autoTable(doc, {
+        startY: 45,
+        columns: tableColumns,
+        body: tableRows,
+        theme: 'striped',
+        headStyles: { fillColor: burgundyColor, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9, halign: 'left' },
+        bodyStyles: { fontSize: 8.5, textColor: [45, 45, 58] },
+        alternateRowStyles: { fillColor: [250, 246, 244] },
+        columnStyles: {
+          code: { cellWidth: 24, fontStyle: 'bold' },
+          name: { cellWidth: 42 },
+          category: { cellWidth: 28 },
+          model: { cellWidth: 26 },
+          description: { cellWidth: 56 },
+          available_qty: { cellWidth: 14, halign: 'center' },
+          loaned_qty: { cellWidth: 14, halign: 'center' },
+          out_qty: { cellWidth: 18, halign: 'center' },
+          total_qty: { cellWidth: 14, halign: 'center' },
+          status: { cellWidth: 26 }
+        },
+        margin: { left: 15, right: 15, bottom: 20 },
+        didDrawPage: (data) => {
+          const pageCount = doc.internal.getNumberOfPages();
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(150, 150, 150);
+          doc.text(`Página ${data.pageNumber} de ${pageCount}`, 282, 200, { align: 'right' });
+          doc.text('Laboratorio de Redes - Instituto Tecnológico', 15, 200);
+        }
+      });
+
+      const formattedDate = new Date().toISOString().slice(0, 10);
+      doc.save(`inventario_redes_${formattedDate}.pdf`);
+    } catch (err) {
+      console.error(err);
+      setError('Error al generar el PDF del inventario');
+    } finally {
+      setPdfLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (location.state?.status !== undefined) setFilterStatus(location.state.status || '');
+    if (location.state?.units) setOnlyUnits(true);
+  }, [location.state]);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    Promise.all([
+      inventoryAPI.list({ search, category: filterCat, status: filterStatus, lowStock: onlyLow ? 'true' : undefined }),
+      categoriesAPI.list()
+    ])
+      .then(([its, cats]) => { setItems(its); setCategories(cats); })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [search, filterCat, filterStatus, onlyLow]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const handleSaved = () => { setModalOpen(false); setEditing(null); load(); };
+
+  const handleStatusChange = async () => {
+    if (!statusModal) return;
+    setActionLoading(true);
+    try {
+      await inventoryAPI.changeStatus(statusModal.id, statusModal.newStatus);
+      load();
+    } catch (e) { setError(e?.error || 'Error'); }
+    finally { setActionLoading(false); setStatusModal(null); }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteModal) return;
+    setActionLoading(true);
+    try { await inventoryAPI.delete(deleteModal.id); load(); }
+    catch (e) { setError(e?.error || 'Error'); }
+    finally { setActionLoading(false); setDeleteModal(null); }
+  };
+
+  const toggleSelect = (id) => setSelected(s => {
+    const n = new Set(s);
+    if (n.has(id)) n.delete(id); else n.add(id);
+    return n;
+  });
+
+  const visibleItems = items.filter(i => !onlyUnits || (i.review_qty || 0) + (i.damaged_qty || 0) > 0);
+
+  const sortedItems = [...visibleItems].sort((a, b) => {
+    switch (sortBy) {
+      case 'name_asc': return a.name.localeCompare(b.name);
+      case 'name_desc': return b.name.localeCompare(a.name);
+      case 'code_asc': return a.code.localeCompare(b.code);
+      case 'code_desc': return b.code.localeCompare(a.code);
+      case 'qty_asc': return a.available_qty - b.available_qty;
+      case 'qty_desc': return b.available_qty - a.available_qty;
+      case 'total_asc': return a.total_qty - b.total_qty;
+      case 'total_desc': return b.total_qty - a.total_qty;
+      default: return 0;
+    }
+  });
+
+  const allSelected = sortedItems.length > 0 && sortedItems.every(i => selected.has(i.id));
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(sortedItems.map(i => i.id)));
+  const labelItems = items.filter(i => selected.has(i.id));
+
+  return (
+    <div className="animate-fade-in">
+      <div className="flex-between" style={{ marginBottom: 24 }}>
+        <div>
+          <h1 className="page-title">Inventario</h1>
+          <p className="page-subtitle">{sortedItems.length} artículo(s) encontrado(s)</p>
+        </div>
+        <div className="flex-gap" style={{ flexWrap: 'wrap' }}>
+          <Button
+            variant="secondary"
+            icon={<Tag size={16} />}
+            onClick={() => setLabelsOpen(true)}
+            disabled={!selected.size}
+            title={selected.size ? '' : 'Selecciona artículos con la casilla de la izquierda'}
+          >
+            Etiquetas{selected.size ? ` (${selected.size})` : ''}
+          </Button>
+          <Button variant="secondary" icon={<Download size={16} />} onClick={downloadPDF} loading={pdfLoading}>
+            Descargar PDF
+          </Button>
+          {isAdmin && (
+            <Button icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>
+              Nuevo artículo
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="inv-filters">
+        <div className="inv-search-wrap">
+          <Search size={16} className="inv-search-icon" />
+          <input
+            className="form-input inv-search"
+            placeholder="Buscar por nombre o código..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+        </div>
+        <select className="form-input form-select inv-filter-sel" value={filterCat} onChange={e => setFilterCat(e.target.value)}>
+          <option value="">Todas las categorías</option>
+          {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <select className="form-input form-select inv-filter-sel" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+          {STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <select className="form-input form-select inv-filter-sel" value={sortBy} onChange={e => setSortBy(e.target.value)}>
+          <option value="name_asc">Ordenar por: Nombre (Ascendente)</option>
+          <option value="name_desc">Ordenar por: Nombre (Descendente)</option>
+          <option value="code_asc">Ordenar por: Código (Ascendente)</option>
+          <option value="code_desc">Ordenar por: Código (Descendente)</option>
+          <option value="qty_asc">Ordenar por: Disp. (Ascendente)</option>
+          <option value="qty_desc">Ordenar por: Disp. (Descendente)</option>
+          <option value="total_asc">Ordenar por: Total (Ascendente)</option>
+          <option value="total_desc">Ordenar por: Total (Descendente)</option>
+        </select>
+        <label className="flex-gap" style={{ fontSize: '0.85rem', cursor: 'pointer' }}>
+          <input type="checkbox" className="inv-check" checked={onlyLow} onChange={e => setOnlyLow(e.target.checked)} />
+          Stock bajo
+        </label>
+        <label className="flex-gap" style={{ fontSize: '0.85rem', cursor: 'pointer' }}>
+          <input type="checkbox" className="inv-check" checked={onlyUnits} onChange={e => setOnlyUnits(e.target.checked)} />
+          Con piezas por revisar / dañadas
+        </label>
+      </div>
+
+      {error && <div className="inv-error">{error}</div>}
+
+      {loading && items.length === 0 ? (
+        <div className="flex-center" style={{ padding: 60 }}><span className="spinner spinner-lg" /></div>
+      ) : sortedItems.length === 0 ? (
+        <div className="empty-state"><Package size={48} /><p>No se encontraron artículos</p></div>
+      ) : (
+        <div className="inv-table-wrap">
+          <table className="inv-table">
+            <thead>
+              <tr>
+                <th style={{ width: 32 }}>
+                  <input type="checkbox" className="inv-check" checked={allSelected} onChange={toggleAll} title="Seleccionar todos (para etiquetas)" />
+                </th>
+                <th>Código</th><th>Nombre</th><th>Categoría</th>
+                <th>Disponible</th><th>Total</th><th>Visibilidad</th><th>Estado</th>
+                {isAdmin && <th>Acciones</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {sortedItems.map(item => {
+                const low = item.min_stock > 0 && item.available_qty <= item.min_stock;
+                const hasUnits = (item.review_qty || 0) + (item.damaged_qty || 0) > 0;
+                return (
+                  <tr key={item.id}>
+                    <td><input type="checkbox" className="inv-check" checked={selected.has(item.id)} onChange={() => toggleSelect(item.id)} /></td>
+                    <td><code className="inv-code">{item.code}</code></td>
+                    <td>
+                      <div className="inv-name">{item.name}</div>
+                      {item.model && <div className="inv-desc" style={{ color: '#64748b', fontSize: '0.85em' }}>Mod: {item.model}</div>}
+                      {item.description && <div className="inv-desc">{item.description}</div>}
+                    </td>
+                    <td><span className="inv-cat">{item.category_name || '—'}</span></td>
+                    <td>
+                      <span className="inv-qty" style={low ? { color: 'var(--color-out-of-service)', fontWeight: 700 } : undefined}
+                        title={low ? `Por debajo del mínimo (${item.min_stock})` : undefined}>
+                        {item.available_qty}
+                      </span>
+                      <span className="inv-total"> / {item.total_qty}</span>
+                      {(item.loaned_qty > 0 || hasUnits) && (
+                        <div className="units-chips">
+                          {item.loaned_qty > 0 && <span className="units-chip" style={{ background: 'var(--color-loaned-bg)', color: 'var(--color-loaned)' }}>{item.loaned_qty} prest.</span>}
+                          {item.review_qty > 0 && <span className="units-chip units-chip--review">{item.review_qty} revisión</span>}
+                          {item.damaged_qty > 0 && <span className="units-chip units-chip--damaged">{item.damaged_qty} dañada(s)</span>}
+                        </div>
+                      )}
+                    </td>
+                    <td>{item.total_qty}</td>
+                    <td>
+                      <Badge value={item.visible_to_students !== false ? 'available' : 'out_of_service'}>
+                        {item.visible_to_students !== false ? 'Visible' : 'Oculto'}
+                      </Badge>
+                    </td>
+                    <td><Badge value={item.status} /></td>
+                    {isAdmin && (
+                      <td>
+                        <div className="flex-gap">
+                          <button className="inv-action-btn" title="Editar" onClick={() => { setEditing(item); setModalOpen(true); }}>
+                            <Edit2 size={15} />
+                          </button>
+                          {hasUnits && (
+                            <button className="inv-action-btn" title="Revisar piezas en revisión / dañadas" onClick={() => setUnitsItem(item)}>
+                              <Wrench size={15} />
+                            </button>
+                          )}
+                          <button className="inv-action-btn" title="Cambiar estado"
+                            onClick={() => setStatusModal({ id: item.id, name: item.name, current: item.status, newStatus: item.status })}>
+                            <ToggleLeft size={15} />
+                          </button>
+                          <button className="inv-action-btn inv-action-btn--danger" title="Dar de baja"
+                            onClick={() => setDeleteModal(item)}>
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <ItemModal
+        open={modalOpen}
+        onClose={() => { setModalOpen(false); setEditing(null); }}
+        onSaved={handleSaved}
+        item={editing}
+        categories={categories}
+      />
+
+      {unitsItem && (
+        <UnitsModal item={unitsItem} onClose={() => setUnitsItem(null)} onSaved={() => { setUnitsItem(null); load(); }} />
+      )}
+
+      {labelsOpen && <LabelsModal items={labelItems} onClose={() => setLabelsOpen(false)} />}
+
+      <Modal open={!!statusModal} onClose={() => setStatusModal(null)} title="Cambiar estado"
+        footer={<>
+          <Button variant="secondary" onClick={() => setStatusModal(null)}>Cancelar</Button>
+          <Button onClick={handleStatusChange} loading={actionLoading}>Guardar</Button>
+        </>}>
+        {statusModal && (
+          <div className="form-group">
+            <label className="form-label">Nuevo estado para "{statusModal.name}"</label>
+            <select className="form-input form-select"
+              value={statusModal.newStatus}
+              onChange={e => setStatusModal(s => ({ ...s, newStatus: e.target.value }))}>
+              <option value="available">Disponible / según existencias</option>
+              <option value="review">Por revisión (bloquea préstamos)</option>
+              <option value="out_of_service">Fuera de servicio (bloquea préstamos)</option>
+            </select>
+            <span className="form-hint">
+              "Disponible" deja que el sistema calcule el estado según las unidades libres.
+              Para piezas sueltas dañadas usa el botón de la llave inglesa.
+            </span>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={!!deleteModal} onClose={() => setDeleteModal(null)} title="Dar de baja artículo"
+        footer={<>
+          <Button variant="secondary" onClick={() => setDeleteModal(null)}>Cancelar</Button>
+          <Button variant="danger" onClick={handleDelete} loading={actionLoading}>Dar de baja</Button>
+        </>}>
+        {deleteModal && <p>¿Seguro que deseas dar de baja <strong>"{deleteModal.name}"</strong>? Esta acción es reversible desde la base de datos.</p>}
+      </Modal>
+    </div>
+  );
+}

@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { Network, Eye, EyeOff } from 'lucide-react';
+import Button from '../../components/ui/Button';
+import './Login.css';
+
+export default function Login() {
+  const [form, setForm] = useState({ username: '', password: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [showPwd, setShowPwd] = useState(false);
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await login(form.username, form.password);
+      navigate('/');
+    } catch (err) {
+      setError(err?.error || 'Error al iniciar sesión.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="login-page">
+      <div className="login-bg" aria-hidden="true">
+        <svg className="login-network-svg" viewBox="0 0 800 600" fill="none">
+          <circle cx="100" cy="150" r="6" fill="rgba(231, 187, 92, 0.3)"/>
+          <circle cx="300" cy="80" r="4" fill="rgba(254, 236, 155, 0.4)"/>
+          <circle cx="500" cy="200" r="6" fill="rgba(231, 210, 92, 0.2)"/>
+          <circle cx="650" cy="100" r="5" fill="rgba(254, 239, 155, 0.3)"/>
+          <circle cx="750" cy="300" r="4" fill="rgba(231, 194, 92, 0.25)"/>
+          <circle cx="200" cy="400" r="5" fill="rgba(236, 254, 155, 0.2)"/>
+          <circle cx="400" cy="450" r="6" fill="rgba(231, 182, 92, 0.3)"/>
+          <circle cx="600" cy="500" r="4" fill="rgba(254, 247, 155, 0.35)"/>
+          <line x1="100" y1="150" x2="300" y2="80" stroke="rgba(231, 194, 92, 0.15)" strokeWidth="1.5"/>
+          <line x1="300" y1="80" x2="500" y2="200" stroke="rgba(229, 231, 92, 0.12)" strokeWidth="1.5"/>
+          <line x1="500" y1="200" x2="650" y2="100" stroke="rgba(231, 206, 92, 0.1)" strokeWidth="1.5"/>
+          <line x1="650" y1="100" x2="750" y2="300" stroke="rgba(210, 231, 92, 0.12)" strokeWidth="1.5"/>
+          <line x1="100" y1="150" x2="200" y2="400" stroke="rgba(231, 199, 92, 0.1)" strokeWidth="1.5"/>
+          <line x1="200" y1="400" x2="400" y2="450" stroke="rgba(231, 199, 92, 0.12)" strokeWidth="1.5"/>
+          <line x1="400" y1="450" x2="600" y2="500" stroke="rgba(222, 231, 92, 0.1)" strokeWidth="1.5"/>
+          <line x1="500" y1="200" x2="400" y2="450" stroke="rgba(231, 210, 92, 0.08)" strokeWidth="1.5"/>
+          <line x1="750" y1="300" x2="600" y2="500" stroke="rgba(231, 182, 92, 0.1)" strokeWidth="1.5"/>
+        </svg>
+      </div>
+
+      <div className="login-card">
+        <div className="login-logo">
+          <div className="login-logo-icon">
+            <Network size={28} />
+          </div>
+          <div>
+            <h1 className="login-title">Laboratorio de Redes</h1>
+            <p className="login-subtitle">Sistema de Inventario - Inicio de Sesion</p>
+          </div>
+        </div>
+
+        <form className="login-form" onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label className="form-label">Usuario</label>
+            <input
+              id="username"
+              className="form-input"
+              type="text"
+              placeholder="nombre de usuario"
+              value={form.username}
+              onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
+              autoComplete="username"
+              autoFocus
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Contraseña</label>
+            <div className="login-pwd-wrap">
+              <input
+                id="password"
+                className="form-input"
+                type={showPwd ? 'text' : 'password'}
+                placeholder="••••••••"
+                value={form.password}
+                onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
+                autoComplete="current-password"
+              />
+              <button type="button" className="login-pwd-toggle" onClick={() => setShowPwd(s => !s)}>
+                {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </div>
+
+          {error && <div className="login-error">{error}</div>}
+
+          <Button type="submit" loading={loading} className="login-btn">
+            Iniciar sesión
+          </Button>
+        </form>
+
+        <p className="login-footer-note">Acceso restringido — solo personal autorizado</p>
+      </div>
+    </div>
+  );
+}

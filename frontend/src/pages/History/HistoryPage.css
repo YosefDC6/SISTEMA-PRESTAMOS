@@ -1,0 +1,16 @@
+.audit-action { font-size: 0.875rem; color: var(--color-text); }
+.audit-entity {
+  display: inline-block;
+  padding: 2px 8px; border-radius: 10px;
+  font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.audit-entity--user { background: #f0eeff; color: var(--color-primary); }
+.audit-entity--item { background: var(--color-available-bg); color: var(--color-available); }
+.audit-entity--loan { background: #e8f4ff; color: #2980b9; }
+.audit-entity--category { background: var(--color-partial-bg); color: #b8860b; }
+
+.audit-detail {
+  font-size: 0.7rem; color: var(--color-text-muted);
+  max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: block;
+}
