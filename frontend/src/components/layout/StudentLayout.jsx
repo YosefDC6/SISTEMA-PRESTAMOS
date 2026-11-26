@@ -19,8 +19,6 @@ export default function StudentLayout({ children }) {
 
   const handleLogout = () => { logout(); navigate('/student/login'); };
 
-  const initials = user?.full_name?.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
-
   return (
     <div className="student-layout">
       {/* Header */}
@@ -35,7 +33,7 @@ export default function StudentLayout({ children }) {
               <NavLink
                 key={to}
                 to={to}
-                end={to === '/student/dashboard'}
+                end
                 className={({ isActive }) => `student-nav-link${isActive ? ' active' : ''}`}
               >
                 <Icon size={16} />
