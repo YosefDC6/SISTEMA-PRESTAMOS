@@ -1,72 +1,95 @@
 # Sistema de Préstamos — Laboratorio de Redes
 
 Proyecto completo: backend (Node + Express + PostgreSQL) y frontend (React + Vite).
+La página y la API salen del **mismo servidor y la misma dirección**, con un nombre fijo en la red local
+que no cambia aunque cambie la IP de la computadora.
 Los cambios respecto a la versión anterior están en `CAMBIOS.md`.
 
 ## Requisitos
 
-- Node.js 18 o más reciente (`node -v`)
+- Node.js 18.11 o más reciente (`node -v`)
 - PostgreSQL encendido, con la base que ya usabas (o una nueva)
 
-## 1. Configura el backend
+## Arranque (un solo comando)
 
-1. Copia tu archivo `.env` anterior a `backend/.env`.
-   Si no lo tienes, duplica `backend/.env.example`, renómbralo a `.env` y llena los datos de tu PostgreSQL.
-2. `JWT_SECRET` debe tener **al menos 16 caracteres**. Para generar uno:
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-   ```
-
-## 2. Arranca el backend (terminal 1)
+Desde la carpeta principal del proyecto:
 
 ```bash
-cd backend
-npm install
-npm run dev
+npm start
 ```
 
-Debes ver:
+La primera vez hace todo solo:
+
+1. Si no existe `backend/.env`, lo crea desde `backend/.env.example` con un `JWT_SECRET` nuevo.
+   **Ábrelo y pon los datos de tu PostgreSQL** (`DB_PASSWORD`, etc.) y vuelve a correr `npm start`.
+2. Instala las dependencias de `backend/` y `frontend/` (solo si faltan o cambió algún `package.json`).
+3. Compila la página en `frontend/dist/` (solo si no existe o cambió el código).
+4. Arranca el servidor y muestra las direcciones:
+
 ```
-✅ 5 migración(es) aplicada(s).
 🚀 Servidor corriendo en http://localhost:3001
+🌐 Desde otros equipos de la red:
+   Con nombre fijo (no cambia aunque cambie la IP):
+     Personal:     http://prestamos.local:3001/login
+     Estudiantes:  http://prestamos.local:3001/student/login
+   Por IP (si algún equipo no abre el nombre):
+     http://192.168.1.50:3001
 ```
 
-**Solo si es una base de datos NUEVA y vacía**, antes de `npm run dev` corre:
+**Solo si es una base de datos NUEVA y vacía**, antes del primer `npm start` corre:
 ```bash
 npm run db:init     # crea las tablas
 npm run db:seed     # crea el usuario admin / Admin123! y categorías
 ```
 
-## 3. Arranca el frontend (terminal 2)
+## Dirección fija: `prestamos.local`
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+El servidor anuncia el nombre `prestamos.local` en la red local (mDNS, lo mismo que usan
+impresoras y Bonjour), apuntando a la IP que tenga la computadora en ese momento. Así:
 
-Abre **http://localhost:5173**.
-- Personal del laboratorio: `/login`
-- Estudiantes: `/student/login`
+- Todos usan siempre la misma dirección, aunque cambie el Wi-Fi o la IP.
+- El navegador conserva la sesión y las contraseñas guardadas (se guardan por dirección;
+  con la IP cambiante se perdían cada vez).
+- Ya no hay dos puertos (5173 y 3001): todo sale del 3001.
 
-Desde otros equipos de la red local usa la IP de esta computadora, por ejemplo `http://192.168.1.50:5173`.
+Lo abren sin instalar nada Windows 10/11, macOS, iPhone/iPad, Linux con Avahi y la mayoría de
+Android recientes. Si algún equipo no lo resuelve, usa la dirección con IP que muestra la consola.
+Para cambiar el nombre usa `MDNS_NOMBRE=otro` en `backend/.env`; para apagarlo, `MDNS_NOMBRE=no`.
 
-## Comandos útiles (dentro de `backend/`)
+> Si Windows pregunta por el firewall al arrancar, permite el acceso en **redes privadas**
+> (puerto 3001 y mDNS 5353/UDP). No lo permitas en redes públicas.
+
+## Seguridad de la dirección única
+
+- Página y API en el mismo origen: CORS solo acepta la red local (o lo que pongas en `CORS_ORIGINS`).
+- Cabeceras de seguridad en todas las respuestas: `Content-Security-Policy` (solo código de este
+  servidor), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+- El límite de intentos de inicio de sesión solo cree la IP real a un proxy de esta misma
+  computadora (`TRUST_PROXY=loopback`): un equipo de la red no puede falsificar su IP.
+- `HOST=127.0.0.1` en `backend/.env` cierra el sistema a la red (solo esta computadora).
+- `prestamos.local` solo funciona dentro de la red local; no expone el sistema a internet.
+
+## Comandos útiles (desde la carpeta principal)
 
 | Comando | Qué hace |
 |---|---|
-| `npm run dev` | Inicia el servidor y se reinicia solo al guardar cambios |
-| `npm start` | Inicia el servidor (sin recarga automática) |
+| `npm start` | Instala, compila si hace falta y arranca todo en una sola dirección |
+| `npm run dev` | Igual, pero el servidor se reinicia solo al guardar cambios del backend |
+| `npm run build` | Solo compila la página |
 | `npm run migrate` | Aplica migraciones pendientes manualmente |
-| `npm run migrate:images` | Pasa las fotos guardadas en base64 a archivos en `uploads/` |
-| `npm test` | Corre las pruebas |
+| `npm run migrate:images` | Pasa las fotos guardadas en base64 a archivos en `backend/uploads/` |
+| `npm test` | Corre las pruebas del backend |
+
+Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de Vite:
+`npm run dev --prefix frontend` (abre http://localhost:5173 y usa el backend del 3001).
 
 ## Problemas comunes
 
-- **"JWT_SECRET no está configurado o es demasiado corto"**: revisa `backend/.env`.
+- **"JWT_SECRET no está configurado o es demasiado corto"**: `npm start` lo genera solo; si arrancas el backend a mano, revisa `backend/.env`.
 - **"ECONNREFUSED" / no conecta a la base**: PostgreSQL no está encendido o `DB_*` en `.env` no coincide.
+- **"El puerto 3001 ya está en uso"**: el servidor ya está abierto en otra ventana.
+- **`prestamos.local` no abre en un equipo**: usa la dirección con IP de la consola; revisa que el firewall permita redes privadas.
 - **`npm install` falla en `bcrypt`**: en Windows instala las "Herramientas de compilación de C++" o cambia a Node 20 LTS.
-- **El frontend carga pero dice "No hay conexión con el servidor"**: el backend no está corriendo en el puerto 3001.
 
 ## Respaldo
 

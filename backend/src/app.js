@@ -1,4 +1,7 @@
 import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { rateLimit } from 'express-rate-limit';
@@ -6,6 +9,7 @@ import pool from './config/db.js';
 import { runMigrations } from './db/migrate.js';
 import { isAllowedOrigin, parseOriginList } from './utils/cors.js';
 import { UPLOADS_DIR, UPLOADS_URL } from './utils/images.js';
+import { iniciarMdns, ipsLocales } from './utils/mdns.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import usersRoutes from './modules/users/users.routes.js';
 import categoriesRoutes from './modules/categories/categories.routes.js';
@@ -26,11 +30,34 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
   process.exit(1);
 }
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = Number(process.env.PORT) || 3001;
+// 0.0.0.0 = se abre también desde otros equipos y celulares de la red local.
+// HOST=127.0.0.1 en el .env = solo desde esta computadora.
+const HOST = process.env.HOST || '0.0.0.0';
+const ABIERTO_A_RED = ['0.0.0.0', '::'].includes(HOST);
 
-// Si el backend corre detrás de un proxy (nginx, Vite), el rate limit necesita la IP real
-if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY);
+// Nombre fijo en la red local (utils/mdns.js): http://prestamos.local:3001
+// sin importar la IP. Solo cuando el servidor se abre a la red.
+const MDNS_NOMBRE = (() => {
+  const v = String(process.env.MDNS_NOMBRE ?? 'prestamos').trim().toLowerCase().replace(/\.local$/, '');
+  if (['', 'no', '0', 'false', 'apagado'].includes(v) || !ABIERTO_A_RED) return null;
+  return /^[a-z0-9-]{1,40}$/.test(v) ? `${v}.local` : 'prestamos.local';
+})();
+
+// Página ya compilada (npm start la genera en frontend/dist)
+const FRONTEND_DIST = process.env.FRONTEND_DIST
+  ? path.resolve(process.env.FRONTEND_DIST)
+  : path.resolve(__dirname, '../../frontend/dist');
+const HAY_FRONTEND = fs.existsSync(path.join(FRONTEND_DIST, 'index.html'));
+
+// Proxy de confianza para leer la IP real (límite de intentos). Por defecto
+// solo se cree a un proxy en esta misma computadora (nginx, túnel, Vite):
+// un equipo de la red no puede falsificar su IP con X-Forwarded-For.
+app.set('trust proxy', process.env.TRUST_PROXY
+  ? (process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY)
+  : 'loopback');
 app.disable('x-powered-by');
 
 // ── CORS: orígenes de CORS_ORIGINS o, si no se define, solo red local ──
@@ -42,10 +69,28 @@ app.use(cors({
 }));
 
 // Cabeceras básicas de seguridad (sin dependencias extra)
+// La página y la API salen del mismo origen, así que la política solo
+// permite cargar código y datos de este mismo servidor (más las fuentes
+// de Google que usa el diseño).
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=(), payment=()');
+  if (!req.path.startsWith('/api/')) res.setHeader('Content-Security-Policy', CSP);
   next();
 });
 
@@ -94,7 +139,42 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
+
+// ── Página (frontend compilado) en la misma dirección que la API ───
+if (HAY_FRONTEND) {
+  app.use(express.static(FRONTEND_DIST, {
+    index: false,
+    setHeaders: (res, file) => {
+      // Los archivos de /assets llevan huella en el nombre: se pueden guardar para siempre
+      if (file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    },
+  }));
+  // Rutas de React (/inventory, /student/login, ...): siempre index.html
+  app.get('*', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(FRONTEND_DIST, 'index.html'));
+  });
+} else {
+  app.get('/', (req, res) => res.type('text').send(
+    'El backend está corriendo, pero falta compilar la página.\n' +
+    'Arranca con "npm start" desde la carpeta principal del proyecto (la compila sola).'
+  ));
+}
+
 app.use(errorHandler);
+
+function mostrarDirecciones(titulo) {
+  const ips = ipsLocales();
+  if (!ips.length) { console.log('   Sin red local detectada: solo se puede abrir desde esta computadora.'); return; }
+  console.log(titulo);
+  if (MDNS_NOMBRE) {
+    console.log(`   Con nombre fijo (no cambia aunque cambie la IP):`);
+    console.log(`     Personal:     http://${MDNS_NOMBRE}:${PORT}/login`);
+    console.log(`     Estudiantes:  http://${MDNS_NOMBRE}:${PORT}/student/login`);
+    console.log('   Por IP (si algún equipo no abre el nombre):');
+  }
+  ips.forEach((i) => console.log(`     http://${i.address}:${PORT}`));
+}
 
 // Las migraciones corren ANTES de aceptar peticiones; si fallan, no arranca.
 async function start() {
@@ -105,9 +185,31 @@ async function start() {
     console.error('❌ No se pudieron aplicar las migraciones:', err.message);
     process.exit(1);
   }
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 Servidor corriendo en http://localhost:${PORT} (y disponible en la red local)`);
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+    if (!HAY_FRONTEND) console.log('⚠️  No se encontró frontend/dist: usa "npm start" desde la carpeta principal para compilar la página.');
+    if (ABIERTO_A_RED) {
+      mostrarDirecciones('🌐 Desde otros equipos de la red:');
+      if (MDNS_NOMBRE) iniciarMdns({ nombre: MDNS_NOMBRE });
+      // Si cambia la red (otro Wi-Fi, se fue la señal y volvió) se avisa sin reiniciar.
+      let antes = ipsLocales().map((i) => i.address).sort().join(',');
+      setInterval(() => {
+        const ahora = ipsLocales().map((i) => i.address).sort().join(',');
+        if (ahora === antes) return;
+        antes = ahora;
+        console.log(`\n[${new Date().toLocaleTimeString('es-MX')}] Cambió la red.`);
+        mostrarDirecciones('🌐 Direcciones nuevas:');
+      }, 10000).unref();
+    } else {
+      console.log(`🔒 Solo disponible en ${HOST} (HOST en .env).`);
+    }
     if (!allowList.length) console.log('🔒 CORS: solo localhost y red local (define CORS_ORIGINS para restringir más).');
+  });
+  server.on('error', (err) => {
+    console.error(err.code === 'EADDRINUSE'
+      ? `❌ El puerto ${PORT} ya está en uso. ¿El servidor ya está abierto en otra ventana?`
+      : `❌ No se pudo abrir el servidor: ${err.message}`);
+    process.exit(1);
   });
 }
 

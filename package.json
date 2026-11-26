@@ -1,0 +1,20 @@
+{
+  "name": "sistema-prestamos",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Sistema de Préstamos — Laboratorio de Redes (backend + frontend en una sola dirección)",
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "dev": "node scripts/start.mjs --dev",
+    "build": "npm run build --prefix frontend",
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "test": "npm test --prefix backend",
+    "db:init": "npm run db:init --prefix backend",
+    "db:seed": "npm run db:seed --prefix backend",
+    "migrate": "npm run migrate --prefix backend",
+    "migrate:images": "npm run migrate:images --prefix backend"
+  },
+  "engines": {
+    "node": ">=18.11"
+  }
+}
