@@ -1,0 +1,274 @@
+import bcrypt from 'bcrypt';
+import pool from '../../config/db.js';
+import { logAudit } from '../../utils/auditHelper.js';
+import {
+  badRequest, notFound, cleanText, parsePagination, toPositiveInt, validatePassword,
+} from '../../utils/http.js';
+import { signStudentToken } from '../../utils/tokens.js';
+import { overdueExpr } from '../../utils/stock.js';
+
+// Si STUDENT_REQUIRE_APPROVAL=true, las cuentas nuevas quedan "pendientes"
+// hasta que el personal las active desde Usuarios → Estudiantes.
+const requireApproval = () => String(process.env.STUDENT_REQUIRE_APPROVAL).toLowerCase() === 'true';
+
+// Formato opcional del número de control (expresión regular), p. ej. ^\d{8}$
+function controlNumberPattern() {
+  const p = process.env.CONTROL_NUMBER_PATTERN;
+  if (!p) return null;
+  try { return new RegExp(p); } catch { return null; }
+}
+
+const DUMMY_HASH = bcrypt.hashSync('estudiante-inexistente', 12);
+
+// ─── REGISTRO PÚBLICO ──────────────────────────────────────────────
+export const register = async (req, res, next) => {
+  try {
+    const control_number = cleanText(req.body.control_number, 50);
+    const full_name = cleanText(req.body.full_name, 255);
+    const { password } = req.body;
+    if (!control_number || !full_name || !password)
+      throw badRequest('Número de control, nombre y contraseña son requeridos.');
+    if (control_number.length < 3)
+      throw badRequest('El número de control debe tener al menos 3 caracteres.');
+    const pattern = controlNumberPattern();
+    if (pattern && !pattern.test(control_number))
+      throw badRequest('El número de control no tiene el formato esperado.');
+    validatePassword(password);
+
+    const existing = await pool.query('SELECT id FROM students WHERE control_number = $1', [control_number]);
+    if (existing.rows.length > 0)
+      throw badRequest('El número de control ya está registrado. Si no fuiste tú, acude al laboratorio.');
+
+    const status = requireApproval() ? 'pending' : 'active';
+    const hash = await bcrypt.hash(password, 12);
+    const result = await pool.query(
+      `INSERT INTO students (control_number, full_name, password_hash, career, group_name, status)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       RETURNING id, control_number, full_name, career, group_name, status, created_at`,
+      [control_number, full_name, hash, cleanText(req.body.career, 150), cleanText(req.body.group_name, 50), status]
+    );
+
+    await logAudit(null, 'student_register', 'student', result.rows[0].id, { control_number, status });
+    res.status(201).json({
+      message: status === 'pending'
+        ? 'Registro recibido. Tu cuenta debe ser activada por el personal del laboratorio antes de iniciar sesión.'
+        : 'Registro exitoso.',
+      requires_approval: status === 'pending',
+      student: result.rows[0],
+    });
+  } catch (err) { next(err); }
+};
+
+// ─── LOGIN ESTUDIANTIL ─────────────────────────────────────────────
+export const loginStudent = async (req, res, next) => {
+  try {
+    const control_number = cleanText(req.body.control_number, 50);
+    const { password } = req.body;
+    if (!control_number || !password)
+      throw badRequest('Número de control y contraseña son requeridos.');
+
+    const student = (await pool.query('SELECT * FROM students WHERE control_number = $1', [control_number])).rows[0];
+    const valid = await bcrypt.compare(String(password), student?.password_hash || DUMMY_HASH);
+
+    if (!student || !valid)
+      return res.status(401).json({ error: 'Credenciales incorrectas.' });
+    if (student.status === 'pending')
+      return res.status(401).json({ error: 'Tu cuenta aún no ha sido activada. Acude al laboratorio para que la activen.' });
+    if (student.status !== 'active')
+      return res.status(401).json({ error: 'Cuenta desactivada. Contacta al laboratorio.' });
+
+    await pool.query('UPDATE students SET last_login = NOW() WHERE id = $1', [student.id]);
+    const token = signStudentToken(student);
+
+    res.json({
+      token,
+      user: {
+        id: student.id,
+        full_name: student.full_name,
+        control_number: student.control_number,
+        career: student.career,
+        group_name: student.group_name,
+        role: 'student'
+      }
+    });
+  } catch (err) { next(err); }
+};
+
+// ─── PERFIL PROPIO ─────────────────────────────────────────────────
+export const getMe = async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT s.id, s.control_number, s.full_name, s.career, s.group_name, s.status, s.created_at, s.last_login,
+              (SELECT COUNT(*)::int FROM loans l WHERE l.student_db_id = s.id AND ${overdueExpr('l')}) AS overdue_loans,
+              (SELECT COUNT(*)::int FROM loans l WHERE l.student_db_id = s.id AND l.status IN ('active','partial')) AS open_loans
+       FROM students s WHERE s.id = $1`,
+      [req.user.id]
+    );
+    if (!result.rows.length) throw notFound('Estudiante no encontrado.');
+    res.json(result.rows[0]);
+  } catch (err) { next(err); }
+};
+
+// ─── CAMBIAR CONTRASEÑA PROPIA ──────────────────────────────────────
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) throw badRequest('Todos los campos son requeridos.');
+    validatePassword(newPassword);
+
+    const student = (await pool.query('SELECT * FROM students WHERE id = $1', [req.user.id])).rows[0];
+    if (!student) throw notFound('Estudiante no encontrado.');
+
+    const valid = await bcrypt.compare(String(currentPassword), student.password_hash);
+    if (!valid) return res.status(400).json({ error: 'Contraseña actual incorrecta.' }); // 400: un 401 cerraría la sesión en el frontend
+
+    const hash = await bcrypt.hash(newPassword, 12);
+    await pool.query('UPDATE students SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
+    res.json({ message: 'Contraseña actualizada correctamente.' });
+  } catch (err) { next(err); }
+};
+
+// ─── ADMINISTRACIÓN (admin/aux) ─────────────────────────────────────
+
+export const listStudents = async (req, res, next) => {
+  try {
+    const { search, status } = req.query;
+    const conditions = [];
+    const params = [];
+    let idx = 1;
+
+    if (search) {
+      conditions.push(`(s.full_name ILIKE $${idx} OR s.control_number ILIKE $${idx})`);
+      params.push(`%${search}%`); idx++;
+    }
+    if (status) {
+      if (!['active', 'inactive', 'pending'].includes(status)) throw badRequest('Estado inválido.');
+      conditions.push(`s.status = $${idx}`); params.push(status); idx++;
+    }
+
+    const where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
+    const page = parsePagination(req.query);
+    let pageSql = '';
+    if (page) {
+      const total = await pool.query(`SELECT COUNT(*)::int AS n FROM students s ${where}`, params);
+      res.set('X-Total-Count', String(total.rows[0].n));
+      pageSql = `LIMIT ${page.limit} OFFSET ${page.offset}`;
+    }
+
+    const result = await pool.query(
+      `SELECT s.id, s.control_number, s.full_name, s.career, s.group_name,
+              s.status, s.created_at, s.last_login, s.reset_password_requested,
+              (SELECT COUNT(*)::int FROM orders o WHERE o.student_id = s.id AND o.status = 'pending') AS pending_orders,
+              (SELECT COUNT(*)::int FROM orders o WHERE o.student_id = s.id) AS total_orders,
+              (SELECT COUNT(*)::int FROM loans l WHERE l.student_db_id = s.id AND ${overdueExpr('l')}) AS overdue_loans
+       FROM students s
+       ${where}
+       ORDER BY (s.status = 'pending') DESC, s.reset_password_requested DESC, s.created_at DESC
+       ${pageSql}`,
+      params
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+};
+
+export const getStudent = async (req, res, next) => {
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) throw notFound('Estudiante no encontrado.');
+    const student = await pool.query(
+      `SELECT id, control_number, full_name, career, group_name, status, created_at, last_login
+       FROM students WHERE id = $1`,
+      [id]
+    );
+    if (!student.rows.length) throw notFound('Estudiante no encontrado.');
+
+    const orders = await pool.query(
+      `SELECT o.id, o.status, o.classroom, o.created_at, o.approved_at, o.cancel_reason,
+              u.full_name AS approved_by_name,
+              COALESCE(json_agg(json_build_object(
+                'item_id', oi.item_id, 'item_name', i.name, 'quantity', oi.quantity
+              )) FILTER (WHERE oi.id IS NOT NULL), '[]') AS items
+       FROM orders o
+       LEFT JOIN users u ON o.approved_by = u.id
+       LEFT JOIN order_items oi ON o.id = oi.order_id
+       LEFT JOIN items i ON oi.item_id = i.id
+       WHERE o.student_id = $1
+       GROUP BY o.id, u.full_name
+       ORDER BY o.created_at DESC`,
+      [id]
+    );
+
+    const loans = await pool.query(
+      `SELECT l.id, l.status, l.created_at, l.due_date, ${overdueExpr('l')} AS is_overdue,
+              COALESCE(SUM(li.quantity),0)::int AS total_items,
+              COALESCE(SUM(li.quantity - li.returned_qty),0)::int AS pending_items
+       FROM loans l LEFT JOIN loan_items li ON li.loan_id = l.id
+       WHERE l.student_db_id = $1
+       GROUP BY l.id
+       ORDER BY l.created_at DESC
+       LIMIT 50`,
+      [id]
+    );
+
+    res.json({ ...student.rows[0], orders: orders.rows, loans: loans.rows });
+  } catch (err) { next(err); }
+};
+
+export const toggleStudentStatus = async (req, res, next) => {
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) throw notFound('Estudiante no encontrado.');
+    const cur = await pool.query('SELECT status FROM students WHERE id = $1', [id]);
+    if (!cur.rows.length) throw notFound('Estudiante no encontrado.');
+
+    // pending → active, active → inactive, inactive → active
+    const newStatus = cur.rows[0].status === 'active' ? 'inactive' : 'active';
+    const result = await pool.query(
+      'UPDATE students SET status=$1 WHERE id=$2 RETURNING id, control_number, full_name, status',
+      [newStatus, id]
+    );
+    await logAudit(req.user.id, newStatus === 'active' ? 'activate_student' : 'deactivate_student', 'student', id, { status: newStatus });
+    res.json(result.rows[0]);
+  } catch (err) { next(err); }
+};
+
+export const requestResetPassword = async (req, res, next) => {
+  try {
+    const control_number = cleanText(req.body.control_number, 50);
+    if (!control_number) throw badRequest('Número de control es requerido.');
+
+    const student = (await pool.query(
+      'SELECT id, full_name, control_number FROM students WHERE control_number = $1',
+      [control_number]
+    )).rows[0];
+
+    if (student) {
+      await pool.query('UPDATE students SET reset_password_requested = TRUE WHERE id = $1', [student.id]);
+      await logAudit(null, 'request_reset_password', 'student', student.id, {
+        control_number: student.control_number,
+        full_name: student.full_name
+      });
+    }
+
+    // Misma respuesta exista o no la cuenta, para no revelar qué números están registrados.
+    res.json({ message: 'Si el número de control está registrado, tu solicitud llegó al administrador. Acude con el personal del laboratorio.' });
+  } catch (err) { next(err); }
+};
+
+export const resetStudentPassword = async (req, res, next) => {
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) throw notFound('Estudiante no encontrado.');
+    validatePassword(req.body.password);
+
+    const hash = await bcrypt.hash(req.body.password, 12);
+    const result = await pool.query(
+      'UPDATE students SET password_hash = $1, reset_password_requested = FALSE WHERE id = $2 RETURNING id',
+      [hash, id]
+    );
+    if (!result.rows.length) throw notFound('Estudiante no encontrado.');
+
+    await logAudit(req.user.id, 'reset_student_password', 'student', id, {});
+    res.json({ message: 'Contraseña del estudiante restablecida correctamente.' });
+  } catch (err) { next(err); }
+};

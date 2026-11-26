@@ -1,0 +1,113 @@
+// Lista ordenada de migraciones. Cada una se ejecuta una sola vez y queda
+// registrada en la tabla schema_migrations. Para un cambio nuevo, agrega un
+// elemento al FINAL con un id nuevo; nunca edites una migración ya aplicada.
+//
+// Todas usan IF NOT EXISTS / IF EXISTS para que funcionen tanto en bases
+// nuevas (creadas con schema.sql) como en las que ya estaban en uso.
+
+export const migrations = [
+  {
+    id: '001_base_estudiantes_pedidos',
+    sql: `
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+
+      CREATE TABLE IF NOT EXISTS students (
+        id SERIAL PRIMARY KEY,
+        control_number VARCHAR(50) NOT NULL UNIQUE,
+        full_name VARCHAR(255) NOT NULL,
+        career VARCHAR(150),
+        group_name VARCHAR(50),
+        password_hash VARCHAR(255) NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        last_login TIMESTAMP WITH TIME ZONE
+      );
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS reset_password_requested BOOLEAN DEFAULT FALSE;
+
+      CREATE TABLE IF NOT EXISTS orders (
+        id SERIAL PRIMARY KEY,
+        student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+        classroom VARCHAR(10) NOT NULL CHECK (classroom IN ('A', 'B', 'C', 'other')),
+        classroom_description VARCHAR(255),
+        observations TEXT,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'cancelled')),
+        approved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        approved_at TIMESTAMP WITH TIME ZONE,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      );
+
+      CREATE TABLE IF NOT EXISTS order_items (
+        id SERIAL PRIMARY KEY,
+        order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+        item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+        quantity INTEGER NOT NULL CHECK (quantity > 0)
+      );
+
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS image_url TEXT;
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS visible_to_students BOOLEAN DEFAULT TRUE;
+      ALTER TABLE loans ADD COLUMN IF NOT EXISTS student_db_id INTEGER REFERENCES students(id) ON DELETE SET NULL;
+      ALTER TABLE loans ADD COLUMN IF NOT EXISTS order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL;
+
+      CREATE INDEX IF NOT EXISTS idx_students_control ON students(control_number);
+      CREATE INDEX IF NOT EXISTS idx_students_status ON students(status);
+      CREATE INDEX IF NOT EXISTS idx_orders_student ON orders(student_id);
+      CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+      CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC);
+    `,
+  },
+  {
+    // Fecha límite de devolución en préstamos
+    id: '002_fecha_limite_prestamos',
+    sql: `
+      ALTER TABLE loans ADD COLUMN IF NOT EXISTS due_date TIMESTAMP WITH TIME ZONE;
+      CREATE INDEX IF NOT EXISTS idx_loans_due ON loans(due_date) WHERE status <> 'returned';
+      CREATE INDEX IF NOT EXISTS idx_loans_student_db ON loans(student_db_id);
+      CREATE INDEX IF NOT EXISTS idx_loans_order ON loans(order_id);
+
+      -- Vincular préstamos manuales antiguos con la cuenta del estudiante
+      UPDATE loans l SET student_db_id = s.id
+      FROM students s
+      WHERE l.student_db_id IS NULL AND s.control_number = l.student_id;
+    `,
+  },
+  {
+    // Unidades en revisión / dañadas por artículo, en lugar de marcar
+    // todo el artículo como fuera de servicio por una sola pieza.
+    id: '003_unidades_revision_danadas',
+    sql: `
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS review_qty INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS damaged_qty INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE items DROP CONSTRAINT IF EXISTS items_review_qty_check;
+      ALTER TABLE items ADD CONSTRAINT items_review_qty_check CHECK (review_qty >= 0);
+      ALTER TABLE items DROP CONSTRAINT IF EXISTS items_damaged_qty_check;
+      ALTER TABLE items ADD CONSTRAINT items_damaged_qty_check CHECK (damaged_qty >= 0);
+
+      ALTER TABLE loan_items DROP CONSTRAINT IF EXISTS loan_items_returned_qty_check;
+      ALTER TABLE loan_items ADD CONSTRAINT loan_items_returned_qty_check
+        CHECK (returned_qty >= 0 AND returned_qty <= quantity);
+      CREATE INDEX IF NOT EXISTS idx_loan_items_loan ON loan_items(loan_id);
+      CREATE INDEX IF NOT EXISTS idx_loan_items_item ON loan_items(item_id);
+      CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+      CREATE INDEX IF NOT EXISTS idx_returns_loan ON returns(loan_id);
+    `,
+  },
+  {
+    // Cancelación con motivo y cancelación por el propio estudiante
+    id: '004_cancelacion_pedidos',
+    sql: `
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancel_reason TEXT;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancelled_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancelled_by_student BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMP WITH TIME ZONE;
+    `,
+  },
+  {
+    // Estado "pending" para cuentas de estudiante que esperan aprobación
+    id: '005_estudiantes_pendientes',
+    sql: `
+      ALTER TABLE students DROP CONSTRAINT IF EXISTS students_status_check;
+      ALTER TABLE students ADD CONSTRAINT students_status_check
+        CHECK (status IN ('active', 'inactive', 'pending'));
+    `,
+  },
+];

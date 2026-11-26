@@ -1,0 +1,82 @@
+# Mejoras al Sistema de Préstamos — Laboratorio de Redes
+
+Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
+(`backend/src/...` y `frontend/src/...`). Los archivos que no vienen aquí no cambiaron.
+
+## Cómo instalar
+
+1. **Respalda la base de datos** desde la pantalla de Respaldo antes de actualizar.
+2. Copia `backend/` y `frontend/` sobre tu proyecto.
+3. En `backend/.env` revisa que `JWT_SECRET` tenga **al menos 16 caracteres** (si no, el servidor no arranca).
+   Las demás variables nuevas están en `backend/.env.example` y todas son opcionales.
+4. Agrega estos scripts al `package.json` del backend:
+   ```json
+   "migrate": "node src/db/migrate.js",
+   "migrate:images": "node src/db/migrateImages.js",
+   "test": "node --test"
+   ```
+5. Arranca el backend normalmente. Las migraciones corren solas **antes** de abrir el puerto
+   (crean la tabla `schema_migrations` y aplican 5 cambios). Si algo falla, el servidor no arranca y te dice cuál.
+6. Opcional: `npm run migrate:images` pasa las fotos que hoy están en base64 dentro de la BD a archivos en `backend/uploads/`.
+   Si no lo corres, se convierten solas la próxima vez que edites cada artículo.
+7. Los estudiantes tendrán que **volver a iniciar sesión** (sus tokens ahora usan otro secreto).
+8. Borra la carpeta `frontend/dist/` del repositorio; ya está en `.gitignore`.
+
+## Seguridad
+
+- Un token de estudiante ya **no** sirve en las rutas del personal (antes podía crear préstamos,
+  registrar devoluciones y ver el dashboard con la bitácora). Los tokens se firman con secretos distintos.
+- Si desactivas a un usuario o estudiante, pierde el acceso al instante (antes conservaba su sesión 8 h).
+- Límite de intentos también en login, registro y "olvidé mi contraseña" de estudiantes.
+- "Olvidé mi contraseña" ya no revela si un número de control existe.
+- El login tarda lo mismo exista o no el usuario.
+- CORS: solo localhost y red local por defecto (`CORS_ORIGINS` para restringir más).
+- La bitácora del dashboard solo la ve el admin.
+- Equivocarse en la contraseña actual ya no cierra la sesión (respondía 401).
+- Las imágenes se validan por contenido real (PNG/JPG/WEBP/GIF), no solo por la extensión.
+
+## Errores corregidos
+
+- **Devoluciones:** el artículo se toma del préstamo, no del navegador; ya no se puede devolver
+  una pieza de otro préstamo ni sumar stock al artículo equivocado.
+- **Piezas dañadas:** una pieza dañada ya no deja fuera de servicio a todo el artículo ni se suma
+  como disponible. Ahora cada artículo lleva `review_qty` (en revisión) y `damaged_qty` (dañadas).
+  "Incompleto" cuenta como "en revisión".
+- `updateLoan` dejaba una transacción abierta cuando el préstamo no existía.
+- Los préstamos manuales ahora quedan ligados a la cuenta del estudiante (`student_db_id`);
+  la migración también liga los antiguos.
+- Editar un artículo ya no permite dejar el total por debajo de lo prestado/en revisión.
+- Los préstamos **parciales** ya aparecen en Devoluciones y en el dashboard.
+- No se puede dar de baja un artículo con unidades prestadas.
+- No se presta un artículo marcado "en revisión" o "fuera de servicio".
+- El login de personal y de estudiantes ahora muestra el mensaje real del servidor.
+
+## Funciones nuevas
+
+- **Fecha límite de devolución** en préstamos (por defecto hoy 23:59). Se marca **vencido**
+  en préstamos, devoluciones, dashboard, pedidos y en el portal del estudiante.
+- Un estudiante con préstamos vencidos **no puede hacer pedidos nuevos**. Máximo 3 pedidos pendientes.
+- El estudiante puede **cancelar su pedido** mientras siga pendiente.
+- Al rechazar un pedido se registra el **motivo**, y el estudiante lo ve.
+- **Reportes CSV** (abren en Excel) desde el dashboard: préstamos, uso por artículo, daños y vencidos,
+  con rango de fechas y botón "Bimestre" para tus reportes.
+- **Etiquetas con código de barras** (Code 39) desde Inventario: selecciona artículos → "Etiquetas".
+  En "Nuevo préstamo" basta con escanear la etiqueta. Prueba una hoja con tu lector antes de imprimir muchas.
+- **Revisar piezas** (botón de llave inglesa en Inventario): mover unidades de revisión/dañadas a disponibles,
+  a dañadas o darlas de baja.
+- **Alertas de stock mínimo** en el dashboard y filtro "Stock bajo" en Inventario.
+- Opcional: `STUDENT_REQUIRE_APPROVAL=true` hace que las cuentas nuevas esperen activación del personal.
+- Historial de devoluciones dentro del detalle del préstamo.
+- La página de pedidos se actualiza sola cada 30 s.
+
+## Mantenimiento
+
+- Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final
+  **y** actualiza `schema.sql`.
+- Validación y errores centralizados (`src/utils/http.js`, clase `HttpError`) en lugar de comparar textos.
+- Paginación opcional (`?limit=&offset=`, total en la cabecera `X-Total-Count`) en préstamos, pedidos,
+  estudiantes y bitácora. Sin `limit` responden igual que antes.
+- `myOrders` usa una sola consulta (antes una por pedido).
+- El respaldo se genera en partes, dentro de una transacción de solo lectura y envuelto en `BEGIN/COMMIT`.
+  **Las fotos ya no van en el .sql:** respalda también la carpeta `backend/uploads/`.
+- Pruebas: `npm test` (validaciones, CORS y CSV; no necesitan base de datos).

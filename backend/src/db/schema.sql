@@ -1,0 +1,167 @@
+-- ============================================================
+-- Schema — Sistema de Inventario Laboratorio de Redes
+-- Estado completo de la base (incluye todas las migraciones de
+-- src/db/migrations.js). Lo usan init.js y el respaldo.
+-- Si cambias la estructura: agrega una migración Y actualiza este archivo.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  id VARCHAR(100) PRIMARY KEY,
+  applied_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  full_name VARCHAR(255) NOT NULL,
+  username VARCHAR(100) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role VARCHAR(20) NOT NULL CHECK (role IN ('admin', 'aux')),
+  status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  avatar_url TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  last_login TIMESTAMP WITH TIME ZONE
+);
+
+CREATE TABLE IF NOT EXISTS students (
+  id SERIAL PRIMARY KEY,
+  control_number VARCHAR(50) NOT NULL UNIQUE,
+  full_name VARCHAR(255) NOT NULL,
+  career VARCHAR(150),
+  group_name VARCHAR(50),
+  password_hash VARCHAR(255) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'active',
+  reset_password_requested BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  last_login TIMESTAMP WITH TIME ZONE,
+  CONSTRAINT students_status_check CHECK (status IN ('active', 'inactive', 'pending'))
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  description TEXT,
+  active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- total_qty = available_qty + unidades prestadas + review_qty + damaged_qty
+CREATE TABLE IF NOT EXISTS items (
+  id SERIAL PRIMARY KEY,
+  code VARCHAR(100) NOT NULL UNIQUE,
+  name VARCHAR(255) NOT NULL,
+  category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+  description TEXT,
+  model VARCHAR(100),
+  image_url TEXT,
+  total_qty INTEGER NOT NULL DEFAULT 0 CHECK (total_qty >= 0),
+  available_qty INTEGER NOT NULL DEFAULT 0 CHECK (available_qty >= 0),
+  review_qty INTEGER NOT NULL DEFAULT 0,
+  damaged_qty INTEGER NOT NULL DEFAULT 0,
+  status VARCHAR(30) NOT NULL DEFAULT 'available'
+    CHECK (status IN ('available', 'loaned', 'review', 'out_of_service')),
+  min_stock INTEGER NOT NULL DEFAULT 0,
+  observations TEXT,
+  visible_to_students BOOLEAN DEFAULT TRUE,
+  active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  CONSTRAINT items_review_qty_check CHECK (review_qty >= 0),
+  CONSTRAINT items_damaged_qty_check CHECK (damaged_qty >= 0)
+);
+
+-- Pedidos realizados por estudiantes (NO descuentan inventario)
+CREATE TABLE IF NOT EXISTS orders (
+  id SERIAL PRIMARY KEY,
+  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  classroom VARCHAR(10) NOT NULL CHECK (classroom IN ('A', 'B', 'C', 'other')),
+  classroom_description VARCHAR(255),
+  observations TEXT,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'approved', 'cancelled')),
+  approved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  approved_at TIMESTAMP WITH TIME ZONE,
+  cancel_reason TEXT,
+  cancelled_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  cancelled_by_student BOOLEAN NOT NULL DEFAULT FALSE,
+  cancelled_at TIMESTAMP WITH TIME ZONE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id SERIAL PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+  quantity INTEGER NOT NULL CHECK (quantity > 0)
+);
+
+CREATE TABLE IF NOT EXISTS loans (
+  id SERIAL PRIMARY KEY,
+  student_id VARCHAR(50) NOT NULL,
+  student_db_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+  order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+  classroom VARCHAR(10) NOT NULL CHECK (classroom IN ('A', 'B', 'C', 'other')),
+  classroom_description VARCHAR(255),
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'active'
+    CHECK (status IN ('active', 'returned', 'partial')),
+  notes TEXT,
+  due_date TIMESTAMP WITH TIME ZONE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS loan_items (
+  id SERIAL PRIMARY KEY,
+  loan_id INTEGER NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  returned_qty INTEGER NOT NULL DEFAULT 0,
+  CONSTRAINT loan_items_returned_qty_check CHECK (returned_qty >= 0 AND returned_qty <= quantity)
+);
+
+CREATE TABLE IF NOT EXISTS returns (
+  id SERIAL PRIMARY KEY,
+  loan_id INTEGER NOT NULL REFERENCES loans(id) ON DELETE RESTRICT,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  notes TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS return_items (
+  id SERIAL PRIMARY KEY,
+  return_id INTEGER NOT NULL REFERENCES returns(id) ON DELETE CASCADE,
+  loan_item_id INTEGER NOT NULL REFERENCES loan_items(id) ON DELETE RESTRICT,
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+  quantity_returned INTEGER NOT NULL CHECK (quantity_returned > 0),
+  condition VARCHAR(30) NOT NULL
+    CHECK (condition IN ('functional', 'damaged', 'incomplete', 'review'))
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  action VARCHAR(100) NOT NULL,
+  entity_type VARCHAR(50),
+  entity_id INTEGER,
+  detail JSONB,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Índices
+CREATE INDEX IF NOT EXISTS idx_items_code ON items(code);
+CREATE INDEX IF NOT EXISTS idx_items_category ON items(category_id);
+CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
+CREATE INDEX IF NOT EXISTS idx_loans_student ON loans(student_id);
+CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status);
+CREATE INDEX IF NOT EXISTS idx_loans_due ON loans(due_date) WHERE status <> 'returned';
+CREATE INDEX IF NOT EXISTS idx_loans_student_db ON loans(student_db_id);
+CREATE INDEX IF NOT EXISTS idx_loans_order ON loans(order_id);
+CREATE INDEX IF NOT EXISTS idx_loan_items_loan ON loan_items(loan_id);
+CREATE INDEX IF NOT EXISTS idx_loan_items_item ON loan_items(item_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_returns_loan ON returns(loan_id);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id);
+CREATE INDEX IF NOT EXISTS idx_students_control ON students(control_number);
+CREATE INDEX IF NOT EXISTS idx_students_status ON students(status);
+CREATE INDEX IF NOT EXISTS idx_orders_student ON orders(student_id);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC);
