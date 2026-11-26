@@ -37,7 +37,7 @@ function StudentRoute({ children }) {
   const { user, loading, isStudent } = useAuth();
   if (loading) return <div className="flex-center" style={{ height: '100vh' }}><span className="spinner spinner-lg" /></div>;
   if (!user) return <Navigate to="/student/login" replace />;
-  if (!isStudent) return <Navigate to="/" replace />;
+  if (!isStudent) return <Navigate to="/student/login" replace />;
   return children;
 }
 
@@ -46,16 +46,19 @@ function AppRoutes() {
   return (
     <Routes>
       {/* ── Auth ──────────────────────────────────────────────────────── */}
+      {/* Personal y estudiantes comparten dirección (y sesión): cada login solo
+          redirige si ya hay una sesión de SU tipo; si hay una del otro tipo,
+          se muestra el formulario y al entrar se reemplaza la sesión. */}
       <Route path="/login" element={
-        user ? (isStudent ? <Navigate to="/student/dashboard" replace /> : <Navigate to="/" replace />) : <Login />
+        user && !isStudent ? <Navigate to="/" replace /> : <Login />
       } />
 
       {/* ── Portal Estudiantil ──────────────────────────────────────── */}
       <Route path="/student/login" element={
-        user ? (isStudent ? <Navigate to="/student/dashboard" replace /> : <Navigate to="/" replace />) : <StudentLogin />
+        user && isStudent ? <Navigate to="/student/dashboard" replace /> : <StudentLogin />
       } />
       <Route path="/student/register" element={
-        user ? (isStudent ? <Navigate to="/student/dashboard" replace /> : <Navigate to="/" replace />) : <StudentRegister />
+        user && isStudent ? <Navigate to="/student/dashboard" replace /> : <StudentRegister />
       } />
       <Route path="/student/dashboard" element={
         <StudentRoute><StudentLayout><StudentDashboard /></StudentLayout></StudentRoute>
