@@ -9,6 +9,7 @@ import { ACTION_LABELS } from '../../utils/auditLabels';
 import './Dashboard.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+import GuideButton from '../../components/guide/GuideButton';
 function StatCard({ icon: Icon, label, value, color, sub, onClick }) {
   return (
     <div
@@ -73,9 +74,12 @@ export default function Dashboard() {
             {updatedAt && <> · actualizado {updatedAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</>}
           </p>
         </div>
-        <button className="btn btn-secondary btn-sm" onClick={load} disabled={loading}>
-          {loading ? <span className="spinner" style={{ width: 14, height: 14 }} /> : null} Actualizar
-        </button>
+        <div className="flex-gap">
+          <GuideButton />
+          <button className="btn btn-secondary btn-sm" data-guide="dash-refresh" onClick={load} disabled={loading}>
+            {loading ? <span className="spinner" style={{ width: 14, height: 14 }} /> : null} Actualizar
+          </button>
+        </div>
       </div>
       <SectionHelp section="/" />
 

@@ -294,7 +294,7 @@ export default function UsersPage() {
           <p className="page-subtitle">Gestión de personal y estudiantes</p>
         </div>
         {tab === 'staff' && isAdmin && (
-          <Button icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>
+          <Button data-guide="users-new" icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>
             Nuevo usuario
           </Button>
         )}

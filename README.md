@@ -64,6 +64,11 @@ Para cambiar el nombre usa `MDNS_NOMBRE=otro` en `backend/.env`; para apagarlo, 
 - Cada sección del panel tiene un bloque **"¿Para qué sirve esta sección y cómo se usa?"**. Su texto
   está todo en `frontend/src/utils/sectionHelp.js`: si cambias cómo funciona una pantalla, actualiza ahí
   su explicación (también es la descripción que sale al pasar el mouse en el menú).
+- **Guía con Ponchito**: en Inicio, el botón **Guía** abre un panel donde eliges la sección y Ponchito
+  (la mascota del laboratorio, un conector RJ45 con casco) te lleva ahí y te enseña paso a paso qué hace
+  cada cosa. También se abre desde "Enséñame paso a paso" en la ayuda de cada sección. Los recorridos
+  están en `frontend/src/components/guide/tours.js`; para que un botón se pueda señalar, ponle
+  `data-guide="nombre"`. La mascota está en `components/guide/Mascota.jsx`.
 - **Reportes** tiene su propia sección en el menú: se elige el periodo y se descarga cada reporte para
   abrirlo en Excel, o se abre el *Resumen del periodo* con el texto listo para el reporte bimestral.
 - **Borrar cuentas**: en Usuarios, una cuenta desactivada (o un registro de alumno pendiente) muestra el

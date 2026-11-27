@@ -1,0 +1,33 @@
+// Secciones del panel, agrupadas como en el menú lateral. Las usan el menú y
+// la guía de Ponchito (para elegir sobre qué sección quieres ayuda).
+import {
+  LayoutDashboard, Package, ArrowLeftRight, RotateCcw, Users, History, Tag, Database, Warehouse, ScanLine, QrCode, FileSpreadsheet, ClipboardList,
+} from 'lucide-react';
+
+// Menú agrupado por tipo de tarea. La descripción de cada sección (lo que sale
+// al pasar el mouse) está en utils/sectionHelp.js junto con su ayuda.
+export const navGroups = [
+  { title: null, items: [
+    { to: '/', icon: LayoutDashboard, label: 'Inicio' },
+  ] },
+  { title: 'Día a día', items: [
+    { to: '/orders', icon: ClipboardList, label: 'Pedidos' },
+    { to: '/loans', icon: ArrowLeftRight, label: 'Préstamos' },
+    { to: '/paper', icon: ScanLine, label: 'Solicitudes en papel' },
+    { to: '/returns', icon: RotateCcw, label: 'Devoluciones' },
+  ] },
+  { title: 'Inventario', items: [
+    { to: '/inventory', icon: Package, label: 'Inventario préstamos' },
+    { to: '/lab-inventory', icon: Warehouse, label: 'Inventario general' },
+    { to: '/categories', icon: Tag, label: 'Categorías', adminOnly: true },
+  ] },
+  { title: 'Consultas', items: [
+    { to: '/reports', icon: FileSpreadsheet, label: 'Reportes' },
+    { to: '/history', icon: History, label: 'Historial', adminOnly: true },
+  ] },
+  { title: 'Administración', items: [
+    { to: '/users', icon: Users, label: 'Usuarios', adminOnly: true },
+    { to: '/qr', icon: QrCode, label: 'QR para salones', adminOnly: true },
+    { to: '/backup', icon: Database, label: 'Copia de seguridad', adminOnly: true },
+  ] },
+];

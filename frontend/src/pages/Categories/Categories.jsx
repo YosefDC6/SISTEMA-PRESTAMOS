@@ -65,7 +65,7 @@ export default function Categories() {
       <div className="flex-between" style={{ marginBottom: 24 }}>
         <div><h1 className="page-title">Categorías</h1>
           <p className="page-subtitle">{cats.length} categoría(s)</p></div>
-        <Button icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>Nueva categoría</Button>
+        <Button data-guide="cat-new" icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>Nueva categoría</Button>
       </div>
       <SectionHelp section="/categories" />
 

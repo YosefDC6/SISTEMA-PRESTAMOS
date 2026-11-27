@@ -4,13 +4,17 @@
 import { useState } from 'react';
 import { HelpCircle, ChevronDown, Lightbulb } from 'lucide-react';
 import { SECTION_HELP } from '../../utils/sectionHelp';
+import { useGuide } from '../guide/GuideContext';
+import Mascota from '../guide/Mascota';
 import './SectionHelp.css';
+import '../guide/Guide.css';
 
 const KEY = 'lab.help.hidden';
 const readHidden = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
 
 export default function SectionHelp({ section }) {
   const help = SECTION_HELP[section];
+  const { startTour, hasTour } = useGuide();
   const [open, setOpen] = useState(() => !readHidden().includes(section));
   if (!help) return null;
 
@@ -35,6 +39,11 @@ export default function SectionHelp({ section }) {
           <ol>
             {help.steps.map((s) => <li key={s}>{s}</li>)}
           </ol>
+          {hasTour(section) && (
+            <button type="button" className="section-help-tour" onClick={() => startTour(section)}>
+              <Mascota size={22} pose="normal" title="" /> Enséñame paso a paso
+            </button>
+          )}
           {help.tips?.length > 0 && (
             <ul className="section-help-tips">
               {help.tips.map((t) => <li key={t}><Lightbulb size={14} /> {t}</li>)}

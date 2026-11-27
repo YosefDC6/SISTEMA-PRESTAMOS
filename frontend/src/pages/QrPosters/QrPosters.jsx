@@ -119,7 +119,7 @@ export default function QrPosters() {
           <h1 className="page-title">QR para salones</h1>
           <p className="page-subtitle">Carteles para que los estudiantes entren al portal escaneando con su celular</p>
         </div>
-        <Button icon={<Printer size={16} />} onClick={() => window.print()} disabled={!ordered.length || !host}>
+        <Button data-guide="qr-print" icon={<Printer size={16} />} onClick={() => window.print()} disabled={!ordered.length || !host}>
           Imprimir {ordered.length > 1 ? `${ordered.length} carteles` : 'cartel'}
         </Button>
       </div>

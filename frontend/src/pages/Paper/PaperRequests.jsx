@@ -461,7 +461,7 @@ export default function PaperRequests() {
           <p>Foto de la <strong>hoja completa</strong> (10 solicitudes) o de <strong>una solicitud recortada</strong>.
             Ponla sobre una superficie oscura, con buena luz y sin sombras.</p>
           <div className="paper-upload-actions">
-            <Button icon={<Camera size={16} />} onClick={() => camRef.current?.click()} loading={busy}>Tomar foto</Button>
+            <Button data-guide="paper-photo" icon={<Camera size={16} />} onClick={() => camRef.current?.click()} loading={busy}>Tomar foto</Button>
             <Button variant="secondary" icon={<ImagePlus size={16} />} onClick={() => fileRef.current?.click()} disabled={busy}>Elegir imágenes</Button>
           </div>
           <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => addFiles(e.target.files)} />

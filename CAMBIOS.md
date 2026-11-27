@@ -208,6 +208,16 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   rellenar de una vez todas las celdas vacías de un dato (también datos que no vienen en el archivo).
   Una columna obligatoria que no viene ya no bloquea: se rellena.
 
+## Guía con Ponchito
+
+- Mascota propia del laboratorio: **Ponchito**, un conector RJ45 con casco de obra (`components/guide/Mascota.jsx`).
+- Botón **Guía** en Inicio (junto a Actualizar) → panel para elegir sección → recorrido guiado: se ilumina
+  cada elemento y Ponchito explica qué es y cómo se usa. Teclado: → siguiente, ← atrás, Esc salir.
+  Los pasos de elementos que no están en pantalla (tabla vacía, solo admin) se saltan solos.
+- Recorridos: "Conoce el panel" y uno por cada sección (`components/guide/tours.js`). Se marcan como
+  vistos; también se abren con "Enséñame paso a paso" en la ayuda de cada sección.
+- El menú lateral se movió a `components/layout/navGroups.js` (lo comparten el menú y la guía).
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

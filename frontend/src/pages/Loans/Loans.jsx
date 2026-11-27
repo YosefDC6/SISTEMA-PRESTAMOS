@@ -49,7 +49,7 @@ export default function Loans() {
             {overdueCount > 0 && filterStatus !== 'overdue' && <> · <span style={{ color: 'var(--color-out-of-service)', fontWeight: 600 }}>{overdueCount} vencido(s)</span></>}
           </p>
         </div>
-        <Button icon={<Plus size={16} />} onClick={() => setCartOpen(true)}>Nuevo préstamo</Button>
+        <Button data-guide="loans-new" icon={<Plus size={16} />} onClick={() => setCartOpen(true)}>Nuevo préstamo</Button>
       </div>
       <SectionHelp section="/loans" />
 

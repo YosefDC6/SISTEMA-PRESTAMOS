@@ -149,6 +149,7 @@ export default function Backup() {
 
             <div className="backup-actions">
               <Button
+                data-guide="backup-btn"
                 onClick={handleDownload}
                 loading={downloading}
                 icon={<Download size={18} style={{ marginRight: 8 }} />}

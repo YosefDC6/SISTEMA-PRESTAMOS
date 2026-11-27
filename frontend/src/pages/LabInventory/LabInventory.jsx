@@ -96,8 +96,8 @@ export default function LabInventory() {
           </p>
         </div>
         <div className="flex-gap" style={{ flexWrap: 'wrap' }}>
-          <Button variant="secondary" icon={<Download size={16} />} onClick={exportCsv} loading={exporting}>Descargar para Excel</Button>
-          {isAdmin && <Button variant="secondary" icon={<Upload size={16} />} onClick={() => setImportOpen(true)}>Importar CSV / Excel</Button>}
+          <Button variant="secondary" data-guide="lab-export" icon={<Download size={16} />} onClick={exportCsv} loading={exporting}>Descargar para Excel</Button>
+          {isAdmin && <Button variant="secondary" data-guide="lab-import" icon={<Upload size={16} />} onClick={() => setImportOpen(true)}>Importar CSV / Excel</Button>}
           {isAdmin && <Button icon={<Plus size={16} />} onClick={() => setModal({ open: true, asset: null })}>Nuevo registro</Button>}
         </div>
       </div>

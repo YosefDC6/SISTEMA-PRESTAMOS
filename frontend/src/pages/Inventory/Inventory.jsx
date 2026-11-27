@@ -266,6 +266,7 @@ export default function Inventory() {
         <div className="flex-gap" style={{ flexWrap: 'wrap' }}>
           <Button
             variant="secondary"
+            data-guide="inv-labels"
             icon={<Tag size={16} />}
             onClick={() => setLabelsOpen(true)}
             disabled={!selected.size}
@@ -277,12 +278,12 @@ export default function Inventory() {
             Descargar PDF
           </Button>
           {isAdmin && (
-            <Button variant="secondary" icon={<Upload size={16} />} onClick={() => setImportOpen(true)}>
+            <Button variant="secondary" data-guide="inv-import" icon={<Upload size={16} />} onClick={() => setImportOpen(true)}>
               Importar CSV / Excel
             </Button>
           )}
           {isAdmin && (
-            <Button icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>
+            <Button data-guide="inv-new" icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>
               Nuevo artículo
             </Button>
           )}
