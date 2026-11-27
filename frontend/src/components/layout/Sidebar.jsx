@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import ProfileModal from '../ui/ProfileModal';
 import ThemeToggle from '../ThemeToggle';
+import NotificationBell from './NotificationBell';
+import { useNotifications } from '../../context/NotificationsContext';
 import './Sidebar.css';
 
 const navItems = [
@@ -30,6 +32,7 @@ export default function Sidebar() {
   const location = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { isNew } = useNotifications();
 
   // Cerrar el menú móvil al cambiar de ruta
   useEffect(() => {
@@ -91,6 +94,7 @@ export default function Sidebar() {
             >
               <Icon size={18} className="sidebar-link-icon" />
               <span>{label}</span>
+              {isNew(to) && <span className="nav-dot" title="Hay algo nuevo" />}
             </NavLink>
           ))}
         </nav>
@@ -116,6 +120,7 @@ export default function Sidebar() {
               <span className="sidebar-user-role">{user?.role === 'admin' ? 'Administrador' : 'Auxiliar'}</span>
             </div>
           </button>
+          <NotificationBell />
           <ThemeToggle className="sidebar-theme" />
           <button className="sidebar-logout" onClick={handleLogout} title="Cerrar sesión">
             <LogOut size={16} />
@@ -135,6 +140,7 @@ export default function Sidebar() {
           >
             <Icon size={18} className="sidebar-link-icon" />
             <span>{label}</span>
+            {isNew(to) && <span className="nav-dot" title="Hay algo nuevo" />}
           </NavLink>
         ))}
 

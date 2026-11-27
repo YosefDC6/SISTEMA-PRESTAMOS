@@ -392,6 +392,9 @@
 }
 .sidebar-user-role {
   font-size: 0.6875rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--sidebar-icon);
   text-transform: uppercase;
   letter-spacing: 0.04em;

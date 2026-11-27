@@ -128,6 +128,10 @@ copia de seguridad de la base de datos: respáldala aparte si quieres conservar 
   servicio social, más un CSV con las cifras.
 - **Modo oscuro** (botón de luna en el menú y en el portal de estudiantes); por defecto sigue al sistema.
 - El dashboard se actualiza solo cada minuto mientras la pestaña está visible.
+- **Notificaciones** (campana en la barra lateral): avisa de pedidos nuevos o cancelados por estudiantes,
+  préstamos que se vencen y artículos que llegan a su stock mínimo; al admin, además, cuentas de estudiante
+  por activar y solicitudes de contraseña. Cada sección del menú muestra un **puntito** cuando llegó algo
+  después de la última vez que la abriste.
 
 ## Sesiones y cuentas recordadas
 

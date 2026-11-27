@@ -294,6 +294,13 @@ export default function OrdersPage() {
     return () => clearTimeout(t);
   }, [load]);
 
+  // Llegó un aviso de pedido (nuevo o cancelado): se recarga la lista
+  useEffect(() => {
+    const onNotif = (e) => { if (e.detail?.items?.some((n) => n.category === 'orders')) load(); };
+    window.addEventListener('lab:notifications', onNotif);
+    return () => window.removeEventListener('lab:notifications', onNotif);
+  }, [load]);
+
   // Actualización automática de pedidos pendientes cada 30 s
   useEffect(() => {
     if (statusFilter !== 'pending') return;

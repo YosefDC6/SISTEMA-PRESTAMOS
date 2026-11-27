@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS students (
   password_hash VARCHAR(255) NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'active',
   reset_password_requested BOOLEAN DEFAULT FALSE,
+  reset_requested_at TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   last_login TIMESTAMP WITH TIME ZONE,
   CONSTRAINT students_status_check CHECK (status IN ('active', 'inactive', 'pending'))
@@ -174,6 +175,32 @@ INSERT INTO form_materials (position, label) VALUES
   (0, 'Cable directo'), (1, 'Cable cruzado'), (2, 'Cable consola'), (3, 'Cable HDMI'), (4, 'Cable VGA'),
   (5, 'Rack Cisco'), (6, 'Bocinas'), (7, 'Access point'), (8, 'Pinza para ponchar'), (9, 'Multímetro')
 ON CONFLICT (position) DO NOTHING;
+
+-- Notificaciones del panel (campana y puntitos del menú; ver modules/notifications).
+CREATE TABLE IF NOT EXISTS notifications (
+  id BIGSERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category VARCHAR(20) NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  body VARCHAR(400),
+  url VARCHAR(200),
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, id DESC);
+-- Hasta dónde se revisó cada fuente de avisos
+CREATE TABLE IF NOT EXISTS notif_cursor (
+  source VARCHAR(30) PRIMARY KEY,
+  last_id BIGINT NOT NULL DEFAULT 0,
+  last_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+INSERT INTO notif_cursor (source) VALUES ('orders'), ('students'), ('orders_cancel'), ('student_reset'), ('overdue')
+ON CONFLICT (source) DO NOTHING;
+-- Artículos que ya se avisaron por stock bajo
+CREATE TABLE IF NOT EXISTS notif_low_stock (
+  item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+  empty BOOLEAN NOT NULL DEFAULT FALSE
+);
 
 CREATE TABLE IF NOT EXISTS audit_log (
   id SERIAL PRIMARY KEY,

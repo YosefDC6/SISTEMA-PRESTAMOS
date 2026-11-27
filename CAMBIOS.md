@@ -104,6 +104,20 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Sesiones separadas para personal y estudiantes; sincronizadas entre pestañas; al vencer, se vuelve a la misma página.
 - Los tokens llevan una huella de la contraseña: cambiarla o restablecerla invalida las sesiones de otros equipos.
 
+## Notificaciones del panel
+
+- Migración `009_notificaciones`: tablas `notifications`, `notif_cursor`, `notif_low_stock` y
+  `students.reset_requested_at`.
+- `modules/notifications`: cada 30 s (y al momento cuando un estudiante hace un pedido, lo cancela, se
+  registra o pide restablecer su contraseña) se revisa lo nuevo y se guarda un aviso por persona según su rol.
+  Avisos: pedido nuevo, pedido cancelado por el estudiante, préstamo vencido, stock bajo / sin unidades
+  (admin y aux); cuenta por activar y solicitud de contraseña (solo admin). Se borran solos a los 60 días.
+- `GET /api/notifications`, `POST /api/notifications/read` (`{ ids }` o `{ all: true }`) y
+  `GET /api/notifications/badges` (por sección del menú: pendientes y fecha del más reciente).
+- Frontend: campana con contador en la barra lateral, panel de avisos, aviso flotante cuando llega algo y
+  puntito en cada sección del menú con algo nuevo desde tu última visita (se quita al abrirla).
+  Al abrir un aviso, la página llega filtrada (préstamos vencidos, stock bajo, pestaña de estudiantes).
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

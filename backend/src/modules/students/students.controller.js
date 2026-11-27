@@ -6,6 +6,7 @@ import {
 } from '../../utils/http.js';
 import { signStudentToken, wantsRemember } from '../../utils/tokens.js';
 import { overdueExpr } from '../../utils/stock.js';
+import { checkSoon } from '../notifications/notifications.service.js';
 
 // Si STUDENT_REQUIRE_APPROVAL=true, las cuentas nuevas quedan "pendientes"
 // hasta que el personal las active desde Usuarios → Estudiantes.
@@ -49,6 +50,7 @@ export const register = async (req, res, next) => {
     );
 
     await logAudit(null, 'student_register', 'student', result.rows[0].id, { control_number, status });
+    if (status === 'pending') checkSoon();
     res.status(201).json({
       message: status === 'pending'
         ? 'Registro recibido. Tu cuenta debe ser activada por el personal del laboratorio antes de iniciar sesión.'
@@ -282,7 +284,13 @@ export const requestResetPassword = async (req, res, next) => {
     )).rows[0];
 
     if (student) {
-      await pool.query('UPDATE students SET reset_password_requested = TRUE WHERE id = $1', [student.id]);
+      // La hora solo se pone la primera vez: repetir la solicitud no vuelve a avisar.
+      await pool.query(
+        `UPDATE students SET reset_requested_at = CASE WHEN reset_password_requested THEN reset_requested_at ELSE NOW() END,
+                             reset_password_requested = TRUE WHERE id = $1`,
+        [student.id]
+      );
+      checkSoon();
       await logAudit(null, 'request_reset_password', 'student', student.id, {
         control_number: student.control_number,
         full_name: student.full_name

@@ -216,6 +216,8 @@ export default function UsersPage() {
   };
 
   const [tab, setTab] = useState(getInitialTab());
+  // Al llegar desde un aviso estando ya en esta página, se cambia de pestaña
+  useEffect(() => { setTab(getInitialTab()); }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(true);

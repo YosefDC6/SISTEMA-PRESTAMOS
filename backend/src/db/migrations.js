@@ -172,4 +172,43 @@ export const migrations = [
       ON CONFLICT (position) DO NOTHING;
     `,
   },
+  {
+    // Notificaciones del panel (campana y puntitos del menú). notif_cursor
+    // guarda hasta dónde se revisó cada fuente; se arranca en "ahora" para
+    // no avisar de lo que ya existía. notif_low_stock recuerda qué artículos
+    // ya se avisaron por stock bajo (para avisar una vez, no cada minuto).
+    id: '009_notificaciones',
+    sql: `
+      CREATE TABLE IF NOT EXISTS notifications (
+        id BIGSERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        category VARCHAR(20) NOT NULL,
+        title VARCHAR(160) NOT NULL,
+        body VARCHAR(400),
+        url VARCHAR(200),
+        is_read BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, id DESC);
+      CREATE TABLE IF NOT EXISTS notif_cursor (
+        source VARCHAR(30) PRIMARY KEY,
+        last_id BIGINT NOT NULL DEFAULT 0,
+        last_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS notif_low_stock (
+        item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+        empty BOOLEAN NOT NULL DEFAULT FALSE
+      );
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS reset_requested_at TIMESTAMP WITH TIME ZONE;
+      UPDATE students SET reset_requested_at = NOW() WHERE reset_password_requested AND reset_requested_at IS NULL;
+      INSERT INTO notif_cursor (source, last_id) VALUES
+        ('orders', COALESCE((SELECT MAX(id) FROM orders), 0)),
+        ('students', COALESCE((SELECT MAX(id) FROM students), 0)),
+        ('orders_cancel', 0), ('student_reset', 0), ('overdue', 0)
+      ON CONFLICT (source) DO NOTHING;
+      INSERT INTO notif_low_stock (item_id, empty)
+        SELECT id, available_qty <= 0 FROM items WHERE active AND min_stock > 0 AND available_qty <= min_stock
+      ON CONFLICT (item_id) DO NOTHING;
+    `,
+  },
 ];

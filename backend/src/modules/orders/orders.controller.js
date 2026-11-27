@@ -4,6 +4,7 @@ import {
   badRequest, notFound, cleanText, validateClassroom, parseItemList,
   parseOptionalDate, parsePagination, toPositiveInt,
 } from '../../utils/http.js';
+import { checkSoon } from '../notifications/notifications.service.js';
 import { lockItemsForLoan, takeStock, resolveDueDate, overdueExpr } from '../../utils/stock.js';
 
 const MAX_PENDING_ORDERS = parseInt(process.env.MAX_PENDING_ORDERS_PER_STUDENT, 10) || 3;
@@ -86,6 +87,7 @@ export const createOrder = async (req, res, next) => {
     }
 
     await client.query('COMMIT');
+    checkSoon();
     res.status(201).json({ id: orderId, message: 'Pedido creado correctamente.' });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
@@ -144,6 +146,7 @@ export const cancelMyOrder = async (req, res, next) => {
     await logAudit(null, 'student_cancel_order', 'order', id, {
       control_number: req.user.control_number, reason,
     });
+    checkSoon();
     res.json({ message: 'Pedido cancelado.' });
   } catch (err) { next(err); }
 };

@@ -23,6 +23,8 @@ import backupRoutes from './modules/backup/backup.routes.js';
 import reportsRoutes from './modules/reports/reports.routes.js';
 import paperRoutes from './modules/paper/paper.routes.js';
 import assetsRoutes from './modules/assets/assets.routes.js';
+import notificationsRoutes from './modules/notifications/notifications.routes.js';
+import { startNotifications } from './modules/notifications/notifications.service.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -132,6 +134,7 @@ app.use('/api/backup', backupRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/assets', assetsRoutes);
 app.use('/api/paper', paperRoutes);
+app.use('/api/notifications', notificationsRoutes);
 
 app.get('/api/health', async (req, res) => {
   try {
@@ -190,6 +193,8 @@ async function start() {
     process.exit(1);
   }
   const server = app.listen(PORT, HOST, () => {
+    // Revisión periódica de avisos para la campana del panel
+    startNotifications();
     console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
     if (!HAY_FRONTEND) console.log('⚠️  No se encontró frontend/dist: usa "npm start" desde la carpeta principal para compilar la página.');
     if (ABIERTO_A_RED) {

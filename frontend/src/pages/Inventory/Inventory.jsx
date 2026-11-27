@@ -47,7 +47,7 @@ export default function Inventory() {
   const [filterCat, setFilterCat] = useState('');
   const [filterStatus, setFilterStatus] = useState(location.state?.status || '');
   const [onlyUnits, setOnlyUnits] = useState(!!location.state?.units);
-  const [onlyLow, setOnlyLow] = useState(false);
+  const [onlyLow, setOnlyLow] = useState(!!location.state?.low);
   const [sortBy, setSortBy] = useState('name_asc');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -190,6 +190,7 @@ export default function Inventory() {
   useEffect(() => {
     if (location.state?.status !== undefined) setFilterStatus(location.state.status || '');
     if (location.state?.units) setOnlyUnits(true);
+    if (location.state?.low) setOnlyLow(true);
   }, [location.state]);
 
   const load = useCallback(() => {

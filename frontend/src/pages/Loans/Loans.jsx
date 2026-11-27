@@ -16,6 +16,8 @@ export default function Loans() {
   const [loading, setLoading] = useState(true);
   const location = useLocation();
   const [filterStatus, setFilterStatus] = useState(location.state?.filter || 'open');
+  // Al llegar desde un aviso (p. ej. "préstamo vencido") estando ya en esta página
+  useEffect(() => { if (location.state?.filter) setFilterStatus(location.state.filter); }, [location.state]);
   const [search, setSearch] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const [detailLoan, setDetailLoan] = useState(null);
