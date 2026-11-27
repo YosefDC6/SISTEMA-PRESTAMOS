@@ -14,6 +14,8 @@ export const studentsAPI = {
     unwrap(axios.post('/api/students/login', { control_number, password, remember })),
   refresh: (token) =>
     unwrap(axios.post('/api/students/refresh', null, { headers: { Authorization: `Bearer ${token}` } })),
+  logout: (token) =>
+    unwrap(axios.post('/api/students/logout', null, { headers: { Authorization: `Bearer ${token}` } })),
   requestReset: (control_number) =>
     unwrap(axios.post('/api/students/request-reset', { control_number })),
 
@@ -24,6 +26,12 @@ export const studentsAPI = {
   myLoans: () => client.get('/students/me/loans').then(r => r.data),
   changePassword: (currentPassword, newPassword) =>
     client.post('/students/change-password', { currentPassword, newPassword }).then(r => r.data),
+  // "Mantener la sesión iniciada" desde el perfil → { token, remember }
+  setRemember: (remember) => client.post('/students/refresh', { remember }).then(r => r.data),
+  // Dispositivos donde tiene la sesión abierta
+  sessions: () => client.get('/students/me/sessions').then(r => r.data),
+  closeSession: (id) => client.delete(`/students/me/sessions/${id}`).then(r => r.data),
+  closeOtherSessions: () => client.delete('/students/me/sessions').then(r => r.data),
 
   // Administración (admin/aux)
   list: (params = {}) => client.get('/students', { params }).then(r => r.data),
@@ -31,4 +39,12 @@ export const studentsAPI = {
   toggleStatus: (id) => client.patch(`/students/${id}/status`).then(r => r.data),
   resetPassword: (id, password) =>
     client.patch(`/students/${id}/reset-password`, { password }).then(r => r.data),
+};
+
+// Avisos del alumno (pedido aprobado / rechazado). Misma forma que la API de
+// notificaciones del personal, para usar la misma campana.
+export const studentNotificationsAPI = {
+  list: () => client.get('/students/me/notifications').then(r => r.data),
+  read: (ids) => client.post('/students/me/notifications/read', { ids }).then(r => r.data),
+  readAll: () => client.post('/students/me/notifications/read', { all: true }).then(r => r.data),
 };

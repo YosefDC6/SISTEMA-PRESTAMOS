@@ -2,7 +2,8 @@ import { Router } from 'express';
 import {
   register, loginStudent, getMe, changePassword, refreshStudent, myLoans,
   listStudents, getStudent, toggleStudentStatus,
-  requestResetPassword, resetStudentPassword
+  requestResetPassword, resetStudentPassword,
+  mySessions, closeMySessions, logoutStudent, myNotifications, readMyNotifications,
 } from './students.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authenticateStudent } from '../../middleware/authenticateStudent.js';
@@ -20,6 +21,12 @@ router.get('/me', authenticateStudent, getMe);
 router.get('/me/loans', authenticateStudent, myLoans);
 router.post('/change-password', authenticateStudent, changePassword);
 router.post('/refresh', authenticateStudent, refreshStudent);
+router.post('/logout', authenticateStudent, logoutStudent);
+router.get('/me/sessions', authenticateStudent, mySessions);
+router.delete('/me/sessions', authenticateStudent, closeMySessions);
+router.delete('/me/sessions/:id', authenticateStudent, closeMySessions);
+router.get('/me/notifications', authenticateStudent, myNotifications);
+router.post('/me/notifications/read', authenticateStudent, readMyNotifications);
 
 // ── Rutas de administración (admin / aux) ───────────────────────────
 router.get('/', authenticate, authorize('admin', 'aux'), listStudents);

@@ -1,11 +1,13 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { NavLink } from 'react-router-dom';
 import {
-  Home, BookOpen, ShoppingCart, ClipboardList,
-  LogOut, Network, GraduationCap
+  Home, BookOpen, ShoppingCart, ClipboardList, Network,
 } from 'lucide-react';
 import StudentDueBanner from '../StudentDueBanner';
 import ThemeToggle from '../ThemeToggle';
+import NotificationBell from './NotificationBell';
+import StudentUserMenu from '../student/StudentUserMenu';
+import { NotificationsProvider } from '../../context/NotificationsContext';
+import { studentNotificationsAPI } from '../../api/students';
 import './StudentLayout.css';
 
 const navItems = [
@@ -16,12 +18,9 @@ const navItems = [
 ];
 
 export default function StudentLayout({ children }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = () => { logout(); navigate('/student/login'); };
-
   return (
+    // Avisos del alumno: su pedido fue aprobado o rechazado
+    <NotificationsProvider api={studentNotificationsAPI} withBadges={false}>
     <div className="student-layout">
       {/* Header */}
       <header className="student-header">
@@ -46,20 +45,9 @@ export default function StudentLayout({ children }) {
         </div>
 
         <div className="student-header-right">
-          <div className="student-user-info">
-            <div className="student-user-avatar">
-              <GraduationCap size={16} />
-            </div>
-            <div className="student-user-text">
-              <span className="student-user-name">{user?.full_name}</span>
-              <span className="student-user-control">{user?.control_number}</span>
-            </div>
-          </div>
+          <NotificationBell variant="student" />
           <ThemeToggle className="student-theme" />
-          <button className="student-logout-btn" onClick={handleLogout} title="Cerrar sesión">
-            <LogOut size={16} />
-            <span>Salir</span>
-          </button>
+          <StudentUserMenu />
         </div>
       </header>
 
@@ -69,5 +57,6 @@ export default function StudentLayout({ children }) {
         {children}
       </main>
     </div>
+    </NotificationsProvider>
   );
 }

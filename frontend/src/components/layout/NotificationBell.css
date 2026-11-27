@@ -125,6 +125,29 @@
 .notif-item-icon.c-stock { color: var(--color-review); }
 .notif-item-icon.c-students { color: var(--color-available); }
 .notif-item-icon.c-security { color: var(--color-error); }
+.notif-item-icon.c-approved { color: var(--color-available); }
+.notif-item-icon.c-rejected { color: var(--color-error); }
+
+/* Portal del alumno: los avisos usan el azul del portal */
+.notif-panel--student .notif-link-btn { color: #0ea5e9; }
+.notif-panel--student .notif-item.unread { background: rgba(14, 165, 233, 0.07); }
+.notif-panel--student .notif-item.unread::after { background: #0ea5e9; }
+.notif-toast--student { border-left-color: #0ea5e9; }
+.notif-toast--student .notif-toast-main svg { color: #0ea5e9; }
+
+/* Campana en el encabezado del portal del alumno */
+.notif-bell--student {
+  border: 1px solid rgba(14, 165, 233, 0.25);
+  background: transparent;
+  color: var(--c-64748b, #64748b);
+}
+.notif-bell--student:hover,
+.notif-bell--student.open {
+  color: #0ea5e9;
+  background: rgba(14, 165, 233, 0.08);
+  border-color: #0ea5e9;
+}
+.notif-bell--student .notif-bell-count { box-shadow: 0 0 0 2px var(--c-fff, #fff); }
 .notif-item-text { display: grid; gap: 2px; min-width: 0; padding-right: 14px; }
 .notif-item-title { font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
 .notif-item-body {

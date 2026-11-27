@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Plus, Search, ShoppingCart, Trash2, Eye, ScanLine } from 'lucide-react';
+import { Plus, Search, ShoppingCart, Trash2, Eye, ScanLine, FileText } from 'lucide-react';
 import { loansAPI } from '../../api/loans';
 import { inventoryAPI } from '../../api/inventory';
 import Badge from '../../components/ui/Badge';
@@ -87,7 +87,7 @@ export default function Loans() {
                   <td>
                     <strong>{l.student_id}</strong>
                     {l.student_name && <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{l.student_name}</div>}
-                    {l.source === 'paper' && <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>📄 Solicitud en papel</div>}
+                    {l.source === 'paper' && <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}><FileText size={11} style={{ verticalAlign: '-1px' }} /> Solicitud en papel</div>}
                   </td>
                   <td>{l.classroom === 'other' ? l.classroom_description : `Aula ${l.classroom}`}</td>
                   <td>

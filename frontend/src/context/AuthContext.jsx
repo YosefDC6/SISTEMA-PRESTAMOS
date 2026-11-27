@@ -122,6 +122,10 @@ export const AuthProvider = ({ children }) => {
   /** Cierra la sesión del área actual (o la indicada). La cuenta sigue en la lista de recordadas. */
   const logout = useCallback((which) => {
     const a = AREAS.includes(which) ? which : areaFromPath();
+    // Alumno: avisa al servidor para que este dispositivo salga de su lista
+    // de "Dispositivos" (si falla, el token igual se borra aquí).
+    const token = sessionsRef.current?.[a]?.token;
+    if (a === 'student' && token) studentsAPI.logout(token).catch(() => {});
     clearToken(a);
     setArea(a, null);
   }, [setArea]);

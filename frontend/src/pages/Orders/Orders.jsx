@@ -105,7 +105,8 @@ function ApproveModal({ open, onClose, order, onDone }) {
         </div>
 
         <div className="orders-modal-warning">
-          ⚠️ Al confirmar se descontará el inventario y se creará el préstamo.
+          <AlertTriangle size={15} style={{ verticalAlign: '-2px', marginRight: 6 }} />
+          Al confirmar se descontará el inventario, se creará el préstamo y se le avisará al alumno que pase por su material.
         </div>
 
         {error && <div className="error-text">{error}</div>}

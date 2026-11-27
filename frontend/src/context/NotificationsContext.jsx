@@ -31,7 +31,9 @@ function isNewBadge(b, seen) {
   return b.n > (seen.n || 0);
 }
 
-export function NotificationsProvider({ children }) {
+// api: de dónde salen los avisos (personal por defecto; el portal del alumno
+// pasa la suya). withBadges: puntitos del menú (solo el panel del personal).
+export function NotificationsProvider({ children, api = notificationsAPI, withBadges = true }) {
   const { user } = useAuth();
   const userId = user?.id;
   const { pathname } = useLocation();
@@ -59,8 +61,8 @@ export function NotificationsProvider({ children }) {
   const refresh = useCallback(async () => {
     if (!userId) return;
     const [list, bdg] = await Promise.all([
-      notificationsAPI.list().catch(() => null),
-      notificationsAPI.badges().catch(() => null),
+      api.list().catch(() => null),
+      withBadges ? api.badges().catch(() => null) : null,
     ]);
     if (list) {
       const fresh = lastId.current === null ? []
@@ -76,7 +78,7 @@ export function NotificationsProvider({ children }) {
       }
     }
     if (bdg) setBadges(bdg);
-  }, [userId]);
+  }, [userId, api, withBadges]);
 
   // Sondeo periódico + al volver a la pestaña
   useEffect(() => {
@@ -100,13 +102,13 @@ export function NotificationsProvider({ children }) {
       unread: Math.max(0, d.unread - d.items.filter((n) => ids.includes(n.id) && !n.is_read).length),
       items: d.items.map((n) => (ids.includes(n.id) ? { ...n, is_read: true } : n)),
     }));
-    await notificationsAPI.read(ids).catch(() => {});
-  }, []);
+    await api.read(ids).catch(() => {});
+  }, [api]);
 
   const markAllRead = useCallback(async () => {
     setData((d) => d && ({ ...d, unread: 0, items: d.items.map((n) => ({ ...n, is_read: true })) }));
-    await notificationsAPI.readAll().catch(() => {});
-  }, []);
+    await api.readAll().catch(() => {});
+  }, [api]);
 
   const value = useMemo(() => ({
     data, badges, isNew, refresh, markRead, markAllRead,

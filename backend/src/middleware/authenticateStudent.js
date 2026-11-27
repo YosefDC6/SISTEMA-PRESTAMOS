@@ -1,9 +1,11 @@
 import pool from '../config/db.js';
 import { extractBearer, verifyStudentToken, tokenMatchesPassword } from '../utils/tokens.js';
+import { checkStudentSession } from '../modules/students/studentSessions.js';
 
 /**
- * Autenticación de estudiantes. Solo acepta tokens de estudiante y
- * verifica que la cuenta siga activa.
+ * Autenticación de estudiantes. Solo acepta tokens de estudiante,
+ * verifica que la cuenta siga activa y que la sesión de ese dispositivo
+ * no se haya cerrado (el alumno puede cerrarla desde su perfil).
  */
 export const authenticateStudent = async (req, res, next) => {
   const token = extractBearer(req);
@@ -26,7 +28,9 @@ export const authenticateStudent = async (req, res, next) => {
       return res.status(401).json({ error: 'La cuenta no está activa.' });
     if (!tokenMatchesPassword(decoded, s.password_hash))
       return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
-    req.session = { remember: !!decoded.rem };
+    const sessionError = await checkStudentSession(req, decoded);
+    if (sessionError) return res.status(401).json({ error: sessionError });
+    req.session = { remember: !!decoded.rem, sid: decoded.sid };
     req.user = { id: s.id, control_number: s.control_number, full_name: s.full_name, role: 'student' };
     next();
   } catch (err) {

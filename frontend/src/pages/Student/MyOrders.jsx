@@ -195,6 +195,11 @@ export default function MyOrders() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  // Llegó un aviso (pedido aprobado o rechazado): se actualiza la lista
+  useEffect(() => {
+    window.addEventListener('lab:notifications', load);
+    return () => window.removeEventListener('lab:notifications', load);
+  }, [load]);
 
   const filtered = filter === 'all' ? orders : orders.filter(o => o.status === filter);
   const overdue = orders.filter(o => o.loan?.is_overdue);

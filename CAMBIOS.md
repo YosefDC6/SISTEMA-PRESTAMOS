@@ -146,6 +146,22 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - En el panel del personal, la cuenta solo se recuerda si se marca "Mantener la sesión iniciada";
   si se entra sin marcarla, se quita de la lista.
 
+## Perfil y avisos del alumno
+
+- Migración `011_alumno_perfil`: `student_sessions` (una fila por inicio de sesión; su id va en el
+  token como `sid` y se verifica en cada petición) y `student_notifications`.
+- Menú del alumno al dar clic en su nombre: **Mi perfil** (datos completos, material sin devolver),
+  **Cambiar contraseña** (cierra la sesión en los demás dispositivos), **Dispositivos** (interruptor
+  "Mantener la sesión iniciada", lista de dispositivos con sesión abierta, cerrar uno o todos los demás)
+  y **Cerrar sesión** (ahora también avisa al servidor).
+- Campana en el portal del alumno: aviso cuando el personal **aprueba** su pedido (qué recoger y hasta
+  cuándo devolverlo) o lo **rechaza** (con el motivo). "Mis pedidos" se actualiza sola al llegar un aviso.
+- Rutas: `GET/DELETE /api/students/me/sessions[/:id]`, `POST /api/students/logout`,
+  `GET /api/students/me/notifications`, `POST /api/students/me/notifications/read`;
+  `POST /api/students/refresh` acepta `{ remember }`.
+- Las sesiones de alumno abiertas antes de esta versión tienen que volver a iniciar una vez.
+- Se quitaron los emojis de la interfaz (saludo del alumno y avisos del panel) y se cambiaron por íconos.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

@@ -233,4 +233,35 @@ export const migrations = [
       CREATE INDEX IF NOT EXISTS idx_staff_devices_status ON staff_devices(status);
     `,
   },
+  {
+    // Perfil del alumno: sesiones por dispositivo (para verlas y cerrarlas) y
+    // avisos al alumno (pedido aprobado o rechazado).
+    id: '011_alumno_perfil',
+    sql: `
+      CREATE TABLE IF NOT EXISTS student_sessions (
+        id SERIAL PRIMARY KEY,
+        student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        name VARCHAR(120) NOT NULL,
+        user_agent VARCHAR(300),
+        ip VARCHAR(64),
+        remember BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        last_seen_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        expires_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        revoked_at TIMESTAMP WITH TIME ZONE
+      );
+      CREATE INDEX IF NOT EXISTS idx_student_sessions_student ON student_sessions(student_id);
+      CREATE TABLE IF NOT EXISTS student_notifications (
+        id BIGSERIAL PRIMARY KEY,
+        student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        category VARCHAR(20) NOT NULL,
+        title VARCHAR(160) NOT NULL,
+        body VARCHAR(400),
+        url VARCHAR(200),
+        is_read BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_student_notifications ON student_notifications(student_id, is_read, id DESC);
+    `,
+  },
 ];

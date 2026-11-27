@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Bell, ClipboardList, Clock, PackageX, GraduationCap, ShieldAlert, X } from 'lucide-react';
+import { Bell, ClipboardList, Clock, PackageX, GraduationCap, ShieldAlert, CheckCircle2, XCircle, X } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationsContext';
 import './NotificationBell.css';
 
-const ICONS = { orders: ClipboardList, overdue: Clock, stock: PackageX, students: GraduationCap, security: ShieldAlert };
+const ICONS = {
+  orders: ClipboardList, overdue: Clock, stock: PackageX, students: GraduationCap, security: ShieldAlert,
+  approved: CheckCircle2, rejected: XCircle, // avisos del alumno
+};
 // Al abrir un aviso, la página llega con el filtro que corresponde
 const NAV_STATE = { overdue: { filter: 'overdue' }, stock: { low: true } };
 
@@ -19,7 +22,7 @@ function timeAgo(date) {
   return d === 1 ? 'ayer' : `hace ${d} días`;
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({ variant = 'staff' }) {
   const { data, refresh, markRead, markAllRead, toast, dismissToast } = useNotifications();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -34,7 +37,7 @@ export default function NotificationBell() {
     const W = window.innerWidth, H = window.innerHeight;
     const width = Math.min(370, W - 16);
     const aside = btnRef.current.closest('.sidebar')?.getBoundingClientRect();
-    if (W > 768 && aside) {
+    if (W > 768 && aside && variant === 'staff') {
       // Escritorio: la campana está abajo en la barra; el panel se abre a su derecha
       setPos({ left: aside.right + 8, bottom: Math.max(8, H - b.bottom), width });
     } else {
@@ -79,7 +82,7 @@ export default function NotificationBell() {
       <button
         ref={btnRef}
         type="button"
-        className={`notif-bell${open ? ' open' : ''}`}
+        className={`notif-bell notif-bell--${variant}${open ? ' open' : ''}`}
         onClick={toggle}
         aria-label={unread ? `Notificaciones: ${unread} sin leer` : 'Notificaciones'}
         aria-expanded={open}
@@ -92,7 +95,7 @@ export default function NotificationBell() {
       {open && createPortal(
         <div
           ref={panelRef}
-          className="notif-panel"
+          className={`notif-panel notif-panel--${variant}`}
           role="dialog"
           aria-label="Notificaciones"
           style={pos}
@@ -134,7 +137,7 @@ export default function NotificationBell() {
       )}
 
       {toast && !open && createPortal(
-        <div className="notif-toast" role="status" aria-live="polite">
+        <div className={`notif-toast notif-toast--${variant}`} role="status" aria-live="polite">
           <button type="button" className="notif-toast-main" onClick={() => (toast.id ? openItem(toast) : (dismissToast(), setOpen(true)))}>
             <Bell size={16} />
             <span>

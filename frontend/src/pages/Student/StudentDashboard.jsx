@@ -43,7 +43,7 @@ export default function StudentDashboard() {
       <div className="sdash-greeting">
         <div>
           <h1 className="sdash-greeting-title">
-            ¡Hola, {user?.full_name?.split(' ')[0]}! 👋
+            Hola, {user?.full_name?.split(' ')[0]}
           </h1>
           <p className="sdash-greeting-sub">
             Número de control: <strong>{user?.control_number}</strong>

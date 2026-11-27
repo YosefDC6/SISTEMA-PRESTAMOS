@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import { inventoryAPI } from '../../api/inventory';
-import { ImagePlus, X } from 'lucide-react';
+import { ImagePlus, X, AlertTriangle, Info } from 'lucide-react';
 
 const empty = { code: '', name: '', category_id: '', description: '', model: '', image_url: '', total_qty: '', min_stock: 0, observations: '', visible_to_students: true };
 
@@ -106,7 +106,7 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
                 <span style={{ marginLeft: 8, fontSize: 12, color: '#ef4444' }}>✗ ya está ocupado</span>
               )}
               {codeStatus === 'inactive' && (
-                <span style={{ marginLeft: 8, fontSize: 12, color: '#eab308' }}>⚠️ dado de baja (se reactivará)</span>
+                <span style={{ marginLeft: 8, fontSize: 12, color: '#eab308' }}><AlertTriangle size={12} style={{ verticalAlign: '-2px' }} /> dado de baja (se reactivará)</span>
               )}
             </label>
             <input
@@ -119,12 +119,12 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
             />
             {codeStatus === 'taken' && (
               <div style={{ marginTop: 4, fontSize: 12, color: '#ef4444' }}>
-                ⚠️ El código <strong>"{form.code}"</strong> ya está en uso. Cámbialo para continuar.
+                <AlertTriangle size={12} style={{ verticalAlign: '-2px' }} /> El código <strong>"{form.code}"</strong> ya está en uso. Cámbialo para continuar.
               </div>
             )}
             {codeStatus === 'inactive' && (
               <div style={{ marginTop: 4, fontSize: 12, color: '#eab308' }}>
-                ℹ️ El código <strong>"{form.code}"</strong> pertenece a un artículo dado de baja. Al guardar, el artículo se reactivará y se actualizarán sus datos con los que introduzcas aquí.
+                <Info size={12} style={{ verticalAlign: '-2px' }} /> El código <strong>"{form.code}"</strong> pertenece a un artículo dado de baja. Al guardar, el artículo se reactivará y se actualizarán sus datos con los que introduzcas aquí.
               </div>
             )}
           </div>

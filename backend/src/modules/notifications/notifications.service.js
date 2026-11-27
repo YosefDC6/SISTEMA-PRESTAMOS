@@ -223,6 +223,9 @@ export async function checkNotifications() {
     const events = await collect(client);
     const n = await createNotifications(events, client);
     await client.query(`DELETE FROM notifications WHERE created_at < NOW() - INTERVAL '${KEEP_DAYS} days'`);
+    await client.query(`DELETE FROM student_notifications WHERE created_at < NOW() - INTERVAL '${KEEP_DAYS} days'`);
+    await client.query(`DELETE FROM student_sessions
+                         WHERE COALESCE(revoked_at, expires_at) < NOW() - INTERVAL '30 days'`);
     return n;
   } finally {
     if (locked) await client.query('SELECT pg_advisory_unlock(727002)').catch(() => {});

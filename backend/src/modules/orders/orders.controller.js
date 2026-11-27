@@ -5,6 +5,7 @@ import {
   parseOptionalDate, parsePagination, toPositiveInt,
 } from '../../utils/http.js';
 import { checkSoon } from '../notifications/notifications.service.js';
+import { notifyStudent } from '../students/studentNotifications.js';
 import { lockItemsForLoan, takeStock, resolveDueDate, overdueExpr } from '../../utils/stock.js';
 
 const MAX_PENDING_ORDERS = parseInt(process.env.MAX_PENDING_ORDERS_PER_STUDENT, 10) || 3;
@@ -253,6 +254,7 @@ export const approveOrder = async (req, res, next) => {
     await logAudit(staffId, 'approve_order', 'order', id, {
       loan_id: loanId, student: order.control_number, item_count: items.length,
     });
+    await notifyApproved(order, items, dueDate).catch((e) => console.error('Aviso al alumno:', e.message));
     res.json({ message: 'Pedido aprobado. Préstamo creado correctamente.', loan_id: loanId, due_date: dueDate });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
@@ -262,6 +264,24 @@ export const approveOrder = async (req, res, next) => {
   }
 };
 
+// Aviso al alumno: su pedido está listo para recoger
+async function notifyApproved(order, items, dueDate) {
+  const names = (await pool.query(
+    'SELECT id, name FROM items WHERE id = ANY($1::int[])', [items.map((i) => i.item_id)])).rows;
+  const byId = new Map(names.map((n) => [n.id, n.name]));
+  const list = items.map((i) => `${i.quantity} × ${byId.get(i.item_id) || 'artículo'}`);
+  const what = list.length > 3 ? `${list.slice(0, 3).join(', ')} y ${list.length - 3} más` : list.join(', ');
+  const due = dueDate ? new Date(dueDate).toLocaleString('es-MX', {
+    timeZone: process.env.TZ || 'America/Mexico_City', weekday: 'short', day: 'numeric', month: 'short',
+    hour: '2-digit', minute: '2-digit',
+  }) : null;
+  await notifyStudent(order.student_id, {
+    category: 'approved',
+    title: `Tu pedido #${order.id} fue aprobado`,
+    body: `Pasa al laboratorio por: ${what}.${due ? ` Devuélvelo a más tardar el ${due}.` : ''}`,
+  });
+}
+
 // ─── ADMIN/AUX: Cancelar / rechazar pedido ───────────────────────────
 export const cancelOrder = async (req, res, next) => {
   try {
@@ -270,12 +290,17 @@ export const cancelOrder = async (req, res, next) => {
     const reason = cleanText(req.body?.reason, 500);
     const result = await pool.query(
       `UPDATE orders SET status = 'cancelled', cancel_reason = $2, cancelled_by = $3, cancelled_at = NOW()
-       WHERE id = $1 AND status = 'pending' RETURNING id`,
+       WHERE id = $1 AND status = 'pending' RETURNING id, student_id`,
       [id, reason, req.user.id]
     );
     if (!result.rows.length) throw badRequest('Solo se pueden cancelar pedidos en estado pendiente.');
 
     await logAudit(req.user.id, 'cancel_order', 'order', id, { reason });
+    await notifyStudent(result.rows[0].student_id, {
+      category: 'rejected',
+      title: `Tu pedido #${id} fue rechazado`,
+      body: reason ? `Motivo: ${reason}` : 'Si tienes dudas, pregunta en el laboratorio.',
+    }).catch((e) => console.error('Aviso al alumno:', e.message));
     res.json({ message: 'Pedido cancelado.' });
   } catch (err) { next(err); }
 };

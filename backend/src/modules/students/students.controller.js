@@ -4,9 +4,11 @@ import { logAudit } from '../../utils/auditHelper.js';
 import {
   badRequest, notFound, cleanText, parsePagination, toPositiveInt, validatePassword,
 } from '../../utils/http.js';
-import { signStudentToken, wantsRemember } from '../../utils/tokens.js';
+import { wantsRemember } from '../../utils/tokens.js';
 import { overdueExpr } from '../../utils/stock.js';
 import { checkSoon } from '../notifications/notifications.service.js';
+import { startStudentSession, renewStudentSession, revokeStudentSessions } from './studentSessions.js';
+import { STUDENT_CATEGORIES } from './studentNotifications.js';
 import { lockedMinutes, registerFailure, clearFailures, lockedMessage } from '../../utils/loginGuard.js';
 
 // Las cuentas nuevas quedan "pendientes" hasta que el personal las active desde
@@ -89,7 +91,7 @@ export const loginStudent = async (req, res, next) => {
       return res.status(401).json({ error: 'Cuenta desactivada. Contacta al laboratorio.' });
 
     await pool.query('UPDATE students SET last_login = NOW() WHERE id = $1', [student.id]);
-    const token = signStudentToken(student, { remember: wantsRemember(req.body) });
+    const token = await startStudentSession(req, student, wantsRemember(req.body));
 
     res.json({
       token,
@@ -135,7 +137,15 @@ export const changePassword = async (req, res, next) => {
 
     const hash = await bcrypt.hash(newPassword, 12);
     await pool.query('UPDATE students SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
-    res.json({ message: 'Contraseña actualizada correctamente.', token: signStudentToken({ ...student, password_hash: hash }, req.session) });
+    // La contraseña nueva ya invalida los demás tokens; además se marcan como
+    // cerradas para que no aparezcan en "Dispositivos".
+    const closed = await revokeStudentSessions(req.user.id, { exceptId: req.session.sid ?? null });
+    res.json({
+      message: closed
+        ? `Contraseña actualizada. Se cerró la sesión en ${closed} dispositivo(s) más.`
+        : 'Contraseña actualizada correctamente.',
+      token: await renewStudentSession({ ...student, password_hash: hash }, req.session),
+    });
   } catch (err) { next(err); }
 };
 
@@ -168,13 +178,84 @@ export const myLoans = async (req, res, next) => {
 export const refreshStudent = async (req, res, next) => {
   try {
     const student = (await pool.query('SELECT * FROM students WHERE id = $1', [req.user.id])).rows[0];
+    // { remember: true|false } cambia "Mantener la sesión iniciada" desde el perfil
+    const session = typeof req.body?.remember === 'boolean' ? { ...req.session, remember: req.body.remember } : req.session;
     res.json({
-      token: signStudentToken(student, req.session),
+      remember: !!session.remember,
+      token: await renewStudentSession(student, session),
       user: {
         id: student.id, full_name: student.full_name, control_number: student.control_number,
         career: student.career, group_name: student.group_name, role: 'student',
       },
     });
+  } catch (err) { next(err); }
+};
+
+// ─── CERRAR SESIÓN (este dispositivo) ───────────────────────────────
+export const logoutStudent = async (req, res, next) => {
+  try {
+    if (req.session.sid) await revokeStudentSessions(req.user.id, { id: req.session.sid });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+};
+
+// ─── DISPOSITIVOS DONDE TIENE SESIÓN ────────────────────────────────
+export const mySessions = async (req, res, next) => {
+  try {
+    const r = await pool.query(
+      `SELECT id, name, ip, remember, created_at, last_seen_at, expires_at
+         FROM student_sessions
+        WHERE student_id = $1 AND revoked_at IS NULL AND expires_at > NOW()
+        ORDER BY last_seen_at DESC`, [req.user.id]);
+    res.set('Cache-Control', 'no-store');
+    res.json(r.rows.map((s) => ({ ...s, current: s.id === req.session.sid })));
+  } catch (err) { next(err); }
+};
+
+// DELETE /me/sessions/:id  → cierra esa sesión  ·  DELETE /me/sessions → todas menos esta
+export const closeMySessions = async (req, res, next) => {
+  try {
+    const id = req.params.id ? toPositiveInt(req.params.id) : null;
+    if (req.params.id && !id) throw badRequest('Sesión inválida.');
+    if (id && id === req.session.sid) throw badRequest('Para salir de este dispositivo usa "Cerrar sesión".');
+    const n = await revokeStudentSessions(req.user.id, id ? { id } : { exceptId: req.session.sid ?? null });
+    res.json({ closed: n });
+  } catch (err) { next(err); }
+};
+
+// ─── AVISOS DEL ALUMNO ──────────────────────────────────────────────
+export const myNotifications = async (req, res, next) => {
+  try {
+    const [items, unread] = await Promise.all([
+      pool.query(
+        `SELECT id, category, title, body, url, is_read, created_at FROM student_notifications
+          WHERE student_id = $1 ORDER BY id DESC LIMIT 30`, [req.user.id]),
+      pool.query(
+        'SELECT COUNT(*)::int AS n, MAX(id) AS last FROM student_notifications WHERE student_id = $1 AND NOT is_read',
+        [req.user.id]),
+    ]);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      unread: unread.rows[0].n,
+      last_id: Number(unread.rows[0].last) || 0,
+      items: items.rows.map((n) => ({ ...n, id: Number(n.id) })),
+      categories: STUDENT_CATEGORIES,
+    });
+  } catch (err) { next(err); }
+};
+
+export const readMyNotifications = async (req, res, next) => {
+  try {
+    if (req.body?.all === true) {
+      await pool.query('UPDATE student_notifications SET is_read = TRUE WHERE student_id = $1 AND NOT is_read', [req.user.id]);
+    } else {
+      const ids = (Array.isArray(req.body?.ids) ? req.body.ids : []).map(toPositiveInt).filter(Boolean).slice(0, 200);
+      if (ids.length) {
+        await pool.query('UPDATE student_notifications SET is_read = TRUE WHERE student_id = $1 AND id = ANY($2::bigint[])',
+          [req.user.id, ids]);
+      }
+    }
+    res.json({ ok: true });
   } catch (err) { next(err); }
 };
 

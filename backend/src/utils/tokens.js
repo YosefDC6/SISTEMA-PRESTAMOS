@@ -38,10 +38,11 @@ export const signStaffToken = (user, { remember = false, dev = null } = {}) =>
     options(remember)
   );
 
-export const signStudentToken = (student, { remember = false } = {}) =>
+// sid = sesión del alumno en student_sessions (para ver y cerrar sus dispositivos)
+export const signStudentToken = (student, { remember = false, sid = null } = {}) =>
   jwt.sign(
     { id: student.id, control_number: student.control_number, full_name: student.full_name, role: 'student',
-      pv: passwordStamp(student.password_hash), rem: !!remember },
+      pv: passwordStamp(student.password_hash), rem: !!remember, ...(sid ? { sid } : {}) },
     studentSecret(),
     options(remember)
   );
