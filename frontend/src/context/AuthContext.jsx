@@ -105,7 +105,7 @@ export const AuthProvider = ({ children }) => {
   const startSession = useCallback((a, data, remember) => {
     const user = withRole(a, data.user);
     saveToken(a, data.token, remember);
-    rememberAccount(a, user);
+    rememberAccount(a, user, !!remember);
     setArea(a, { token: data.token, user });
     setEndedReason((r) => ({ ...r, [a]: '' }));
     return data;

@@ -122,7 +122,7 @@ export default function Login() {
               <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
               Mantener la sesión iniciada en este equipo
             </label>
-            <span className="remember-hint">Sigue abierta aunque cierres la página. No lo marques en equipos compartidos.</span>
+            <span className="remember-hint">Sigue abierta aunque cierres la página y tu cuenta queda en la lista de este equipo. No lo marques en equipos compartidos.</span>
           </div>
 
           {error && <div className="login-error">{error}</div>}

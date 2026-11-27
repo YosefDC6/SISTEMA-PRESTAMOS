@@ -139,6 +139,13 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   (`utils/qrcode.js`, sin librerías), verificado decodificando con OpenCV.
 - `GET /api/server/addresses` (admin): nombre `.local`, puerto e IPs para armar el QR.
 
+## Cuentas recordadas en el equipo
+
+- "Cuentas en este equipo" ya no guarda cuentas de estudiantes (y borra las que había): en las
+  computadoras compartidas del laboratorio se veían nombres y números de control de otros alumnos.
+- En el panel del personal, la cuenta solo se recuerda si se marca "Mantener la sesión iniciada";
+  si se entra sin marcarla, se quita de la lista.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

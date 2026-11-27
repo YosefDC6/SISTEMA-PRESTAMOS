@@ -80,18 +80,44 @@ export function migrateLegacySession() {
 }
 
 // ── Cuentas recordadas ──────────────────────────────────────────────
+// "Cuentas en este equipo": solo se recuerdan las del personal que marcó
+// "Mantener la sesión iniciada" (su equipo es suyo). Las de estudiantes nunca:
+// en una computadora compartida del laboratorio, el siguiente alumno vería
+// nombres y números de control de los demás.
+const canRememberArea = (area) => area !== 'student';
+
 export function listAccounts(area) {
+  if (!canRememberArea(area)) {
+    purgeArea(area);
+    return [];
+  }
   const all = safe(() => JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'), []);
   return (Array.isArray(all) ? all : [])
     .filter((a) => a && a.area === area && a.login)
     .sort((a, b) => (b.last || 0) - (a.last || 0));
 }
 
-export function rememberAccount(area, user) {
+function purgeArea(area) {
+  const all = safe(() => JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'), []);
+  if (!Array.isArray(all) || !all.some((a) => a?.area === area)) return;
+  safe(() => localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(all.filter((a) => a?.area !== area))));
+}
+
+/**
+ * remember = true  → se agrega o actualiza en la lista
+ * remember = false → se quita de la lista (entró sin "Mantener la sesión")
+ * remember = undefined → solo se actualiza (nombre, foto) si ya estaba
+ */
+export function rememberAccount(area, user, remember) {
   const login = area === 'student' ? user.control_number : user.username;
   if (!login) return;
-  const others = safe(() => JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'), [])
-    .filter((a) => !(a.area === area && a.login === login));
+  if (!canRememberArea(area) || remember === false) {
+    if (canRememberArea(area)) forgetAccount(area, login); else purgeArea(area);
+    return;
+  }
+  const all = safe(() => JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'), []);
+  if (remember === undefined && !all.some((a) => a.area === area && a.login === login)) return;
+  const others = all.filter((a) => !(a.area === area && a.login === login));
   const entry = {
     area, login,
     full_name: user.full_name || '',
