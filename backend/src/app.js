@@ -1,4 +1,5 @@
 import express from 'express';
+import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -44,6 +45,16 @@ const PORT = Number(process.env.PORT) || 3001;
 // HOST=127.0.0.1 en el .env = solo desde esta computadora.
 const HOST = process.env.HOST || '0.0.0.0';
 const ABIERTO_A_RED = ['0.0.0.0', '::'].includes(HOST);
+
+// Además del puerto principal, se escucha en el 80 (el normal de las páginas
+// web) para que la dirección quede sin número: http://prestamos.local
+// Así, si el navegador del celular intenta https primero, falla al instante y
+// regresa solo a http (con :3001 algunos navegadores se quedan en el error
+// "no puede proporcionar una conexión segura"). PUERTO_80=no lo apaga.
+const QUIERE_PUERTO_80 = ABIERTO_A_RED && PORT !== 80
+  && !['no', '0', 'false', 'apagado', 'off'].includes(String(process.env.PUERTO_80 ?? 'si').trim().toLowerCase());
+let puerto80 = false; // ¿se pudo abrir?
+const conPuerto = (host, port = PORT) => (port === 80 ? `http://${host}` : `http://${host}:${port}`);
 
 // Nombre fijo en la red local (utils/mdns.js): http://prestamos.local:3001
 // sin importar la IP. Solo cuando el servidor se abre a la red.
@@ -143,7 +154,8 @@ app.use('/api/devices', devicesRoutes);
 // Direcciones con las que se puede abrir el sistema (para el QR de los salones)
 app.get('/api/server/addresses', authenticate, authorize('admin'), (req, res) => {
   res.json({
-    port: PORT,
+    // Si el puerto 80 está abierto, el QR usa la dirección sin número
+    port: puerto80 ? 80 : PORT,
     mdns: MDNS_NOMBRE,
     ips: ABIERTO_A_RED ? ipsLocales().map((i) => i.address) : [],
   });
@@ -187,13 +199,15 @@ function mostrarDirecciones(titulo) {
   const ips = ipsLocales();
   if (!ips.length) { console.log('   Sin red local detectada: solo se puede abrir desde esta computadora.'); return; }
   console.log(titulo);
+  const p = puerto80 ? 80 : PORT;
   if (MDNS_NOMBRE) {
     console.log(`   Con nombre fijo (no cambia aunque cambie la IP):`);
-    console.log(`     Personal:     http://${MDNS_NOMBRE}:${PORT}/login`);
-    console.log(`     Estudiantes:  http://${MDNS_NOMBRE}:${PORT}/student/login`);
+    console.log(`     Personal:     ${conPuerto(MDNS_NOMBRE, p)}/login`);
+    console.log(`     Estudiantes:  ${conPuerto(MDNS_NOMBRE, p)}/student/login`);
     console.log('   Por IP (si algún equipo no abre el nombre):');
   }
-  ips.forEach((i) => console.log(`     http://${i.address}:${PORT}`));
+  ips.forEach((i) => console.log(`     ${conPuerto(i.address, p)}`));
+  if (puerto80) console.log(`   (También funcionan con :${PORT}, por ejemplo ${conPuerto(MDNS_NOMBRE || ips[0].address)}/student/login)`);
 }
 
 // Las migraciones corren ANTES de aceptar peticiones; si fallan, no arranca.
@@ -204,6 +218,20 @@ async function start() {
   } catch (err) {
     console.error('❌ No se pudieron aplicar las migraciones:', err.message);
     process.exit(1);
+  }
+  // Primero se intenta el puerto 80; si no se puede (ocupado o sin permiso), se
+  // sigue solo con el principal.
+  if (QUIERE_PUERTO_80) {
+    await new Promise((resolve) => {
+      const s80 = http.createServer(app);
+      s80.once('error', (err) => {
+        console.log(err.code === 'EADDRINUSE'
+          ? '⚠️  El puerto 80 ya lo usa otro programa: las direcciones llevarán :' + PORT + '.'
+          : `⚠️  No se pudo abrir el puerto 80 (${err.code || err.message}): las direcciones llevarán :${PORT}.`);
+        resolve();
+      });
+      s80.listen(80, HOST, () => { puerto80 = true; resolve(); });
+    });
   }
   const server = app.listen(PORT, HOST, () => {
     // Revisión periódica de avisos para la campana del panel

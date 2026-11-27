@@ -178,6 +178,14 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   sesiones y avisos; los préstamos devueltos se conservan anonimizados y la bitácora se limpia de su
   nombre, usuario y número de control (`utils/scrub.js`).
 
+## Dirección sin número de puerto
+
+- El servidor también escucha en el puerto 80 (`PUERTO_80=si` por defecto): la dirección queda
+  `http://prestamos.local`. Si el navegador del celular intenta `https` primero, falla al instante y
+  regresa solo a `http` (con `:3001` algunos navegadores se quedaban en "no puede proporcionar una
+  conexión segura"). Si el puerto 80 está ocupado o sin permiso, sigue solo con el 3001 y lo avisa.
+- La consola y el QR usan la dirección sin número cuando el puerto 80 está abierto.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

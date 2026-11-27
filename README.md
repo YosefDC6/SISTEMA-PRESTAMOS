@@ -116,6 +116,10 @@ Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de 
 - **"JWT_SECRET no está configurado o es demasiado corto"**: `npm start` lo genera solo; si arrancas el backend a mano, revisa `backend/.env`.
 - **"ECONNREFUSED" / no conecta a la base**: PostgreSQL no está encendido o `DB_*` en `.env` no coincide.
 - **"El puerto 3001 ya está en uso"**: el servidor ya está abierto en otra ventana.
+- **El celular dice "no puede proporcionar una conexión segura"**: el navegador cambió la dirección a
+  `https://`. Usa la dirección **sin `:3001`** (`http://prestamos.local/student/login`); el servidor también
+  escucha en el puerto 80 para eso. Si la consola dice que no pudo abrir el puerto 80, otro programa lo
+  usa (por ejemplo IIS o Skype): ciérralo o usa el QR, que siempre funciona.
 - **`prestamos.local` no abre en un equipo**: usa la dirección con IP de la consola; revisa que el firewall permita redes privadas.
 - **`npm install` falla en `bcrypt`**: en Windows instala las "Herramientas de compilación de C++" o cambia a Node 20 LTS.
 
