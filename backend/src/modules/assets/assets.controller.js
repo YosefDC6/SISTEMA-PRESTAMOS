@@ -114,6 +114,24 @@ async function readAssetBody(body, catIds) {
 const FIELDS = ['name', 'category_id', 'brand', 'model', 'serial_number', 'inventory_number',
   'quantity', 'location', 'condition', 'responsible', 'acquired_at', 'observations'];
 
+/** Unidades que este registro tiene en préstamos (0 si no está enlazado). */
+async function loanUnits(db, assetId) {
+  const r = await db.query(
+    `SELECT it.code, it.total_qty FROM lab_assets a JOIN items it ON it.id = a.loan_item_id AND it.active
+     WHERE a.id = $1`, [assetId]);
+  return r.rows[0] || null;
+}
+
+/** El inventario general manda: no puede quedar con menos piezas de las que hay en préstamos. */
+async function checkLoanLink(db, assetId, d) {
+  const loan = await loanUnits(db, assetId);
+  if (!loan || loan.total_qty < 1) return;
+  if (d.quantity < loan.total_qty)
+    throw badRequest(`No puedes dejar la cantidad en ${d.quantity}: ${loan.total_qty} unidad(es) están en préstamos como ${loan.code}. Primero bájalas en Inventario préstamos.`);
+  if (d.condition === 'retired')
+    throw badRequest(`Este registro tiene ${loan.total_qty} unidad(es) en préstamos (${loan.code}). Primero da de baja ese artículo en Inventario préstamos.`);
+}
+
 export const createAsset = async (req, res, next) => {
   try {
     const d = await readAssetBody(req.body, await activeCategoryIds(pool));
@@ -152,6 +170,7 @@ export const updateAsset = async (req, res, next) => {
     const dup = await pool.query('SELECT id FROM lab_assets WHERE code = $1 AND id <> $2', [code, id]);
     if (dup.rows.length) throw new HttpError(409, `El código "${code}" ya está en uso.`);
 
+    await checkLoanLink(pool, id, d);
     const r = await pool.query(
       `UPDATE lab_assets SET code=$1, ${FIELDS.map((f, i) => `${f}=$${i + 2}`).join(', ')}, updated_at=NOW()
        WHERE id=$${FIELDS.length + 2} AND active = TRUE RETURNING *`,
@@ -167,6 +186,9 @@ export const deleteAsset = async (req, res, next) => {
   try {
     const id = toPositiveInt(req.params.id);
     if (!id) throw notFound('Registro no encontrado.');
+    const loan = await loanUnits(pool, id);
+    if (loan && loan.total_qty > 0)
+      throw new HttpError(409, `Este registro está en préstamos como ${loan.code} (${loan.total_qty} unidad(es)). Primero da de baja ese artículo en Inventario préstamos.`);
     const r = await pool.query(
       'UPDATE lab_assets SET active = FALSE, updated_at = NOW() WHERE id = $1 AND active = TRUE RETURNING code, name',
       [id]
@@ -184,6 +206,48 @@ export const deleteAsset = async (req, res, next) => {
  * No descuenta del inventario general: las piezas siguen siendo del
  * laboratorio, solo quedan disponibles para prestar.
  */
+/**
+ * Pasa `quantity` unidades del registro `a` (ya bloqueado con FOR UPDATE) al
+ * inventario de préstamos. Si ya tiene artículo enlazado le suma; si no, lo
+ * crea con los datos del registro. Devuelve { item, created }.
+ */
+export async function enableForLoan(client, a, quantity, { visible = true, categoryId = null, catIds = null } = {}) {
+  if (a.condition === 'retired') throw badRequest('El registro está dado de baja; no se puede prestar.');
+  let item = a.loan_item_id
+    ? (await client.query('SELECT * FROM items WHERE id = $1 AND active = TRUE FOR UPDATE', [a.loan_item_id])).rows[0]
+    : null;
+  const already = item ? item.total_qty : 0;
+  if (already + quantity > a.quantity)
+    throw badRequest(`Solo hay ${a.quantity} unidad(es) en el inventario general${already ? ` y ${already} ya están en préstamos` : ''}.`);
+
+  let created = false;
+  if (item) {
+    item = (await client.query(
+      'UPDATE items SET total_qty = total_qty + $1, available_qty = available_qty + $1 WHERE id = $2 RETURNING *',
+      [quantity, item.id]
+    )).rows[0];
+  } else {
+    const cats = catIds || await activeCategoryIds(client);
+    const wanted = categoryId || a.category_id;
+    if (categoryId && !cats.has(categoryId)) throw badRequest('La categoría elegida no existe o está inactiva.');
+    const code = formatCode('ITEM', await nextCodeNumber(client, 'items', 'ITEM'));
+    const description = [
+      a.brand && `Marca: ${a.brand}`,
+      a.serial_number && `No. serie: ${a.serial_number}`,
+      `Inventario general: ${a.code}`,
+    ].filter(Boolean).join(' · ');
+    item = (await client.query(
+      `INSERT INTO items (code, name, category_id, description, model, total_qty, available_qty, observations, visible_to_students)
+       VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8) RETURNING *`,
+      [code, a.name, cats.has(wanted) ? wanted : null, description, a.model, quantity, a.observations, visible]
+    )).rows[0];
+    await client.query('UPDATE lab_assets SET loan_item_id = $1, updated_at = NOW() WHERE id = $2', [item.id, a.id]);
+    created = true;
+  }
+  await refreshItemStatus(client, item.id);
+  return { item, created };
+}
+
 export const assetToLoan = async (req, res, next) => {
   let client;
   try {
@@ -197,40 +261,9 @@ export const assetToLoan = async (req, res, next) => {
     await client.query('BEGIN');
     const a = (await client.query('SELECT * FROM lab_assets WHERE id = $1 AND active = TRUE FOR UPDATE', [id])).rows[0];
     if (!a) throw notFound('Registro no encontrado.');
-    if (a.condition === 'retired') throw badRequest('El registro está dado de baja; no se puede prestar.');
-
-    let item = a.loan_item_id
-      ? (await client.query('SELECT * FROM items WHERE id = $1 AND active = TRUE FOR UPDATE', [a.loan_item_id])).rows[0]
-      : null;
-    const already = item ? item.total_qty : 0;
-    if (already + quantity > a.quantity)
-      throw badRequest(`Solo hay ${a.quantity} unidad(es) en el inventario general${already ? ` y ${already} ya están en préstamos` : ''}.`);
-
-    let created = false;
-    if (item) {
-      item = (await client.query(
-        `UPDATE items SET total_qty = total_qty + $1, available_qty = available_qty + $1 WHERE id = $2 RETURNING *`,
-        [quantity, item.id]
-      )).rows[0];
-    } else {
-      const catIds = await activeCategoryIds(client);
-      const wanted = toPositiveInt(req.body?.category_id) || a.category_id;
-      if (req.body?.category_id && !catIds.has(wanted)) throw badRequest('La categoría elegida no existe o está inactiva.');
-      const code = formatCode('ITEM', await nextCodeNumber(client, 'items', 'ITEM'));
-      const description = [
-        a.brand && `Marca: ${a.brand}`,
-        a.serial_number && `No. serie: ${a.serial_number}`,
-        `Inventario general: ${a.code}`,
-      ].filter(Boolean).join(' · ');
-      item = (await client.query(
-        `INSERT INTO items (code, name, category_id, description, model, total_qty, available_qty, observations, visible_to_students)
-         VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8) RETURNING *`,
-        [code, a.name, catIds.has(wanted) ? wanted : null, description, a.model, quantity, a.observations, visible]
-      )).rows[0];
-      await client.query('UPDATE lab_assets SET loan_item_id = $1, updated_at = NOW() WHERE id = $2', [item.id, a.id]);
-      created = true;
-    }
-    await refreshItemStatus(client, item.id);
+    const { item, created } = await enableForLoan(client, a, quantity, {
+      visible, categoryId: req.body?.category_id ? toPositiveInt(req.body.category_id) || -1 : null,
+    });
     await client.query('COMMIT');
     await logAudit(req.user.id, 'asset_to_loan', 'asset', a.id, { asset: a.code, item: item.code, quantity, created });
     res.json({
@@ -285,7 +318,7 @@ export const importAssets = async (req, res, next) => {
     const catIds = await activeCategoryIds(client);
     let nextNum = await nextCodeNumber(client, 'lab_assets', PREFIX);
     const seen = new Set();
-    const result = { created: 0, updated: 0, reactivated: 0, skipped: 0, errors: [] };
+    const result = { created: 0, updated: 0, reactivated: 0, skipped: 0, to_loan: 0, errors: [] };
 
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i] || {};
@@ -298,6 +331,9 @@ export const importAssets = async (req, res, next) => {
         const key = code.toUpperCase();
         if (seen.has(key)) throw badRequest(`El código "${code}" está repetido en el archivo.`);
         seen.add(key);
+        // "Unidades para préstamo" (opcional): cuántas deben quedar en préstamos
+        const loanTarget = hasValue(r.loan_qty) ? parseQty(r.loan_qty, 'Las unidades para préstamo', 0) : null;
+        let kind;
 
         await client.query('SAVEPOINT fila');
         try {
@@ -308,7 +344,7 @@ export const importAssets = async (req, res, next) => {
               `INSERT INTO lab_assets (code, ${FIELDS.join(', ')}) VALUES ($1, ${FIELDS.map((_, k) => `$${k + 2}`).join(', ')})`,
               [code, ...values]
             );
-            result.created++;
+            kind = 'created';
           } else if (!cur.active || mode === 'update') {
             if (!cur.active) {
               // Estaba dado de baja: se reactiva con los datos del archivo
@@ -317,7 +353,7 @@ export const importAssets = async (req, res, next) => {
                  WHERE id=$${FIELDS.length + 1}`,
                 [...values, cur.id]
               );
-              result.reactivated++;
+              kind = 'reactivated';
             } else {
               // Actualizar: las celdas vacías conservan el dato que ya estaba
               const keep = FIELDS.map((f) => hasValue(r[f]) ? d[f] : null);
@@ -326,12 +362,24 @@ export const importAssets = async (req, res, next) => {
                  WHERE id=$${FIELDS.length + 1}`,
                 [...keep, cur.id]
               );
-              result.updated++;
+              kind = 'updated';
             }
           } else {
-            result.skipped++;
+            kind = 'skipped';
+          }
+          // El general manda: nunca menos piezas (ni de baja) que las que están en préstamos
+          const a = (await client.query('SELECT * FROM lab_assets WHERE code = $1 FOR UPDATE', [code])).rows[0];
+          if (kind !== 'skipped') await checkLoanLink(client, a.id, a);
+          if (loanTarget && kind !== 'skipped') {
+            const loan = await loanUnits(client, a.id);
+            const missing = loanTarget - (loan?.total_qty || 0);
+            if (missing > 0) {
+              await enableForLoan(client, a, missing, { catIds });
+              result.to_loan += missing;
+            }
           }
           await client.query('RELEASE SAVEPOINT fila');
+          result[kind]++;
         } catch (e) {
           await client.query('ROLLBACK TO SAVEPOINT fila');
           throw e;
@@ -345,7 +393,7 @@ export const importAssets = async (req, res, next) => {
     await client.query('COMMIT');
     await logAudit(req.user.id, 'import_assets', 'asset', null, {
       created: result.created, updated: result.updated, reactivated: result.reactivated,
-      skipped: result.skipped, errors: result.errors.length,
+      skipped: result.skipped, to_loan: result.to_loan, errors: result.errors.length,
     });
     res.json(result);
   } catch (err) {

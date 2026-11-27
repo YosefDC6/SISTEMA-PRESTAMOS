@@ -28,6 +28,7 @@ const IMPORT_FIELDS = [
   { key: 'responsible', label: 'Responsable', aliases: ['resguardo', 'resguardante', 'encargado'], example: '' },
   { key: 'acquired_at', label: 'Fecha de adquisición', type: 'date', aliases: ['fecha', 'fecha alta', 'fecha de compra', 'adquisicion'], example: '2024-01-15', hint: 'AAAA-MM-DD o DD/MM/AAAA' },
   { key: 'observations', label: 'Observaciones', aliases: ['notas', 'comentarios', 'nota'], example: '' },
+  { key: 'loan_qty', label: 'Unidades para préstamo', type: 'number', aliases: ['prestamo', 'para prestamo', 'prestables', 'unidades prestamo', 'cantidad prestamo', 'se presta'], example: '2', hint: 'Cuántas piezas se prestan a alumnos. Vacío = ninguna' },
 ];
 
 export default function LabInventory() {
@@ -220,6 +221,7 @@ export default function LabInventory() {
           onImport={assetsAPI.importRows}
           templateName="plantilla_inventario_general.csv"
           noun="registro"
+          updateNote="Si un registro ya tiene piezas en préstamos, no puede quedar con menos piezas que esas (ni de baja); esa fila no se importa y te dirá por qué."
         />
       )}
 

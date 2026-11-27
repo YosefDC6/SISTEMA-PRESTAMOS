@@ -1,10 +1,11 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, ArrowLeft, ChevronDown, Info } from 'lucide-react';
+import { Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, ArrowLeft, ChevronDown, Info, Eye, EyeOff } from 'lucide-react';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 import {
   readSpreadsheet, ACCEPTED_EXTENSIONS, normalizeText, toIsoDate, toCsvText,
 } from '../utils/spreadsheet';
+import FileViewer from './import/FileViewer';
 import './ImportModal.css';
 
 const MAX_ROWS = 2000;
@@ -89,6 +90,7 @@ export default function ImportModal({
 }) {
   const nouns = nounPlural || `${noun}s`;
   const [showMapping, setShowMapping] = useState(false);
+  const [showFile, setShowFile] = useState(false);       // visor del archivo tal como viene
   const [headerOverride, setHeaderOverride] = useState(null); // fila de títulos elegida a mano
   const [useSections, setUseSections] = useState(true);      // filas sueltas = título de sección
   const [edits, setEdits] = useState({});                     // { filaExcel: { campo: valor } }
@@ -112,7 +114,7 @@ export default function ImportModal({
   useEffect(() => {
     if (!open) return;
     setStep('file'); setFileName(''); setSheets([]); setSheetIdx(0); setMapping({});
-    setCatMap({}); setExcluded(new Set()); setMode('skip'); setError(''); setResult(null); setBusy(false); setShowMapping(false);
+    setCatMap({}); setExcluded(new Set()); setMode('skip'); setError(''); setResult(null); setBusy(false); setShowMapping(false); setShowFile(false);
     setHeaderOverride(null); setUseSections(true); setEdits({}); setFills({}); setFillDraft({}); setOnlyProblems(false); setExtraFill([]);
   }, [open]);
 
@@ -128,8 +130,8 @@ export default function ImportModal({
   const sheet = sheets[sheetIdx];
   const detectedHeader = useMemo(() => (sheet ? findHeaderRow(sheet.rows, fields) : -1), [sheet, fields]);
   const headerIdx = headerOverride ?? detectedHeader;
-  const { headers, dataRows, sections, ignored } = useMemo(() => {
-    if (!sheet || headerIdx < 0) return { headers: [], dataRows: [], sections: [], ignored: 0 };
+  const { headers, dataRows, sections, ignored, roles } = useMemo(() => {
+    if (!sheet || headerIdx < 0) return { headers: [], dataRows: [], sections: [], ignored: 0, roles: [] };
     const h = headerIdx;
     const hdr = sheet.rows[h].map((c, i) => String(c).trim() || `Columna ${i + 1}`);
     const hdrKey = sheet.rows[h].map(normalizeText).join('|');
@@ -137,6 +139,7 @@ export default function ImportModal({
     const secs = [];
     let section = '';
     let skipped = 0;
+    const roles = sheet.rows.map((_, i) => (i < h ? 'above' : i === h ? 'header' : 'empty'));
     sheet.rows.forEach((r, i) => {
       if (i <= h) return;
       const filled = r.map((c) => String(c ?? '').trim()).filter(Boolean);
@@ -145,13 +148,15 @@ export default function ImportModal({
       if (useSections && filled.length === 1 && hdr.length >= 3 && filled[0].length <= 60 && looseInt(filled[0]) === null) {
         section = filled[0];
         secs.push(section);
+        roles[i] = 'section';
         return;
       }
       // Totales y títulos repetidos no son datos
-      if (/^(sub ?)?total(es)?\b/.test(normalizeText(filled[0])) || r.map(normalizeText).join('|') === hdrKey) { skipped++; return; }
+      if (/^(sub ?)?total(es)?\b/.test(normalizeText(filled[0])) || r.map(normalizeText).join('|') === hdrKey) { skipped++; roles[i] = 'ignored'; return; }
+      roles[i] = 'data';
       data.push({ excelRow: i + 1, cells: r, section });
     });
-    return { headers: hdr, dataRows: data, sections: [...new Set(secs)], ignored: skipped };
+    return { headers: hdr, dataRows: data, sections: [...new Set(secs)], ignored: skipped, roles };
   }, [sheet, headerIdx, useSections]);
 
   // Si la columna que parece "código" es solo la numeración de renglones (1, 2, 3…),
@@ -349,6 +354,15 @@ export default function ImportModal({
     return String(firstRow.cells[Number(col)] ?? '').trim();
   };
   const mappingOpen = showMapping;
+  const rowStatus = useMemo(() => new Map(analysis.map((a) => [a.row, { status: a.status, reason: a.reason }])), [analysis]);
+  const usedColumns = useMemo(() => {
+    const m = new Map();
+    fields.forEach((f) => {
+      const c = mapping[f.key];
+      if (c !== undefined && c !== '') m.set(Number(c), m.has(Number(c)) ? `${m.get(Number(c))}, ${f.label}` : f.label);
+    });
+    return m;
+  }, [fields, mapping]);
   const problemRows = analysis.filter((r) => r.status === 'error');
   const shownRows = (onlyProblems ? problemRows : analysis).slice(0, PREVIEW_ROWS);
   const tableFields = fields.filter((f) => f.type === 'category' || f.required
@@ -408,12 +422,22 @@ export default function ImportModal({
             <FileSpreadsheet size={18} />
             <span className="imp-file-name">{fileName}</span>
             <span className="imp-file-rows">{dataRows.length} fila(s) con datos{ignored ? ` · ${ignored} de totales o títulos repetidos se ignoran` : ''}</span>
+            <Button size="sm" variant="secondary" icon={showFile ? <EyeOff size={14} /> : <Eye size={14} />}
+              onClick={() => setShowFile((v) => !v)} aria-expanded={showFile}>
+              {showFile ? 'Ocultar mi archivo' : 'Ver mi archivo'}
+            </Button>
             {sheets.length > 1 && (
               <select className="form-input form-select imp-sheet" value={sheetIdx} onChange={(e) => setSheetIdx(Number(e.target.value))}>
                 {sheets.map((sh, i) => <option key={i} value={i}>Hoja: {sh.name}</option>)}
               </select>
             )}
           </div>
+
+          {showFile && sheet && (
+            <FileViewer rows={sheet.rows} roles={roles} status={rowStatus} columns={usedColumns}
+              headerIdx={headerIdx} sheetName={sheets.length > 1 ? sheet.name : ''}
+              onPickHeader={(i) => { setHeaderOverride(i); setEdits({}); }} />
+          )}
 
           {headerChoices.length > 1 && (
             <div className="imp-header-pick">
@@ -698,6 +722,7 @@ export default function ImportModal({
           <div className="imp-summary">
             <span className="imp-pill imp-pill--ok">{result.created} agregado(s) como nuevos</span>
             {result.updated > 0 && <span className="imp-pill imp-pill--ok">{result.updated} actualizado(s) con tu archivo</span>}
+            {result.to_loan > 0 && <span className="imp-pill imp-pill--ok">{result.to_loan} pieza(s) habilitadas para préstamo</span>}
             {result.reactivated > 0 && <span className="imp-pill imp-pill--ok">{result.reactivated} estaban dados de baja y se reactivaron</span>}
             {result.skipped > 0 && <span className="imp-pill imp-pill--skip">{result.skipped} ya existían y no se cambiaron</span>}
             {result.errors?.length > 0 && <span className="imp-pill imp-pill--error">{result.errors.length} no se pudieron importar</span>}

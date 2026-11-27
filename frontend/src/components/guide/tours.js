@@ -88,8 +88,7 @@ export const TOURS = {
     title: 'Inventario préstamos',
     steps: [
       ayuda,
-      { target: '[data-guide="inv-new"]', title: 'Agregar material', text: 'Da de alta un artículo: nombre, categoría, cuántas piezas hay y el stock mínimo para que te avise cuando se esté acabando.', optional: true },
-      { target: '[data-guide="inv-import"]', title: 'Subir tu Excel', text: 'Si ya tienes tu lista en Excel, súbela aquí. Aunque no esté acomodada, el sistema la ordena y te deja completar lo que falte.', optional: true },
+      { target: '[data-guide="inv-new"]', title: 'Agregar desde el general', text: 'Aquí no se registra nada suelto: buscas el registro en el Inventario general y eliges cuántas de sus piezas se prestan. Así cada cosa existe una sola vez.', optional: true },
       { target: '[data-guide="inv-labels"]', title: 'Etiquetas', text: 'Palomea artículos en la tabla y dale aquí para imprimir sus etiquetas con código de barras. Al escanearlas, el préstamo se arma solo.', optional: true },
       { target: '.inv-filters', title: 'Busca y filtra', text: 'Por nombre, código, categoría o estado.' },
       { target: '.inv-table-wrap, .empty-state', title: 'La tabla', text: 'Cuántas piezas hay y cuántas están disponibles. En rojo, lo que está en su stock mínimo. A la derecha, las acciones de cada artículo: editar, ver su historial de préstamos, revisar piezas en revisión o dañadas y cambiar su estado.' },
@@ -101,7 +100,7 @@ export const TOURS = {
     steps: [
       ayuda,
       { target: '.lab-stats', title: 'El resumen', text: 'Cuántos registros y piezas hay en total, y cuántos están dañados o dados de baja.' },
-      { target: '[data-guide="lab-import"]', title: 'Subir tu lista', text: 'Sube el inventario completo desde Excel de una vez.', optional: true },
+      { target: '[data-guide="lab-import"]', title: 'Subir tu lista', text: 'Todo empieza aquí. Sube el inventario completo desde Excel; si llenas la columna "Unidades para préstamo", esas piezas quedan listas para prestar.', optional: true },
       { target: '[data-guide="lab-export"]', title: 'Descargar para Excel', text: 'Baja toda la lista para revisarla, imprimirla o entregarla.' },
       { target: '.inv-filters', title: 'Filtra', text: 'Por categoría, ubicación (rack, bodega, mesa) o estado.' },
     ],

@@ -210,13 +210,35 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 
 ## Guía con Ponchito
 
-- Mascota propia del laboratorio: **Ponchito**, un conector RJ45 con casco de obra (`components/guide/Mascota.jsx`).
+- Mascota propia del laboratorio: **Ponchito**, "primo" de Tibu (Kozmok): misma figura y estilo (inclinado,
+  contorno oscuro, sombra sólida, carita oscura con ojos amarillos) pero de constructor, con casco de obra,
+  cinturón de herramientas y un cable de red como cola (`components/guide/Mascota.jsx`).
 - Botón **Guía** en Inicio (junto a Actualizar) → panel para elegir sección → recorrido guiado: se ilumina
   cada elemento y Ponchito explica qué es y cómo se usa. Teclado: → siguiente, ← atrás, Esc salir.
   Los pasos de elementos que no están en pantalla (tabla vacía, solo admin) se saltan solos.
 - Recorridos: "Conoce el panel" y uno por cada sección (`components/guide/tours.js`). Se marcan como
   vistos; también se abren con "Enséñame paso a paso" en la ayuda de cada sección.
 - El menú lateral se movió a `components/layout/navGroups.js` (lo comparten el menú y la guía).
+
+## Un solo inventario (el general manda)
+
+- Todo nace en el **Inventario general**; **Inventario préstamos** solo elige qué parte se presta
+  (**Agregar desde inventario general**). Ya no hay "Nuevo artículo" ni importación en préstamos
+  (`POST /api/items` y `/api/items/import` responden 409 con la explicación).
+- Reglas: el general no puede quedar con menos piezas que las que están en préstamos (ni de baja ni
+  eliminado mientras tenga); préstamos no puede tener más piezas que su registro del general.
+- Importación del general con columna opcional **"Unidades para préstamo"**.
+- Migración `012_inventario_unico`: crea un registro `LAB-###` enlazado para cada artículo de préstamo
+  que no lo tenía y sube la cantidad del general si era menor que la de préstamos.
+- En el menú, *Inventario general* va antes que *Inventario préstamos*.
+- Datos de prueba: un solo archivo, `docs/datos-prueba/inventario-general-prueba.xlsx`.
+
+## Visor del archivo al importar
+
+- **Ver mi archivo** en el paso "Revisa": la hoja tal como viene, con letras de columna y números de fila
+  como en Excel, qué dato del sistema sale de cada columna y colores por fila (títulos, secciones,
+  ignoradas, se saltan, con problema; el motivo aparece al pasar el mouse). Clic en el número de una
+  fila para usarla como fila de títulos (`components/import/FileViewer.jsx`).
 
 ## Mantenimiento
 

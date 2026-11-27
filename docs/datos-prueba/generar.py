@@ -1,14 +1,17 @@
 """
-Genera los archivos de inventario DE PRUEBA para el Sistema de Préstamos:
+Genera el inventario DE PRUEBA para el Sistema de Préstamos:
 
-  inventario-prestamos-prueba.xlsx  → Inventario préstamos → "Importar CSV / Excel"
-  inventario-general-prueba.xlsx    → Inventario general  → "Importar CSV / Excel"
+  inventario-general-prueba.xlsx  → Inventario general → "Importar CSV / Excel"
 
-Las columnas tienen los mismos nombres que los importadores, así que se
-asignan solas. Las categorías son las que el sistema crea al instalarse.
+Todo nace en el inventario general. La columna "Unidades para préstamo" dice
+cuántas piezas de cada registro quedan listas para prestar; al importar,
+esas piezas aparecen solas en Inventario préstamos (sin duplicar nada).
+
+Las columnas tienen los mismos nombres que el importador, así que se asignan
+solas. Las categorías son las que el sistema crea al instalarse.
 
 Todo lo de prueba es fácil de reconocer:
-  · los códigos empiezan con PRB- (préstamos) y PRB-LAB- (general)
+  · los códigos empiezan con PRB-
   · las observaciones dicen "DATO DE PRUEBA"
   · los números de serie e inventario son inventados (empiezan con PRB)
 
@@ -22,8 +25,9 @@ from openpyxl.utils import get_column_letter
 AQUI = Path(__file__).parent
 NOTA = 'DATO DE PRUEBA'
 
-# ── Inventario de préstamos ─────────────────────────────────────────
-# (código, nombre, categoría, cantidad, stock mínimo, modelo, descripción, visible)
+# ── Material que se presta ──────────────────────────────────────────
+# (código, nombre, categoría, cantidad, stock mínimo, modelo, descripción, ¿se presta?)
+# El stock mínimo y la descripción se ponen después en Inventario préstamos.
 PRESTAMOS = [
     ('PRB-001', 'Cable de consola RJ45 a DB9', 'Cables de Consola', 12, 3, 'Cisco 72-3383-01', 'Cable azul rollover para configurar equipos por consola', 'Sí'),
     ('PRB-002', 'Cable de consola USB a RJ45', 'Cables de Consola', 8, 2, 'FTDI FT232R', 'Para laptops sin puerto serial; requiere driver FTDI', 'Sí'),
@@ -106,25 +110,26 @@ def hoja(ws, encabezados, filas, anchos):
 
 
 def main():
-    wb = Workbook()
-    ws = wb.active
-    ws.title = 'Inventario prestamos'
-    hoja(ws,
-         ['Código', 'Nombre', 'Categoría', 'Cantidad', 'Stock mínimo', 'Modelo', 'Descripción', 'Observaciones', 'Visible para estudiantes'],
-         [(c, n, cat, q, m, mod, d, NOTA, v) for (c, n, cat, q, m, mod, d, v) in PRESTAMOS],
-         [10, 44, 20, 10, 13, 24, 52, 18, 22])
-    wb.save(AQUI / 'inventario-prestamos-prueba.xlsx')
+    filas = []
+    for (c, n, cat, q, _m, mod, d, presta) in PRESTAMOS:
+        filas.append((c, n, cat, '', mod, '', '', q, 'Gabinete de préstamos', 'Bueno', 'Jefe de laboratorio', '',
+                      f'{NOTA}. {d}'.rstrip('. ') if d else NOTA, q if presta == 'Sí' else ''))
+    filas += [(*g, NOTA, '') for g in GENERAL]
 
     wb = Workbook()
     ws = wb.active
     ws.title = 'Inventario general'
     hoja(ws,
          ['Código', 'Nombre', 'Categoría', 'Marca', 'Modelo', 'Número de serie', 'No. de inventario', 'Cantidad',
-          'Ubicación', 'Estado', 'Responsable', 'Fecha de adquisición', 'Observaciones'],
-         [(*g, NOTA) for g in GENERAL],
-         [13, 52, 18, 12, 22, 17, 17, 10, 24, 10, 20, 20, 18])
+          'Ubicación', 'Estado', 'Responsable', 'Fecha de adquisición', 'Observaciones', 'Unidades para préstamo'],
+         filas,
+         [13, 52, 18, 12, 22, 17, 17, 10, 24, 10, 20, 20, 40, 22])
     wb.save(AQUI / 'inventario-general-prueba.xlsx')
-    print(f'Listo: {len(PRESTAMOS)} artículos de préstamo y {len(GENERAL)} registros del inventario general.')
+    vieja = AQUI / 'inventario-prestamos-prueba.xlsx'
+    if vieja.exists():
+        vieja.unlink()
+    prestan = sum(1 for f in filas if f[-1] != '')
+    print(f'Listo: {len(filas)} registros en el inventario general; {prestan} con piezas para préstamo.')
 
 
 if __name__ == '__main__':

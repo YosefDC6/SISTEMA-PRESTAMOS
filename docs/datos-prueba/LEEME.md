@@ -2,20 +2,24 @@
 
 Datos inventados para probar el sistema sin capturar nada a mano.
 
+Todo nace en el **Inventario general**, así que solo hay un archivo:
+
 | Archivo | Dónde se importa | Contenido |
 |---|---|---|
-| `inventario-prestamos-prueba.xlsx` | **Inventario préstamos → Importar CSV / Excel** | 30 artículos (cables, switches, routers, herramientas, módulos) |
-| `inventario-general-prueba.xlsx` | **Inventario general → Importar CSV / Excel** | 26 registros (racks, equipo fijo, computadoras, mobiliario, equipo dado de baja) |
+| `inventario-general-prueba.xlsx` | **Inventario general → Importar CSV / Excel** | 56 registros: 30 de material de préstamo (cables, switches, routers, herramientas, módulos) y 26 de equipo fijo, mobiliario y equipo dado de baja |
 
-Las columnas se asignan solas y las categorías son las que el sistema crea al instalarse.
+La columna **"Unidades para préstamo"** dice cuántas piezas de cada registro se prestan. Al importar,
+esas 28 cosas aparecen solas en **Inventario préstamos**, enlazadas a su registro del general (no se duplican).
+Las columnas y las categorías se asignan solas.
 
 `inventario-desordenado-ejemplo.xlsx` es un Excel "como los de la vida real" para probar el importador:
 título arriba, columnas con otros nombres ("Equipo", "Piezas"), secciones como "CABLES DE CONSOLA",
 cantidades como "10 pzas" o "N/A", una fila de TOTAL, encabezados repetidos y datos faltantes.
 
 Para que se note qué probar:
-- **Stock bajo**: "Cable cruzado Cat 6 de 2 m" y "Adaptador USB-C a Ethernet" ya están en su mínimo.
-- **Ocultos al alumno**: "Router Cisco ISR 4321" y "Reflectómetro OTDR" no aparecen en el catálogo del portal.
+- **No todo se presta**: "Router Cisco ISR 4321" y "Reflectómetro OTDR" quedan solo en el general; agrégalos
+  después con **Inventario préstamos → Agregar desde inventario general**.
+- **Stock mínimo y visibilidad** se ponen en Inventario préstamos (botón Editar de cada artículo).
 - **Estados** del inventario general: hay registros en Bueno, Regular, Dañado y De baja.
 
 Todo lo de prueba se reconoce fácil: los códigos empiezan con `PRB-`, los números de serie e

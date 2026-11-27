@@ -17,8 +17,8 @@ export const navGroups = [
     { to: '/returns', icon: RotateCcw, label: 'Devoluciones' },
   ] },
   { title: 'Inventario', items: [
-    { to: '/inventory', icon: Package, label: 'Inventario préstamos' },
     { to: '/lab-inventory', icon: Warehouse, label: 'Inventario general' },
+    { to: '/inventory', icon: Package, label: 'Inventario préstamos' },
     { to: '/categories', icon: Tag, label: 'Categorías', adminOnly: true },
   ] },
   { title: 'Consultas', items: [

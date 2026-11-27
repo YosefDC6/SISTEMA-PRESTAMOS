@@ -158,9 +158,11 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
         </div>
         <div className="grid-2">
           <div className="form-group">
-            <label className="form-label">Cantidad total *</label>
-            <input className="form-input" type="number" min={outUnits} value={form.total_qty} onChange={e => set('total_qty', e.target.value)} required />
-            {!(item && outUnits > 0) && <span className="form-hint">Todas las piezas que tiene el laboratorio, contando las que estén prestadas.</span>}
+            <label className="form-label">Piezas para préstamo *</label>
+            <input className="form-input" type="number" min={outUnits} max={item?.asset_qty ?? undefined} value={form.total_qty} onChange={e => set('total_qty', e.target.value)} required />
+            {item?.asset_code
+              ? <span className="form-hint">Viene de <code className="inv-code">{item.asset_code}</code> del inventario general ({item.asset_qty} pieza(s)); aquí no puede haber más que eso.</span>
+              : !(item && outUnits > 0) && <span className="form-hint">Las piezas de este artículo que se pueden prestar, contando las que estén prestadas.</span>}
             {item && outUnits > 0 && (
               <span className="form-hint">{outUnits} unidad(es) están prestadas, en revisión o dañadas; el total no puede ser menor.</span>
             )}

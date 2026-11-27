@@ -63,24 +63,24 @@ export const SECTION_HELP = {
   },
   '/inventory': {
     menu: 'Material que los alumnos pueden pedir',
-    what: 'El catálogo de material para préstamo: lo que los alumnos ven en el portal y pueden pedir.',
+    what: 'La parte del inventario general que se presta: lo que los alumnos ven en el portal y pueden pedir. Nada se registra aquí directo; todo viene del Inventario general, así no se duplica.',
     steps: [
-      'Agrega material con "Nuevo artículo": nombre, categoría y cuántas piezas hay.',
+      'Con "Agregar desde inventario general" buscas el registro y eliges cuántas de sus piezas se prestan.',
       'Pon un "stock mínimo" para que el sistema te avise cuando queden pocas.',
       'Selecciona artículos y dale "Etiquetas" para imprimir sus códigos de barras.',
       'En las acciones de cada artículo puedes revisar piezas en revisión o dañadas y cambiar su estado.',
     ],
-    tips: ['"Dar de baja" lo oculta del catálogo sin borrar su historial.', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.', 'Para subir tu lista de Excel usa "Importar CSV / Excel": aunque no esté acomodada, el sistema la ordena y te deja completar lo que falte.'],
+    tips: ['"Dar de baja" lo oculta del catálogo sin borrar su historial.', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.', '¿Llegó material nuevo? Primero regístralo (o impórtalo) en el Inventario general y luego agrégalo aquí.'],
   },
   '/lab-inventory': {
     menu: 'Todo lo que hay en el laboratorio (solo personal)',
-    what: 'El inventario completo del laboratorio: equipo, mobiliario y material, se preste o no. Los alumnos no lo ven.',
+    what: 'El inventario completo del laboratorio y el punto de partida de todo: equipo, mobiliario y material, se preste o no. Los alumnos no lo ven.',
     steps: [
       'Agrega registros uno por uno con "Nuevo registro", o sube tu lista con "Importar CSV / Excel".',
       'Filtra por categoría, ubicación o estado para encontrar algo.',
-      'Si algo se puede prestar, usa "Habilitar para préstamo" en sus acciones y pasará al inventario de préstamos.',
+      'Si algo se puede prestar, usa "Habilitar para préstamo" en sus acciones y elige cuántas piezas; aparecerá en Inventario préstamos.',
     ],
-    tips: ['"Descargar para Excel" baja toda la lista para revisarla o imprimirla.', 'Solo un administrador puede agregar, importar o cambiar registros.'],
+    tips: ['Al importar puedes llenar la columna "Unidades para préstamo" y esas piezas quedan listas para prestar de una vez.', 'Un registro no puede quedar con menos piezas de las que tiene en préstamos.', '"Descargar para Excel" baja toda la lista para revisarla o imprimirla.', 'Solo un administrador puede agregar, importar o cambiar registros.'],
   },
   '/reports': {
     menu: 'Descargar información para Excel y reportes bimestrales',

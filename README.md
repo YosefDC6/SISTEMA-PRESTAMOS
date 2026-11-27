@@ -65,7 +65,7 @@ Para cambiar el nombre usa `MDNS_NOMBRE=otro` en `backend/.env`; para apagarlo, 
   está todo en `frontend/src/utils/sectionHelp.js`: si cambias cómo funciona una pantalla, actualiza ahí
   su explicación (también es la descripción que sale al pasar el mouse en el menú).
 - **Guía con Ponchito**: en Inicio, el botón **Guía** abre un panel donde eliges la sección y Ponchito
-  (la mascota del laboratorio, un conector RJ45 con casco) te lleva ahí y te enseña paso a paso qué hace
+  (la mascota del laboratorio, primo de Tibu con casco de obra) te lleva ahí y te enseña paso a paso qué hace
   cada cosa. También se abre desde "Enséñame paso a paso" en la ayuda de cada sección. Los recorridos
   están en `frontend/src/components/guide/tours.js`; para que un botón se pueda señalar, ponle
   `data-guide="nombre"`. La mascota está en `components/guide/Mascota.jsx`.
@@ -184,11 +184,17 @@ copia de seguridad de la base de datos: respáldala aparte si quieres conservar 
 
 ## Inventario general e importación desde Excel
 
-- **Inventario general** (menú lateral): todo lo que hay en el laboratorio (equipo de racks, herramientas,
-  mobiliario, etc.) con marca, modelo, número de serie, número de inventario, ubicación, estado y resguardo.
-  **Solo lo ve el personal**: no aparece en el catálogo ni en los pedidos de los estudiantes, y no mueve
-  existencias de préstamos. Se puede filtrar, buscar y exportar a CSV.
-- **Importar CSV / Excel** (en *Inventario* y en *Inventario general*, solo administradores):
+- **Un solo inventario.** Todo lo del laboratorio se registra **una vez** en el **Inventario general**
+  (equipo de racks, herramientas, mobiliario, etc.) con marca, modelo, serie, número de inventario,
+  ubicación, estado y resguardo. **Solo lo ve el personal.**
+- **Inventario préstamos** es la parte del general que se presta: ahí no se crean artículos sueltos,
+  se usa **Agregar desde inventario general** (o "Habilitar para préstamo" en el general) y se elige
+  cuántas piezas se prestan. Así nada se duplica.
+  - Un registro del general no puede quedar con menos piezas de las que tiene en préstamos, ni darse
+    de baja o eliminarse mientras tenga piezas ahí; y préstamos no puede tener más piezas que el general.
+  - Al actualizar, los artículos de préstamo que ya existían y no tenían registro en el general reciben
+    uno automático (`LAB-###`), ya enlazado.
+- **Importar CSV / Excel** (en *Inventario general*, solo administradores):
   acepta `.xlsx`, `.xlsm` y `.csv` (coma, punto y coma o tabulador; UTF-8 o ANSI).
   Los `.xls` viejos se deben guardar como `.xlsx` o `.csv` desde Excel.
   1. La primera fila del archivo son los encabezados; las columnas se reconocen solas
@@ -196,8 +202,12 @@ copia de seguridad de la base de datos: respáldala aparte si quieres conservar 
   2. Solo se aceptan **categorías que ya existen y están activas**. Los valores que no coinciden
      se asignan a una categoría existente o se descartan; también puedes elegir qué categorías importar.
   3. Si el código ya existe: omitir la fila o actualizar el registro (las celdas vacías conservan lo que tenía).
-     Filas sin código reciben uno automático (`ITEM-###` / `LAB-###`).
-  4. Se muestra una vista previa antes de guardar y, al final, qué filas fallaron y por qué.
+     Filas sin código reciben uno automático (`LAB-###`).
+  4. Columna opcional **"Unidades para préstamo"**: esas piezas quedan listas en Inventario préstamos.
+  5. **Ver mi archivo** muestra la hoja tal como viene (filas y columnas como en Excel) con colores:
+     títulos, secciones, filas ignoradas, filas que se saltan o tienen un problema. Un clic en el número
+     de una fila la usa como fila de títulos.
+  6. Se muestra una vista previa antes de guardar y, al final, qué filas fallaron y por qué.
      Máximo 2000 filas por archivo.
 
 ## Respaldo

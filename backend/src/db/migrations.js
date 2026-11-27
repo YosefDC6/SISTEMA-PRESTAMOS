@@ -264,4 +264,34 @@ export const migrations = [
       CREATE INDEX IF NOT EXISTS idx_student_notifications ON student_notifications(student_id, is_read, id DESC);
     `,
   },
+  {
+    // Un solo inventario: todo nace en el inventario general y de ahí se
+    // habilita para préstamo. Los artículos de préstamo que no tenían registro
+    // en el general reciben uno (LAB-###) ya enlazado, y ningún registro queda
+    // con menos piezas de las que hay en préstamos.
+    id: '012_inventario_unico',
+    sql: `
+      DO $$
+      DECLARE
+        n BIGINT;
+        it RECORD;
+      BEGIN
+        SELECT COALESCE(MAX((regexp_match(code, '^LAB-(\\d+)$'))[1]::bigint), 0) INTO n FROM lab_assets;
+        FOR it IN
+          SELECT i.* FROM items i
+          WHERE i.active = TRUE
+            AND NOT EXISTS (SELECT 1 FROM lab_assets a WHERE a.loan_item_id = i.id AND a.active = TRUE)
+          ORDER BY i.id
+        LOOP
+          n := n + 1;
+          INSERT INTO lab_assets (code, name, category_id, model, quantity, condition, observations, loan_item_id)
+          VALUES ('LAB-' || lpad(n::text, 3, '0'), it.name, it.category_id, it.model, it.total_qty, 'good',
+                  'Creado automáticamente desde Inventario préstamos (' || it.code || ').', it.id);
+        END LOOP;
+        UPDATE lab_assets a SET quantity = i.total_qty, updated_at = NOW()
+          FROM items i
+         WHERE a.loan_item_id = i.id AND a.active = TRUE AND i.active = TRUE AND a.quantity < i.total_qty;
+      END $$;
+    `,
+  },
 ];
