@@ -8,7 +8,7 @@ export const MASCOTA_NOMBRE = 'Ponchito';
 
 const C = {
   contorno: '#1E0F0F',
-  piel: '#E8C48E',      // arena
+  piel: '#B9BFC7',      // gris
   sombra: '#7A2E2E',    // vino del laboratorio
   panza: '#FFF7EA',
   casco: '#FFC21A',
