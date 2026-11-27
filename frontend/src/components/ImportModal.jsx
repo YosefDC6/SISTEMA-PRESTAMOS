@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, ArrowLeft, ChevronDown, Info } from 'lucide-react';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 import {
@@ -51,7 +51,19 @@ function autoMap(fields, headers) {
  *  categories: categorías activas (solo esas se pueden usar)
  *  onImport({ rows, mode }) → { created, updated, reactivated, skipped, errors: [{ row, error }] }
  */
-export default function ImportModal({ open, onClose, onDone, title, targetLabel, fields, categories, onImport, templateName }) {
+// Letra de columna como en Excel: 0 → A, 25 → Z, 26 → AA
+const colLetter = (i) => { let n = i + 1, s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+/**
+ * noun: cómo se llama cada fila ("artículo", "registro"); nounPlural opcional.
+ * updateNote: aclaración extra de la opción "Actualizar" (p. ej. sobre cantidades prestadas).
+ */
+export default function ImportModal({
+  open, onClose, onDone, title, targetLabel, fields, categories, onImport, templateName,
+  noun = 'registro', nounPlural, updateNote,
+}) {
+  const nouns = nounPlural || `${noun}s`;
+  const [showMapping, setShowMapping] = useState(false);
   const [step, setStep] = useState('file');
   const [fileName, setFileName] = useState('');
   const [sheets, setSheets] = useState([]);
@@ -68,7 +80,7 @@ export default function ImportModal({ open, onClose, onDone, title, targetLabel,
   useEffect(() => {
     if (!open) return;
     setStep('file'); setFileName(''); setSheets([]); setSheetIdx(0); setMapping({});
-    setCatMap({}); setExcluded(new Set()); setMode('skip'); setError(''); setResult(null); setBusy(false);
+    setCatMap({}); setExcluded(new Set()); setMode('skip'); setError(''); setResult(null); setBusy(false); setShowMapping(false);
   }, [open]);
 
   const catField = fields.find((f) => f.type === 'category');
@@ -228,37 +240,59 @@ export default function ImportModal({ open, onClose, onDone, title, targetLabel,
   });
 
   // ── Vista ───────────────────────────────────────────────────────
+  const codeField = fields.find((f) => f.key === 'code');
+  const codeMapped = codeField && mapping.code !== undefined && mapping.code !== '';
+  const mappedFields = fields.filter((f) => mapping[f.key] !== undefined && mapping[f.key] !== '');
+  const unmappedFields = fields.filter((f) => !mappedFields.includes(f));
+  const firstRow = dataRows[0];
+  const sample = (f) => {
+    const col = mapping[f.key];
+    if (col === undefined || col === '' || !firstRow) return '';
+    return String(firstRow.cells[Number(col)] ?? '').trim();
+  };
+  const mappingOpen = showMapping || missingRequired.length > 0;
+
   const footer = step === 'file'
     ? <Button variant="secondary" onClick={close}>Cancelar</Button>
     : step === 'map'
       ? <>
-          <Button variant="secondary" icon={<ArrowLeft size={15} />} onClick={() => setStep('file')} disabled={busy}>Otro archivo</Button>
+          <Button variant="secondary" icon={<ArrowLeft size={15} />} onClick={() => setStep('file')} disabled={busy}>Elegir otro archivo</Button>
           <Button onClick={submit} loading={busy} disabled={!counts.ok || missingRequired.length > 0 || needsGlobalCat}>
-            Importar {counts.ok} fila(s)
+            Importar {counts.ok} {counts.ok === 1 ? noun : nouns}
           </Button>
         </>
       : <Button onClick={close}>Listo</Button>;
 
   return (
     <Modal open={open} onClose={close} title={title} size="xl" footer={footer}>
+      <ol className="imp-steps" aria-label="Pasos">
+        {['Elige el archivo', 'Revisa', 'Listo'].map((t, i) => {
+          const cur = ['file', 'map', 'result'].indexOf(step);
+          return <li key={t} className={i === cur ? 'on' : i < cur ? 'done' : ''}><span>{i + 1}</span>{t}</li>;
+        })}
+      </ol>
+
       {step === 'file' && (
         <div className="imp-file">
-          <p className="imp-intro">
-            Carga un archivo <strong>.xlsx</strong>, <strong>.xlsm</strong> o <strong>.csv</strong> para agregar registros al {targetLabel}.
-            La primera fila debe tener los nombres de las columnas. Solo se aceptan <strong>categorías que ya existen</strong>;
-            en el siguiente paso puedes asignar o descartar las que no coincidan.
-          </p>
+          <div className="imp-howto">
+            <p>Con esto agregas muchos {nouns} al {targetLabel} de una sola vez, desde una hoja de Excel.</p>
+            <ol>
+              <li><strong>Si aún no tienes tu lista</strong>, descarga la plantilla: ya trae las columnas que el sistema entiende.</li>
+              <li>Llénala en Excel: <strong>una fila por {noun}</strong>, sin cambiar la primera fila (los nombres de las columnas).</li>
+              <li>Guárdala y súbela aquí. Antes de guardar nada te mostraremos cómo quedó cada fila.</li>
+            </ol>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm imp-template" onClick={downloadTemplate}>
+            <Download size={14} /> Descargar plantilla para llenar en Excel
+          </button>
           <label className={`imp-drop${busy ? ' imp-drop--busy' : ''}`}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); pickFile(e.dataTransfer.files?.[0]); }}>
             {busy ? <span className="spinner spinner-lg" /> : <Upload size={30} />}
-            <span className="imp-drop-title">{busy ? 'Leyendo archivo…' : 'Arrastra el archivo aquí o haz clic para elegirlo'}</span>
-            <span className="imp-drop-hint">Excel (.xlsx, .xlsm) o CSV · máximo {MAX_ROWS} filas · 10 MB</span>
+            <span className="imp-drop-title">{busy ? 'Leyendo archivo…' : 'Arrastra tu archivo aquí o haz clic para elegirlo'}</span>
+            <span className="imp-drop-hint">Excel (.xlsx) o CSV · hasta {MAX_ROWS} filas · máximo 10 MB</span>
             <input ref={inputRef} type="file" accept={ACCEPTED_EXTENSIONS} hidden onChange={(e) => pickFile(e.target.files?.[0])} />
           </label>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={downloadTemplate}>
-            <Download size={14} /> Descargar plantilla para llenar en Excel
-          </button>
           {error && <div className="error-text">{error}</div>}
         </div>
       )}
@@ -268,43 +302,76 @@ export default function ImportModal({ open, onClose, onDone, title, targetLabel,
           <div className="imp-file-info">
             <FileSpreadsheet size={18} />
             <span className="imp-file-name">{fileName}</span>
+            <span className="imp-file-rows">{dataRows.length} fila(s) con datos</span>
             {sheets.length > 1 && (
               <select className="form-input form-select imp-sheet" value={sheetIdx} onChange={(e) => setSheetIdx(Number(e.target.value))}>
-                {sheets.map((s, i) => <option key={i} value={i}>Hoja: {s.name}</option>)}
+                {sheets.map((sh, i) => <option key={i} value={i}>Hoja: {sh.name}</option>)}
               </select>
             )}
           </div>
 
           {!headers.length ? (
-            <div className="error-text">La hoja está vacía.</div>
+            <div className="error-text">Esta hoja está vacía. Si tu archivo tiene varias hojas, elige otra arriba.</div>
           ) : (
             <>
-              <section>
-                <h4 className="imp-title">1. Columnas del archivo</h4>
-                <div className="imp-fields">
-                  {fields.map((f) => (
-                    <div key={f.key} className="form-group">
-                      <label className="form-label">{f.label}{f.required && ' *'}</label>
-                      <select className="form-input form-select" value={mapping[f.key] ?? ''}
-                        onChange={(e) => setMapping((m) => ({ ...m, [f.key]: e.target.value }))}>
-                        <option value="">— No importar —</option>
-                        {headers.map((h, i) => <option key={i} value={String(i)}>{h}</option>)}
-                      </select>
-                      {f.hint && <span className="form-hint">{f.hint}</span>}
-                    </div>
-                  ))}
-                </div>
-                {missingRequired.length > 0 && (
-                  <div className="error-text">Elige la columna de: {missingRequired.map((f) => f.label).join(', ')}.</div>
+              {/* ── A. Columnas ───────────────────────────────── */}
+              <section className="imp-block">
+                <h4 className="imp-title"><span>A</span> ¿De qué columna sale cada dato?</h4>
+                {missingRequired.length > 0 ? (
+                  <div className="imp-callout imp-callout--error">
+                    <AlertTriangle size={16} />
+                    <p>No encontramos la columna de <strong>{missingRequired.map((f) => f.label).join(', ')}</strong>, que es obligatoria. Elige abajo qué columna de tu archivo la trae.</p>
+                  </div>
+                ) : (
+                  <div className="imp-callout imp-callout--ok">
+                    <CheckCircle size={16} />
+                    <p>
+                      Reconocimos <strong>{mappedFields.length} de {fields.length}</strong> datos en las columnas de tu archivo.
+                      {unmappedFields.length > 0 && <> Los que no vienen se quedarán vacíos: {unmappedFields.map((f) => f.label).join(', ')}.</>}
+                    </p>
+                  </div>
+                )}
+                <button type="button" className="imp-toggle" onClick={() => setShowMapping((v) => !v)} aria-expanded={mappingOpen}>
+                  <ChevronDown size={15} className={mappingOpen ? 'open' : ''} />
+                  {mappingOpen ? 'Ocultar el detalle' : 'Ver o corregir de qué columna sale cada dato'}
+                </button>
+                {mappingOpen && (
+                  <div className="imp-maptable-wrap">
+                    <table className="imp-maptable">
+                      <thead>
+                        <tr><th>Dato en el sistema</th><th>Columna de tu archivo</th><th>Ejemplo (tu primera fila)</th></tr>
+                      </thead>
+                      <tbody>
+                        {fields.map((f) => (
+                          <tr key={f.key} className={f.required && !mappedFields.includes(f) ? 'missing' : ''}>
+                            <td>
+                              <strong>{f.label}</strong>{f.required && <em className="imp-req">obligatorio</em>}
+                              {f.hint && <small>{f.hint}</small>}
+                            </td>
+                            <td>
+                              <select className="form-input form-select" value={mapping[f.key] ?? ''}
+                                onChange={(e) => setMapping((m) => ({ ...m, [f.key]: e.target.value }))}>
+                                <option value="">— No viene en mi archivo —</option>
+                                {headers.map((h, i) => <option key={i} value={String(i)}>Columna {colLetter(i)}: {h}</option>)}
+                              </select>
+                            </td>
+                            <td className="imp-sample">{sample(f) || <span>—</span>}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </section>
 
+              {/* ── B. Categorías ─────────────────────────────── */}
               {catField && (
-                <section>
-                  <h4 className="imp-title">2. Categorías</h4>
+                <section className="imp-block">
+                  <h4 className="imp-title"><span>B</span> Categorías</h4>
+                  <p className="imp-text">Cada {noun} debe quedar en una categoría que ya exista en el sistema (las ves en <em>Categorías</em>).</p>
                   {!mapping[catField.key] ? (
                     <div className="form-group imp-global-cat">
-                      <label className="form-label">El archivo no tiene columna de categoría: ¿a cuál van todas las filas?</label>
+                      <label className="form-label">Tu archivo no trae columna de categoría. ¿En cuál quedan todos?</label>
                       <select className="form-input form-select" value={catMap.__all__ || ''}
                         onChange={(e) => setCatMap((m) => ({ ...m, __all__: e.target.value }))}>
                         <option value="">Elige una categoría…</option>
@@ -312,26 +379,29 @@ export default function ImportModal({ open, onClose, onDone, title, targetLabel,
                       </select>
                     </div>
                   ) : unknownCats.length === 0 ? (
-                    <p className="form-hint">Todas las categorías del archivo coinciden con las existentes.</p>
+                    <div className="imp-callout imp-callout--ok"><CheckCircle size={16} /><p>Todas las categorías de tu archivo existen en el sistema.</p></div>
                   ) : (
                     <div className="imp-unknown">
-                      <p className="form-hint">Estos valores no coinciden con ninguna categoría. Asígnalos a una existente o descarta esas filas:</p>
+                      <div className="imp-callout imp-callout--warn">
+                        <AlertTriangle size={16} />
+                        <p>Estas categorías de tu archivo <strong>no existen</strong> en el sistema. Para cada una, elige en qué categoría existente quedan esas filas, o déjalas fuera.</p>
+                      </div>
                       {unknownCats.map((u) => (
                         <div key={u.key} className="imp-unknown-row">
                           <span className="imp-unknown-name" title={u.label}>"{u.label}" <small>({u.n} fila{u.n !== 1 ? 's' : ''})</small></span>
                           <select className="form-input form-select" value={catMap[u.key] || SKIP}
                             onChange={(e) => setCatMap((m) => ({ ...m, [u.key]: e.target.value }))}>
-                            <option value={SKIP}>Descartar estas filas</option>
-                            {categories.map((c) => <option key={c.id} value={c.id}>→ {c.name}</option>)}
+                            <option value={SKIP}>No importar estas filas</option>
+                            {categories.map((c) => <option key={c.id} value={c.id}>Ponerlas en: {c.name}</option>)}
                           </select>
                         </div>
                       ))}
                     </div>
                   )}
 
-                  {catsPresent.length > 0 && (
+                  {catsPresent.length > 1 && (
                     <div className="imp-filter">
-                      <span className="form-label">Importar solo estas categorías:</span>
+                      <span className="imp-text">¿Quieres subir solo algunas? <strong>Quita la palomita</strong> de las categorías que no quieras importar ahora (el número es cuántas filas trae cada una):</span>
                       <div className="imp-chips">
                         {catsPresent.map((c) => (
                           <label key={c.id} className={`imp-chip${excluded.has(c.id) ? ' imp-chip--off' : ''}`}>
@@ -345,44 +415,72 @@ export default function ImportModal({ open, onClose, onDone, title, targetLabel,
                 </section>
               )}
 
-              <section>
-                <h4 className="imp-title">{catField ? '3' : '2'}. Si el código ya existe</h4>
-                <div className="imp-mode">
-                  <label><input type="radio" name="imp-mode" checked={mode === 'skip'} onChange={() => setMode('skip')} /> Dejar el registro como está (omitir la fila)</label>
-                  <label><input type="radio" name="imp-mode" checked={mode === 'update'} onChange={() => setMode('update')} /> Actualizarlo con los datos del archivo (las celdas vacías conservan lo que ya tenía)</label>
-                </div>
-                <span className="form-hint">Las filas sin código reciben uno automático.</span>
+              {/* ── C. Repetidos ──────────────────────────────── */}
+              <section className="imp-block">
+                <h4 className="imp-title"><span>{catField ? 'C' : 'B'}</span> ¿Y si algo de tu archivo ya está en el sistema?</h4>
+                {codeField && !codeMapped ? (
+                  <div className="imp-callout imp-callout--info">
+                    <Info size={16} />
+                    <p>Tu archivo no trae columna de <strong>Código</strong>, así que no podemos saber si algo ya existe: <strong>todas las filas se agregarán como {nouns} nuevos</strong>, cada uno con un código automático. Si vuelves a subir el mismo archivo, se duplicarán.</p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="imp-text">Sabemos que un {noun} ya existe cuando su <strong>código</strong> es igual al de tu archivo. Elige qué hacer en ese caso:</p>
+                    <div className="imp-options">
+                      <label className={`imp-option${mode === 'skip' ? ' on' : ''}`}>
+                        <input type="radio" name="imp-mode" checked={mode === 'skip'} onChange={() => setMode('skip')} />
+                        <span>
+                          <span className="imp-option-head"><strong>No cambiar lo que ya existe</strong> <em className="imp-rec">recomendado</em></span>
+                          <small>El {noun} se queda exactamente como está y esa fila de tu archivo se ignora. Úsalo si solo quieres <b>agregar lo nuevo</b>.</small>
+                        </span>
+                      </label>
+                      <label className={`imp-option${mode === 'update' ? ' on' : ''}`}>
+                        <input type="radio" name="imp-mode" checked={mode === 'update'} onChange={() => setMode('update')} />
+                        <span>
+                          <strong>Actualizarlo con los datos de mi archivo</strong>
+                          <small>Sus datos se cambian por los de tu archivo. Las celdas que dejaste vacías <b>no borran</b> nada: conservan lo que ya tenía. Úsalo para corregir tu inventario en bloque.{updateNote ? ` ${updateNote}` : ''}</small>
+                        </span>
+                      </label>
+                    </div>
+                    <p className="imp-text imp-muted">Las filas sin código se agregan como {nouns} nuevos con código automático. Si el código es de algo que se dio de baja, se vuelve a activar con los datos de tu archivo.</p>
+                  </>
+                )}
               </section>
 
-              <section>
+              {/* ── D. Vista previa ───────────────────────────── */}
+              <section className="imp-block">
+                <h4 className="imp-title"><span>{catField ? 'D' : 'C'}</span> Así quedará cada fila</h4>
                 <div className="imp-summary">
-                  <span className="imp-pill imp-pill--ok"><CheckCircle size={13} /> {counts.ok} lista(s)</span>
-                  {counts.skip > 0 && <span className="imp-pill imp-pill--skip">{counts.skip} descartada(s)</span>}
+                  <span className="imp-pill imp-pill--ok"><CheckCircle size={13} /> {counts.ok} lista(s) para importar</span>
+                  {counts.skip > 0 && <span className="imp-pill imp-pill--skip">{counts.skip} se dejarán fuera</span>}
                   {counts.error > 0 && <span className="imp-pill imp-pill--error"><AlertTriangle size={13} /> {counts.error} con error</span>}
                 </div>
+                {counts.error > 0 && (
+                  <p className="imp-text imp-muted">Las filas con error no se importan; en la columna <em>Resultado</em> dice qué tienen. Corrígelas en tu Excel y vuelve a subir el archivo (con "No cambiar lo que ya existe", lo que ya se importó no se duplica).</p>
+                )}
                 <div className="inv-table-wrap imp-preview">
                   <table className="inv-table">
                     <thead>
                       <tr>
-                        <th>Fila</th>
-                        <th>Estado</th>
+                        <th>Fila de Excel</th>
+                        <th>Resultado</th>
                         {fields.filter((f) => mapping[f.key] || (f.type === 'category' && catMap.__all__)).map((f) => <th key={f.key}>{f.label}</th>)}
                       </tr>
                     </thead>
                     <tbody>
-                      {analysis.slice(0, PREVIEW_ROWS).map((a) => (
-                        <tr key={a.row} className={a.status !== 'ok' ? `imp-row--${a.status}` : ''}>
-                          <td>{a.row}</td>
-                          <td className="imp-status">{a.status === 'ok' ? 'Lista' : a.reason}</td>
+                      {analysis.slice(0, PREVIEW_ROWS).map((r) => (
+                        <tr key={r.row} className={r.status !== 'ok' ? `imp-row--${r.status}` : ''}>
+                          <td>{r.row}</td>
+                          <td className="imp-status">{r.status === 'ok' ? 'Lista' : r.reason}</td>
                           {fields.filter((f) => mapping[f.key] || (f.type === 'category' && catMap.__all__)).map((f) => (
-                            <td key={f.key}>{f.type === 'category' ? (catName(a.values.category_id) || '—') : (a.values[f.key] || '')}</td>
+                            <td key={f.key}>{f.type === 'category' ? (catName(r.values.category_id) || '—') : (r.values[f.key] || '')}</td>
                           ))}
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                {analysis.length > PREVIEW_ROWS && <span className="form-hint">Vista previa de las primeras {PREVIEW_ROWS} de {analysis.length} filas.</span>}
+                {analysis.length > PREVIEW_ROWS && <span className="form-hint">Se muestran las primeras {PREVIEW_ROWS} de {analysis.length} filas.</span>}
               </section>
               {error && <div className="error-text">{error}</div>}
             </>
@@ -394,15 +492,17 @@ export default function ImportModal({ open, onClose, onDone, title, targetLabel,
         <div className="imp-result">
           <CheckCircle size={40} className="imp-result-icon" />
           <h4>Importación terminada</h4>
+          <p className="imp-text">Esto fue lo que pasó con cada fila de tu archivo:</p>
           <div className="imp-summary">
-            <span className="imp-pill imp-pill--ok">{result.created} nuevo(s)</span>
-            {result.updated > 0 && <span className="imp-pill imp-pill--ok">{result.updated} actualizado(s)</span>}
-            {result.reactivated > 0 && <span className="imp-pill imp-pill--ok">{result.reactivated} reactivado(s)</span>}
-            {result.skipped > 0 && <span className="imp-pill imp-pill--skip">{result.skipped} ya existían (omitidos)</span>}
-            {result.errors?.length > 0 && <span className="imp-pill imp-pill--error">{result.errors.length} con error</span>}
+            <span className="imp-pill imp-pill--ok">{result.created} agregado(s) como nuevos</span>
+            {result.updated > 0 && <span className="imp-pill imp-pill--ok">{result.updated} actualizado(s) con tu archivo</span>}
+            {result.reactivated > 0 && <span className="imp-pill imp-pill--ok">{result.reactivated} estaban dados de baja y se reactivaron</span>}
+            {result.skipped > 0 && <span className="imp-pill imp-pill--skip">{result.skipped} ya existían y no se cambiaron</span>}
+            {result.errors?.length > 0 && <span className="imp-pill imp-pill--error">{result.errors.length} no se pudieron importar</span>}
           </div>
           {result.errors?.length > 0 && (
             <div className="imp-errors">
+              <div className="imp-errors-head">Corrige estas filas en tu Excel y vuelve a subirlo:</div>
               {result.errors.slice(0, 50).map((e, i) => <div key={i}><strong>Fila {e.row}:</strong> {e.error}</div>)}
               {result.errors.length > 50 && <div>… y {result.errors.length - 50} más.</div>}
             </div>

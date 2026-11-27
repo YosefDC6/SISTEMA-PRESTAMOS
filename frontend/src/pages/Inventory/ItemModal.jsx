@@ -117,6 +117,9 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
               required
               placeholder="Se genera automáticamente (editable)"
             />
+            {codeStatus !== 'taken' && codeStatus !== 'inactive' && (
+              <span className="form-hint">Es el que va en la etiqueta con código de barras. Puedes dejar el automático o escribir el que ya tenga el artículo; no se puede repetir.</span>
+            )}
             {codeStatus === 'taken' && (
               <div style={{ marginTop: 4, fontSize: 12, color: '#ef4444' }}>
                 <AlertTriangle size={12} style={{ verticalAlign: '-2px' }} /> El código <strong>"{form.code}"</strong> ya está en uso. Cámbialo para continuar.
@@ -130,7 +133,8 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
           </div>
           <div className="form-group">
             <label className="form-label">Nombre *</label>
-            <input className="form-input" value={form.name} onChange={e => set('name', e.target.value)} required placeholder="Nombre del artículo" />
+            <input className="form-input" value={form.name} onChange={e => set('name', e.target.value)} required placeholder="Ej. Cable de consola RJ45 a DB9" />
+            <span className="form-hint">Así lo verán los alumnos en el catálogo: que sea claro y sin abreviaturas.</span>
           </div>
         </div>
         <div className="form-group">
@@ -139,6 +143,7 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
             <option value="">Sin categoría</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
+          <span className="form-hint">Sirve para filtrar el inventario y para que los alumnos lo encuentren en el catálogo.</span>
         </div>
         <div className="grid-2">
           <div className="form-group">
@@ -147,13 +152,15 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
           </div>
           <div className="form-group">
             <label className="form-label">Descripción</label>
-            <input className="form-input" value={form.description} onChange={e => set('description', e.target.value)} placeholder="Descripción breve" />
+            <input className="form-input" value={form.description} onChange={e => set('description', e.target.value)} placeholder="Ej. Para configurar equipos por consola" />
+            <span className="form-hint">La ven los alumnos en el catálogo.</span>
           </div>
         </div>
         <div className="grid-2">
           <div className="form-group">
             <label className="form-label">Cantidad total *</label>
             <input className="form-input" type="number" min={outUnits} value={form.total_qty} onChange={e => set('total_qty', e.target.value)} required />
+            {!(item && outUnits > 0) && <span className="form-hint">Todas las piezas que tiene el laboratorio, contando las que estén prestadas.</span>}
             {item && outUnits > 0 && (
               <span className="form-hint">{outUnits} unidad(es) están prestadas, en revisión o dañadas; el total no puede ser menor.</span>
             )}
@@ -161,7 +168,7 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
           <div className="form-group">
             <label className="form-label">Stock mínimo</label>
             <input className="form-input" type="number" min="0" value={form.min_stock} onChange={e => set('min_stock', e.target.value)} />
-            <span className="form-hint">Avisa en el dashboard cuando los disponibles lleguen a este número (0 = sin aviso).</span>
+            <span className="form-hint">Cuando las piezas disponibles bajen a este número, sale en "Stock bajo" en Inicio y te llega un aviso. Pon 0 si no quieres aviso.</span>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0' }}>
@@ -176,9 +183,11 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
             Visible para estudiantes (aparece en el catálogo para pedidos)
           </label>
         </div>
+        <span className="form-hint" style={{ marginTop: -8 }}>Si lo desmarcas, los alumnos no lo ven ni lo pueden pedir; el personal sí puede prestarlo en ventanilla. Útil para equipo delicado o costoso.</span>
         <div className="form-group">
           <label className="form-label">Observaciones</label>
-          <textarea className="form-input" value={form.observations} onChange={e => set('observations', e.target.value)} rows={2} placeholder="Notas adicionales..." />
+          <textarea className="form-input" value={form.observations} onChange={e => set('observations', e.target.value)} rows={2} placeholder="Ej. Le falta un tornillo a una pieza" />
+          <span className="form-hint">Notas internas: solo las ve el personal.</span>
         </div>
         <div className="form-group">
           <label className="form-label">Imagen para catálogo <span style={{ fontSize: 11, fontWeight: 400, color: '#94a3b8' }}>(opcional, máx. 500 KB)</span></label>

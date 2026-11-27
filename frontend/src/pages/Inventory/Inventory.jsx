@@ -441,6 +441,8 @@ export default function Inventory() {
           categories={categories}
           onImport={inventoryAPI.importRows}
           templateName="plantilla_inventario_prestamos.csv"
+          noun="artículo"
+          updateNote="Si la nueva cantidad es menor que las piezas que están prestadas en este momento, esa fila no se importa y te dirá por qué."
         />
       )}
 

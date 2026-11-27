@@ -70,7 +70,7 @@ export const SECTION_HELP = {
       'Selecciona artículos y dale "Etiquetas" para imprimir sus códigos de barras.',
       'En las acciones de cada artículo puedes revisar piezas en revisión o dañadas y cambiar su estado.',
     ],
-    tips: ['"Dar de baja" lo oculta del catálogo sin borrar su historial.'],
+    tips: ['"Dar de baja" lo oculta del catálogo sin borrar su historial.', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.'],
   },
   '/lab-inventory': {
     menu: 'Todo lo que hay en el laboratorio (solo personal)',
@@ -80,7 +80,7 @@ export const SECTION_HELP = {
       'Filtra por categoría, ubicación o estado para encontrar algo.',
       'Si algo se puede prestar, usa "Habilitar para préstamo" en sus acciones y pasará al inventario de préstamos.',
     ],
-    tips: ['"Descargar para Excel" baja toda la lista para revisarla o imprimirla.'],
+    tips: ['"Descargar para Excel" baja toda la lista para revisarla o imprimirla.', 'Solo un administrador puede agregar, importar o cambiar registros.'],
   },
   '/reports': {
     menu: 'Descargar información para Excel y reportes bimestrales',

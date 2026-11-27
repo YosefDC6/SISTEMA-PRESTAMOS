@@ -186,6 +186,17 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   conexión segura"). Si el puerto 80 está ocupado o sin permiso, sigue solo con el 3001 y lo avisa.
 - La consola y el QR usan la dirección sin número cuando el puerto 80 está abierto.
 
+## Importar y formularios explicados paso a paso
+
+- Importador (`components/ImportModal.jsx`) guiado: pasos 1-2-3, instrucciones antes de subir el
+  archivo, aviso de cuántos datos se reconocieron, tabla "dato del sistema → columna de tu archivo →
+  ejemplo de tu primera fila" (opcional, se abre sola si falta algo obligatorio), categorías explicadas y
+  la decisión de qué hacer con lo que ya existe como dos opciones con su explicación (y aviso si el
+  archivo no trae Código). Resultado final explicado en palabras.
+- Explicaciones en los formularios más usados: artículo (código, nombre, descripción visible al alumno,
+  cantidad, stock mínimo, visibilidad, observaciones internas), devolución (qué pasa con cada estado),
+  nuevo préstamo (número de control) y cuentas del personal (usuario y qué puede hacer cada rol).
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

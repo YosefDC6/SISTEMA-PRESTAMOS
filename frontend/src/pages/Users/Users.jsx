@@ -56,7 +56,8 @@ function UserModal({ open, onClose, onSaved, user }) {
         <div className="form-group"><label className="form-label">Nombre completo *</label>
           <input className="form-input" value={form.full_name} onChange={e => set('full_name', e.target.value)} required placeholder="Nombre Apellido" /></div>
         <div className="form-group"><label className="form-label">Usuario *</label>
-          <input className="form-input" value={form.username} onChange={e => set('username', e.target.value)} required placeholder="nombre_usuario" /></div>
+          <input className="form-input" value={form.username} onChange={e => set('username', e.target.value)} required placeholder="nombre_usuario" />
+          <span className="form-hint">Con esto inicia sesión, por ejemplo <code>juan.perez</code>. Mejor sin espacios ni acentos.</span></div>
         {!user && (
           <div className="form-group"><label className="form-label">Contraseña *</label>
             <input className="form-input" type="password" value={form.password} onChange={e => set('password', e.target.value)} required placeholder="Mín. 8 caracteres" /></div>
@@ -66,6 +67,7 @@ function UserModal({ open, onClose, onSaved, user }) {
             <option value="aux">Auxiliar</option>
             <option value="admin">Administrador</option>
           </select>
+          <span className="form-hint"><strong>Auxiliar:</strong> presta, recibe devoluciones, atiende pedidos y consulta el inventario y los reportes. <strong>Administrador:</strong> además agrega o cambia el inventario y administra cuentas, categorías, historial, QR y respaldos.</span>
         </div>
         {error && <div className="error-text">{error}</div>}
       </form>

@@ -219,6 +219,7 @@ export default function LabInventory() {
           categories={categories}
           onImport={assetsAPI.importRows}
           templateName="plantilla_inventario_general.csv"
+          noun="registro"
         />
       )}
 

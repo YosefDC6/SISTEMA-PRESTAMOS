@@ -33,3 +33,12 @@
   }
 }
 
+
+/* Qué significa cada estado al recibir una devolución */
+.return-legend {
+  margin: 0 0 12px; padding: 10px 12px 10px 28px;
+  border-radius: var(--radius-md); background: var(--color-surface-alt);
+  font-size: 0.8rem; line-height: 1.45; color: var(--color-text-muted);
+  display: grid; gap: 3px;
+}
+.return-legend strong { color: var(--color-text); }

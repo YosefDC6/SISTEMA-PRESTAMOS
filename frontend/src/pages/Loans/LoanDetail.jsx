@@ -339,8 +339,13 @@ export default function LoanDetail({ loanId, onClose }) {
                 <div>
                   <h4 className="cart-panel-title">Registrar devolución</h4>
                   <p className="form-hint" style={{ marginTop: -6, marginBottom: 10 }}>
-                    Las piezas marcadas como dañadas, incompletas o por revisión no regresan al stock disponible hasta que las revises en Inventario.
+                    Escribe cuántas piezas regresó y en qué estado. Si regresó menos de lo que se llevó, el préstamo queda <strong>parcial</strong> y podrás registrar el resto después.
                   </p>
+                  <ul className="return-legend">
+                    <li><strong>Funcional:</strong> regresa bien; vuelve a estar disponible para prestar.</li>
+                    <li><strong>Incompleto</strong> o <strong>Por revisión:</strong> se aparta (no se presta) hasta que alguien la revise en Inventario.</li>
+                    <li><strong>Dañado:</strong> se cuenta como dañada y no se presta. Sale en el reporte "Daños y faltantes".</li>
+                  </ul>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {returnItems.filter(i => i.pending > 0).map(i => (
                       <div key={i.loan_item_id} className="return-row">
@@ -366,7 +371,8 @@ export default function LoanDetail({ loanId, onClose }) {
                     ))}
                     <div className="form-group">
                       <label className="form-label">Observaciones de devolución</label>
-                      <textarea className="form-input" rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notas..." />
+                      <textarea className="form-input" rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Ej. El conector de un cable viene roto" />
+                      <span className="form-hint">Sobre todo si algo regresó mal: qué le pasó. Aparece en el reporte de daños.</span>
                     </div>
                   </div>
                   {error && <div className="error-text">{error}</div>}

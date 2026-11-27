@@ -271,6 +271,7 @@ function LoanCart({ open, onClose, onCreated }) {
               <input className="form-input" value={form.student_id}
                 onChange={e => setForm(f => ({ ...f, student_id: e.target.value }))}
                 placeholder="Ej: 21760001" />
+              <span className="form-hint">Si el alumno tiene cuenta en el portal, verá este préstamo y su fecha límite en su cuenta.</span>
             </div>
             <div className="form-group">
               <label className="form-label">Aula *</label>
