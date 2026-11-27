@@ -5,6 +5,8 @@ import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import { HttpError, badRequest, notFound, cleanText, toPositiveInt } from '../../utils/http.js';
 import { sendCsv } from '../../utils/csv.js';
+import { refreshItemStatus } from '../../utils/stock.js';
+import { parseYesNo } from '../../utils/importer.js';
 import {
   readImportRequest, activeCategoryIds, rowNumber, parseCondition, parseDateOnly, parseQty,
   checkCategory, nextCodeNumber, formatCode,
@@ -16,8 +18,12 @@ const CONDITION_LABEL = { good: 'Bueno', fair: 'Regular', damaged: 'Dañado', re
 const PREFIX = 'LAB';
 
 const SELECT = `
-  SELECT a.*, to_char(a.acquired_at, 'YYYY-MM-DD') AS acquired_at, c.name AS category_name
-  FROM lab_assets a LEFT JOIN categories c ON c.id = a.category_id`;
+  SELECT a.*, to_char(a.acquired_at, 'YYYY-MM-DD') AS acquired_at, c.name AS category_name,
+         CASE WHEN it.active THEN it.code END AS loan_item_code,
+         CASE WHEN it.active THEN it.total_qty END AS loan_item_qty
+  FROM lab_assets a
+  LEFT JOIN categories c ON c.id = a.category_id
+  LEFT JOIN items it ON it.id = a.loan_item_id`;
 
 function filters(query) {
   const conds = ['a.active = TRUE'];
@@ -169,6 +175,76 @@ export const deleteAsset = async (req, res, next) => {
     await logAudit(req.user.id, 'delete_asset', 'asset', id, r.rows[0]);
     res.json({ message: 'Registro eliminado del inventario general.' });
   } catch (err) { next(err); }
+};
+
+/**
+ * "Habilitar para préstamo": pasa unidades de un registro del inventario
+ * general al inventario de préstamos. La primera vez crea el artículo (con
+ * nombre, categoría y modelo del registro); después solo le suma unidades.
+ * No descuenta del inventario general: las piezas siguen siendo del
+ * laboratorio, solo quedan disponibles para prestar.
+ */
+export const assetToLoan = async (req, res, next) => {
+  let client;
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) throw notFound('Registro no encontrado.');
+    const quantity = toPositiveInt(req.body?.quantity);
+    if (!quantity) throw badRequest('Indica cuántas unidades habilitar (1 o más).');
+    const visible = parseYesNo(req.body?.visible_to_students, true);
+
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const a = (await client.query('SELECT * FROM lab_assets WHERE id = $1 AND active = TRUE FOR UPDATE', [id])).rows[0];
+    if (!a) throw notFound('Registro no encontrado.');
+    if (a.condition === 'retired') throw badRequest('El registro está dado de baja; no se puede prestar.');
+
+    let item = a.loan_item_id
+      ? (await client.query('SELECT * FROM items WHERE id = $1 AND active = TRUE FOR UPDATE', [a.loan_item_id])).rows[0]
+      : null;
+    const already = item ? item.total_qty : 0;
+    if (already + quantity > a.quantity)
+      throw badRequest(`Solo hay ${a.quantity} unidad(es) en el inventario general${already ? ` y ${already} ya están en préstamos` : ''}.`);
+
+    let created = false;
+    if (item) {
+      item = (await client.query(
+        `UPDATE items SET total_qty = total_qty + $1, available_qty = available_qty + $1 WHERE id = $2 RETURNING *`,
+        [quantity, item.id]
+      )).rows[0];
+    } else {
+      const catIds = await activeCategoryIds(client);
+      const wanted = toPositiveInt(req.body?.category_id) || a.category_id;
+      if (req.body?.category_id && !catIds.has(wanted)) throw badRequest('La categoría elegida no existe o está inactiva.');
+      const code = formatCode('ITEM', await nextCodeNumber(client, 'items', 'ITEM'));
+      const description = [
+        a.brand && `Marca: ${a.brand}`,
+        a.serial_number && `No. serie: ${a.serial_number}`,
+        `Inventario general: ${a.code}`,
+      ].filter(Boolean).join(' · ');
+      item = (await client.query(
+        `INSERT INTO items (code, name, category_id, description, model, total_qty, available_qty, observations, visible_to_students)
+         VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8) RETURNING *`,
+        [code, a.name, catIds.has(wanted) ? wanted : null, description, a.model, quantity, a.observations, visible]
+      )).rows[0];
+      await client.query('UPDATE lab_assets SET loan_item_id = $1, updated_at = NOW() WHERE id = $2', [item.id, a.id]);
+      created = true;
+    }
+    await refreshItemStatus(client, item.id);
+    await client.query('COMMIT');
+    await logAudit(req.user.id, 'asset_to_loan', 'asset', a.id, { asset: a.code, item: item.code, quantity, created });
+    res.json({
+      created, quantity, item_id: item.id, item_code: item.code, item_total: item.total_qty,
+      message: created
+        ? `Se creó "${item.code}" en el inventario de préstamos con ${quantity} unidad(es).`
+        : `Se sumaron ${quantity} unidad(es) a "${item.code}" (ahora ${item.total_qty}).`,
+    });
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client?.release();
+  }
 };
 
 /** Exporta lo que se ve en pantalla (mismos filtros) a CSV para Excel. */

@@ -8,6 +8,7 @@ export const inventoryAPI = {
   // Mover unidades: { from: 'review'|'damaged', to: 'available'|'review'|'damaged'|'discard', quantity }
   moveUnits: (id, data) => client.patch(`/items/${id}/units`, data).then(r => r.data),
   delete: (id) => client.delete(`/items/${id}`).then(r => r.data),
+  history: (id) => client.get(`/items/${id}/history`).then(r => r.data),
   dashboard: () => client.get('/items/dashboard').then(r => r.data),
   nextCode: () => client.get('/items/next-code').then(r => r.data),
   checkCode: (code, excludeId = null) =>

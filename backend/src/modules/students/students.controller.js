@@ -128,6 +128,31 @@ export const changePassword = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// ─── MATERIAL EN SU PODER ──────────────────────────────────────────
+// Préstamos sin devolver del estudiante (vengan de un pedido o los haya
+// registrado el personal en ventanilla) con lo que falta devolver.
+export const myLoans = async (req, res, next) => {
+  try {
+    const r = await pool.query(
+      `SELECT l.id, l.created_at, l.due_date, l.status, l.classroom, l.classroom_description,
+              (l.due_date IS NOT NULL AND l.due_date < NOW()) AS is_overdue,
+              json_agg(json_build_object(
+                'item_id', i.id, 'name', i.name, 'code', i.code,
+                'quantity', li.quantity, 'pending', li.quantity - li.returned_qty
+              ) ORDER BY i.name) FILTER (WHERE li.quantity > li.returned_qty) AS items
+       FROM loans l
+       JOIN loan_items li ON li.loan_id = l.id
+       JOIN items i ON i.id = li.item_id
+       WHERE l.status <> 'returned'
+         AND (l.student_db_id = $1 OR (l.student_db_id IS NULL AND l.student_id = $2))
+       GROUP BY l.id
+       ORDER BY l.due_date ASC NULLS LAST, l.created_at ASC`,
+      [req.user.id, req.user.control_number]
+    );
+    res.json(r.rows.filter((l) => l.items?.length));
+  } catch (err) { next(err); }
+};
+
 // ─── RENOVAR SESIÓN ─────────────────────────────────────────────────
 export const refreshStudent = async (req, res, next) => {
   try {

@@ -16,5 +16,5 @@ export const ACTION_LABELS = {
   admin_reset_own_password: 'Contraseña propia restablecida',
   import_items: 'Inventario de préstamos importado', create_asset: 'Registro agregado al inventario general',
   update_asset: 'Registro del inventario general editado', delete_asset: 'Registro del inventario general eliminado',
-  import_assets: 'Inventario general importado',
+  import_assets: 'Inventario general importado', asset_to_loan: 'Habilitado para préstamo desde el inventario general',
 };

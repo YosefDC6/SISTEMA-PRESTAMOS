@@ -3,7 +3,7 @@
 
 .student-layout {
   min-height: 100vh;
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 40%, #f0fdf4 100%);
+  background: linear-gradient(135deg, var(--c-f0f9ff, #f0f9ff) 0%, var(--c-e0f2fe, #e0f2fe) 40%, var(--c-f0fdf4, #f0fdf4) 100%);
   font-family: 'Inter', sans-serif;
   display: flex;
   flex-direction: column;
@@ -71,7 +71,7 @@
   border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
-  color: #475569;
+  color: var(--c-475569, #475569);
   text-decoration: none;
   transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
 }
@@ -123,13 +123,13 @@
 .student-user-name {
   font-size: 13px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--c-1e293b, #1e293b);
   line-height: 1.2;
 }
 
 .student-user-control {
   font-size: 11px;
-  color: #64748b;
+  color: var(--c-64748b, #64748b);
   font-family: monospace;
   line-height: 1.2;
 }
@@ -142,7 +142,7 @@
   border: 1px solid rgba(14, 165, 233, 0.25);
   border-radius: 10px;
   background: transparent;
-  color: #64748b;
+  color: var(--c-64748b, #64748b);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -151,8 +151,8 @@
 }
 
 .student-logout-btn:hover {
-  background: #fee2e2;
-  border-color: #fca5a5;
+  background: var(--c-fee2e2, #fee2e2);
+  border-color: var(--c-fca5a5, #fca5a5);
   color: #dc2626;
 }
 

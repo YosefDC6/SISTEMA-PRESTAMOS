@@ -33,15 +33,24 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
 
+  const [updatedAt, setUpdatedAt] = useState(null);
+
   const load = () => {
     setLoading(true);
     inventoryAPI.dashboard()
-      .then(setData)
+      .then((d) => { setData(d); setUpdatedAt(new Date()); })
       .catch(console.error)
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { load(); }, []);
+  // Se actualiza solo cada minuto (solo si la pestaña está a la vista) y al volver a ella
+  useEffect(() => {
+    load();
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60000);
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
+  }, []);
 
   const formatDate = (d) => new Date(d).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -59,9 +68,14 @@ export default function Dashboard() {
       <div className="flex-between" style={{ marginBottom: 28 }}>
         <div>
           <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">Resumen general del laboratorio</p>
+          <p className="page-subtitle">
+            Resumen general del laboratorio
+            {updatedAt && <> · actualizado {updatedAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</>}
+          </p>
         </div>
-        <button className="btn btn-secondary btn-sm" onClick={load} disabled={loading}>Actualizar</button>
+        <button className="btn btn-secondary btn-sm" onClick={load} disabled={loading}>
+          {loading ? <span className="spinner" style={{ width: 14, height: 14 }} /> : null} Actualizar
+        </button>
       </div>
 
       {stats.overdue_loans > 0 && (

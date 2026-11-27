@@ -82,8 +82,8 @@
   color: #d97706 !important;
 }
 .inv-action-btn--warning:hover {
-  background: #fef3c7 !important;
-  color: #b45309 !important;
+  background: var(--c-fef3c7, #fef3c7) !important;
+  color: var(--c-b45309, #b45309) !important;
 }
 
 .pulse-warning {

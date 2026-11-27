@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Plus, Search, Edit2, Trash2, ToggleLeft, Package, Download, Tag, Wrench, Upload } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ToggleLeft, Package, Download, Tag, Wrench, Upload, History } from 'lucide-react';
 import { inventoryAPI } from '../../api/inventory';
 import { categoriesAPI } from '../../api/categories';
 import { useAuth } from '../../context/AuthContext';
@@ -13,6 +13,7 @@ import ItemModal from './ItemModal';
 import UnitsModal from './UnitsModal';
 import LabelsModal from './LabelsModal';
 import ImportModal from '../../components/ImportModal';
+import ItemHistoryModal from './ItemHistoryModal';
 
 // Columnas que se pueden importar desde CSV/Excel (aliases = otros nombres de encabezado)
 const IMPORT_FIELDS = [
@@ -56,6 +57,7 @@ export default function Inventory() {
   const [selected, setSelected] = useState(new Set());
   const [labelsOpen, setLabelsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [historyItem, setHistoryItem] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [error, setError] = useState('');
@@ -338,7 +340,7 @@ export default function Inventory() {
                 </th>
                 <th>Código</th><th>Nombre</th><th>Categoría</th>
                 <th>Disponible</th><th>Total</th><th>Visibilidad</th><th>Estado</th>
-                {isAdmin && <th>Acciones</th>}
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -376,9 +378,12 @@ export default function Inventory() {
                       </Badge>
                     </td>
                     <td><Badge value={item.status} /></td>
-                    {isAdmin && (
-                      <td>
+                    <td>
                         <div className="flex-gap">
+                          <button className="inv-action-btn" title="Historial de préstamos" onClick={() => setHistoryItem(item)}>
+                            <History size={15} />
+                          </button>
+                          {isAdmin && <>
                           <button className="inv-action-btn" title="Editar" onClick={() => { setEditing(item); setModalOpen(true); }}>
                             <Edit2 size={15} />
                           </button>
@@ -395,9 +400,9 @@ export default function Inventory() {
                             onClick={() => setDeleteModal(item)}>
                             <Trash2 size={15} />
                           </button>
+                          </>}
                         </div>
                       </td>
-                    )}
                   </tr>
                 );
               })}
@@ -417,6 +422,8 @@ export default function Inventory() {
       {unitsItem && (
         <UnitsModal item={unitsItem} onClose={() => setUnitsItem(null)} onSaved={() => { setUnitsItem(null); load(); }} />
       )}
+
+      <ItemHistoryModal item={historyItem} onClose={() => setHistoryItem(null)} />
 
       {labelsOpen && <LabelsModal items={labelItems} onClose={() => setLabelsOpen(false)} />}
 

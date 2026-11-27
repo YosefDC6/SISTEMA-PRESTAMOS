@@ -16,6 +16,8 @@ async function download(path, params, fallbackName) {
 }
 
 export const reportsAPI = {
+  // Resumen completo del periodo (reporte bimestral)
+  period: (params = {}) => client.get('/reports/period', { params, timeout: 60000 }).then(r => r.data),
   summary: (params = {}) => client.get('/reports/summary', { params }).then(r => r.data),
   loans: (params) => download('loans.csv', params, 'prestamos.csv'),
   items: (params) => download('items.csv', params, 'uso_articulos.csv'),

@@ -18,7 +18,7 @@
 
 .inv-error {
   background: var(--color-out-of-service-bg); color: var(--color-out-of-service);
-  border: 1px solid #ffc5c5; border-radius: var(--radius-md);
+  border: 1px solid var(--c-ffc5c5, #ffc5c5); border-radius: var(--radius-md);
   padding: 10px 14px; font-size: 0.875rem; margin-bottom: 16px;
 }
 
@@ -50,7 +50,7 @@
 .inv-table tr:last-child td { border-bottom: none; }
 .inv-table tbody tr { transition: background var(--transition); }
 .inv-table tbody tr:hover { background: var(--color-surface-alt); }
-.inv-row--alert { background: #fffbee !important; }
+.inv-row--alert { background: var(--c-fffbee, #fffbee) !important; }
 
 .inv-code {
   background: var(--color-primary-bg); color: var(--color-primary);
@@ -75,3 +75,16 @@
 }
 .inv-action-btn:hover { background: var(--color-bg); color: var(--color-primary); }
 .inv-action-btn--danger:hover { background: var(--color-out-of-service-bg); color: var(--color-out-of-service); }
+
+/* Historial por artículo */
+.hist-wrap { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hist-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.hist-stats > div {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-alt);
+}
+.hist-stats strong { font-size: 1.1rem; overflow-wrap: anywhere; }
+.hist-stats span { font-size: 0.75rem; color: var(--color-text-muted); }
+.hist-stat--bad strong { color: var(--color-out-of-service); }
+.hist-returns { display: flex; flex-direction: column; gap: 6px; }
+.hist-return { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }

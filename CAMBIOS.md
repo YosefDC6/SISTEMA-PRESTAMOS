@@ -79,6 +79,14 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Textos largos ya no se salen de cartas, recuadros, insignias ni botones; las tablas se desplazan
   horizontalmente dentro de su recuadro en pantallas chicas.
 
+## Avisos, historial, resumen bimestral y modo oscuro
+
+- `GET /api/students/me/loans` y aviso de fecha límite en el portal del estudiante.
+- `POST /api/assets/:id/to-loan` (migración `007_activo_ligado_a_prestamo`: `lab_assets.loan_item_id`).
+- `GET /api/items/:id/history` y ventana de historial por artículo.
+- `GET /api/reports/period`: resumen del periodo con texto para el reporte bimestral y CSV.
+- Modo oscuro (`html[data-theme="dark"]`, `styles/dark.css`) y dashboard con actualización automática.
+
 ## Sesiones recordadas
 
 - Casilla "Mantener la sesión iniciada": token de 30 días en `localStorage`; sin ella, `sessionStorage`.

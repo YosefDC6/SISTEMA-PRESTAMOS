@@ -1,0 +1,127 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Modo oscuro. Se activa con <html data-theme="dark"> (ver utils/theme.js).
+   Los colores fijos de las hojas de estilo usan var(--c-xxxxxx, #xxxxxx):
+   en claro se queda el color original; aquí se redefine cada uno.
+   ═══════════════════════════════════════════════════════════════════ */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-primary: #e0a83f;
+  --color-primary-light: #6b4a10;
+  --color-primary-dark: #f2c46d;
+  --color-primary-bg: rgba(224, 168, 63, 0.12);
+
+  --color-bg: #141217;
+  --color-surface: #1e1b22;
+  --color-surface-alt: #25222a;
+  --color-border: #35313b;
+  --color-border-light: #2a2730;
+
+  --color-text: #ece8f1;
+  --color-text-muted: #a9a3b5;
+  --color-text-light: #7f798b;
+
+  --color-available: #34d399;
+  --color-available-bg: rgba(52, 211, 153, 0.14);
+  --color-loaned: #f87171;
+  --color-loaned-bg: rgba(167, 139, 250, 0.16);
+  --color-review: #fb923c;
+  --color-review-bg: rgba(251, 146, 60, 0.15);
+  --color-out-of-service: #f87171;
+  --color-out-of-service-bg: rgba(248, 113, 113, 0.15);
+  --color-partial: #fbbf24;
+  --color-partial-bg: rgba(251, 191, 36, 0.14);
+
+  --sidebar-bg: #1a0f10;
+  --sidebar-active-bg: rgba(231, 97, 92, 0.22);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.55);
+
+  /* Fondos claros fijos → superficies oscuras */
+  --c-white: #1e1b22;
+  --c-eee: #2a2730;
+  --c-f8fafc: #232028;
+  --c-f1f5f9: #2a2730;
+  --c-e2e8f0: #35313b;
+  --c-fffbee: #2a2418;
+
+  /* Fondos de color (avisos, insignias) → translúcidos */
+  --c-e0f2fe: rgba(56, 189, 248, 0.16);
+  --c-f0f9ff: rgba(56, 189, 248, 0.10);
+  --c-dbeafe: rgba(96, 165, 250, 0.16);
+  --c-e8f4ff: rgba(96, 165, 250, 0.16);
+  --c-eef6ff: rgba(96, 165, 250, 0.12);
+  --c-f0fdf4: rgba(52, 211, 153, 0.10);
+  --c-d1fae5: rgba(52, 211, 153, 0.16);
+  --c-e6f4ea: rgba(52, 211, 153, 0.16);
+  --c-e8faf5: rgba(52, 211, 153, 0.14);
+  --c-bbf7d0: rgba(52, 211, 153, 0.22);
+  --c-f0eeff: rgba(167, 139, 250, 0.16);
+  --c-fee2e2: rgba(248, 113, 113, 0.16);
+  --c-fef2f2: rgba(248, 113, 113, 0.12);
+  --c-fff5f5: rgba(248, 113, 113, 0.10);
+  --c-fdf3f2: rgba(248, 113, 113, 0.10);
+  --c-fdecea: rgba(248, 113, 113, 0.16);
+  --c-fff0ef: rgba(248, 113, 113, 0.14);
+  --c-fef3c7: rgba(251, 191, 36, 0.16);
+  --c-fffbeb: rgba(251, 191, 36, 0.10);
+  --c-fff7e6: rgba(251, 191, 36, 0.12);
+
+  /* Bordes */
+  --c-cbd5e1: #57525f;
+  --c-d9d2c5: #45404c;
+  --c-f4dfa0: rgba(251, 191, 36, 0.35);
+  --c-f5c2c2: rgba(248, 113, 113, 0.35);
+  --c-fca5a5: rgba(248, 113, 113, 0.45);
+  --c-ffc5c5: rgba(248, 113, 113, 0.35);
+  --c-ffd9d6: rgba(248, 113, 113, 0.30);
+  --c-b8f0e0: rgba(52, 211, 153, 0.35);
+  --c-c9defa: rgba(96, 165, 250, 0.35);
+
+  /* Textos oscuros → claros */
+  --c-0f172a: #f1eef5;
+  --c-1e293b: #ece8f1;
+  --c-222: #ece8f1;
+  --c-374151: #d6d1de;
+  --c-475569: #c4bfcd;
+  --c-555: #b9b3c4;
+  --c-64748b: #a9a3b5;
+  --c-666: #a9a3b5;
+  --c-888: #8d8799;
+  --c-94a3b8: #857f91;
+  --c-999: #857f91;
+  /* Textos sobre fondos de color */
+  --c-1d4f8f: #93c5fd;
+  --c-1e6b34: #86efac;
+  --c-7a5a00: #fcd34d;
+  --c-8f1d1d: #fca5a5;
+  --c-92400e: #fcd34d;
+  --c-a12a1f: #fca5a5;
+  --c-b45309: #fbbf24;
+}
+
+/* Tarjetas y barras semitransparentes blancas */
+[data-theme="dark"] .login-card,
+[data-theme="dark"] .sauth-card { background: rgba(30, 27, 34, 0.96); border-color: var(--color-border); }
+[data-theme="dark"] .sauth-input { background: var(--color-surface-alt); color: var(--color-text); }
+[data-theme="dark"] .student-header { background: rgba(20, 18, 23, 0.9); border-color: var(--color-border); }
+[data-theme="dark"] .sdash-stat-card { border-color: var(--color-border); }
+[data-theme="dark"] .modal { background: var(--color-surface); }
+[data-theme="dark"] .inv-row--alert { background: rgba(251, 191, 36, 0.08) !important; }
+[data-theme="dark"] img { opacity: .92; }
+[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #3d3843; }
+
+/* Interruptor de tema */
+.theme-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; background: transparent; color: inherit; cursor: pointer;
+  border-radius: 8px; padding: 6px; opacity: .8; transition: opacity .15s, background .15s;
+}
+.theme-toggle:hover { opacity: 1; background: rgba(127, 127, 127, 0.15); }
+.sidebar-theme { color: var(--sidebar-icon); flex-shrink: 0; }
+@media (min-width: 769px) { .sidebar-footer { gap: 4px; } }
+@media (max-width: 768px) { .sidebar-footer .sidebar-theme { display: none; } }
+.sidebar-mobile-footer .sidebar-theme { font-size: 0.85rem; padding: 8px 10px; }
+.student-theme { color: var(--c-64748b, #64748b); }

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { FileSpreadsheet, AlertTriangle, Wrench, BarChart3 } from 'lucide-react';
+import { FileSpreadsheet, AlertTriangle, Wrench, BarChart3, ClipboardCheck } from 'lucide-react';
+import PeriodSummaryModal from './PeriodSummaryModal';
 import { reportsAPI } from '../api/reports';
 import { dayInput } from '../utils/dates';
 
@@ -17,6 +18,7 @@ export default function ReportsPanel() {
   const [summary, setSummary] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [periodOpen, setPeriodOpen] = useState(false);
 
   useEffect(() => {
     if (from && to && from > to) { setSummary(null); return; }
@@ -68,6 +70,14 @@ export default function ReportsPanel() {
         </div>
       )}
 
+      <button type="button" className="report-btn report-btn--main" onClick={() => {
+        if (from && to && from > to) return setError('La fecha inicial no puede ser mayor que la final.');
+        setError(''); setPeriodOpen(true);
+      }}>
+        <span className="report-btn-title"><ClipboardCheck size={15} /> Resumen del periodo</span>
+        <span className="report-btn-desc">Cifras, artículos más usados, puntualidad y daños, con un texto listo para tu reporte bimestral.</span>
+      </button>
+
       <div className="reports-buttons">
         {REPORTS.map(({ key, icon: Icon, title, desc, noRange }) => (
           <button key={key} type="button" className="report-btn" onClick={() => run(key)} disabled={!!busy}>
@@ -81,6 +91,7 @@ export default function ReportsPanel() {
       </div>
       {error && <div className="error-text">{error}</div>}
       <span className="form-hint">Los archivos son CSV y se abren directamente en Excel.</span>
+      <PeriodSummaryModal open={periodOpen} onClose={() => setPeriodOpen(false)} from={from} to={to} />
     </div>
   );
 }

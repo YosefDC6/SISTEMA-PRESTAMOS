@@ -4,9 +4,9 @@
   padding: 2px 8px; border-radius: 10px;
   font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
 }
-.audit-entity--user { background: #f0eeff; color: var(--color-primary); }
+.audit-entity--user { background: var(--c-f0eeff, #f0eeff); color: var(--color-primary); }
 .audit-entity--item { background: var(--color-available-bg); color: var(--color-available); }
-.audit-entity--loan { background: #e8f4ff; color: #2980b9; }
+.audit-entity--loan { background: var(--c-e8f4ff, #e8f4ff); color: #2980b9; }
 .audit-entity--category { background: var(--color-partial-bg); color: #b8860b; }
 
 .audit-detail {

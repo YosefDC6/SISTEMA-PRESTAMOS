@@ -20,6 +20,8 @@ export const studentsAPI = {
   // Estudiante autenticado
   getMe: (token) =>
     unwrap(axios.get('/api/students/me', { headers: { Authorization: `Bearer ${token}` } })),
+  // Material sin devolver (con fecha límite)
+  myLoans: () => client.get('/students/me/loans').then(r => r.data),
   changePassword: (currentPassword, newPassword) =>
     client.post('/students/change-password', { currentPassword, newPassword }).then(r => r.data),
 

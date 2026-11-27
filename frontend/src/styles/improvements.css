@@ -6,7 +6,7 @@
 .due-cell--overdue .due-cell-date,
 .due-cell--overdue .due-cell-rel { color: var(--color-out-of-service); font-weight: 600; }
 
-.row-overdue td { background: #fff5f5; }
+.row-overdue td { background: var(--c-fff5f5, #fff5f5); }
 
 .form-hint { font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px; }
 
@@ -14,9 +14,9 @@
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 18px; font-size: 0.9rem;
 }
-.alert-banner--danger { background: var(--color-out-of-service-bg); color: #8f1d1d; border: 1px solid #f5c2c2; }
-.alert-banner--warning { background: var(--color-partial-bg); color: #7a5a00; border: 1px solid #f4dfa0; }
-.alert-banner--info { background: #eef6ff; color: #1d4f8f; border: 1px solid #c9defa; }
+.alert-banner--danger { background: var(--color-out-of-service-bg); color: var(--c-8f1d1d, #8f1d1d); border: 1px solid var(--c-f5c2c2, #f5c2c2); }
+.alert-banner--warning { background: var(--color-partial-bg); color: var(--c-7a5a00, #7a5a00); border: 1px solid var(--c-f4dfa0, #f4dfa0); }
+.alert-banner--info { background: var(--c-eef6ff, #eef6ff); color: var(--c-1d4f8f, #1d4f8f); border: 1px solid var(--c-c9defa, #c9defa); }
 .alert-banner-content { display: flex; align-items: center; gap: 10px; }
 
 /* Panel de reportes */
@@ -126,3 +126,4 @@ select.form-input { text-overflow: ellipsis; }
 /* Panel de reportes dentro de su tarjeta del dashboard: con margen interior */
 .dash-card > .reports-panel { padding: 16px 20px 20px; }
 .reports-panel .report-btn { min-width: 0; }
+.report-btn--main { border-color: var(--color-primary); background: var(--color-primary-bg); }

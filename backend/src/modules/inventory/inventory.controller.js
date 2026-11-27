@@ -68,6 +68,59 @@ export const getItem = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+/**
+ * Historial de un artículo: cada préstamo (quién, cuándo, cuánto) con sus
+ * devoluciones (cuándo, cuánto y en qué estado regresó, quién lo recibió).
+ */
+export const getItemHistory = async (req, res, next) => {
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) throw notFound('Artículo no encontrado.');
+    const item = (await pool.query(
+      'SELECT id, code, name, total_qty, available_qty, review_qty, damaged_qty FROM items WHERE id = $1', [id]
+    )).rows[0];
+    if (!item) throw notFound('Artículo no encontrado.');
+
+    const loans = (await pool.query(
+      `SELECT l.id AS loan_id, l.created_at, l.due_date, l.status, l.classroom, l.classroom_description,
+              l.student_id AS control_number, s.full_name AS student_name, u.full_name AS lent_by,
+              ${overdueExpr('l')} AS is_overdue,
+              li.quantity, li.returned_qty,
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                         'date', r.created_at, 'quantity', ri.quantity_returned, 'condition', ri.condition,
+                         'notes', r.notes, 'received_by', ru.full_name) ORDER BY r.created_at)
+                FROM return_items ri
+                JOIN returns r ON r.id = ri.return_id
+                LEFT JOIN users ru ON ru.id = r.user_id
+                WHERE ri.loan_item_id = li.id
+              ), '[]') AS returns
+       FROM loan_items li
+       JOIN loans l ON l.id = li.loan_id
+       LEFT JOIN students s ON s.id = l.student_db_id OR (l.student_db_id IS NULL AND s.control_number = l.student_id)
+       LEFT JOIN users u ON u.id = l.user_id
+       WHERE li.item_id = $1
+       ORDER BY l.created_at DESC
+       LIMIT 300`,
+      [id]
+    )).rows;
+
+    const stats = (await pool.query(
+      `SELECT COUNT(DISTINCT li.loan_id)::int AS times,
+              COALESCE(SUM(li.quantity), 0)::int AS units,
+              COUNT(DISTINCT l.student_id)::int AS students,
+              COALESCE((SELECT SUM(ri.quantity_returned) FROM return_items ri
+                        WHERE ri.item_id = $1 AND ri.condition IN ('damaged', 'incomplete')), 0)::int AS damaged_units,
+              MAX(l.created_at) AS last_loan
+       FROM loan_items li JOIN loans l ON l.id = li.loan_id
+       WHERE li.item_id = $1`,
+      [id]
+    )).rows[0];
+
+    res.json({ item, stats, loans });
+  } catch (err) { next(err); }
+};
+
 export const getNextCode = async (req, res, next) => {
   try {
     // Considera también artículos dados de baja para no repetir códigos

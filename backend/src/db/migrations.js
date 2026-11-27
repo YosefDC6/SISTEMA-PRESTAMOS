@@ -139,4 +139,13 @@ export const migrations = [
       CREATE INDEX IF NOT EXISTS idx_assets_active ON lab_assets(active);
     `,
   },
+  {
+    // Un registro del inventario general puede "habilitarse para préstamo":
+    // se liga al artículo que se creó (o al que se le sumaron unidades).
+    id: '007_activo_ligado_a_prestamo',
+    sql: `
+      ALTER TABLE lab_assets ADD COLUMN IF NOT EXISTS loan_item_id INTEGER REFERENCES items(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS idx_assets_loan_item ON lab_assets(loan_item_id);
+    `,
+  },
 ];

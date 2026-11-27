@@ -78,7 +78,7 @@
 .login-error {
   background: var(--color-out-of-service-bg);
   color: var(--color-out-of-service);
-  border: 1px solid #ffc5c5;
+  border: 1px solid var(--c-ffc5c5, #ffc5c5);
   border-radius: var(--radius-md);
   padding: 10px 14px;
   font-size: 0.875rem;

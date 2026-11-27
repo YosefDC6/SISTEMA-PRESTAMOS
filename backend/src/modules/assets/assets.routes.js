@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   listAssets, assetsSummary, getAsset, getNextAssetCode, createAsset, updateAsset,
-  deleteAsset, exportAssets, importAssets,
+  deleteAsset, assetToLoan, exportAssets, importAssets,
 } from './assets.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
@@ -19,4 +19,5 @@ router.post('/', authorize('admin'), createAsset);
 router.post('/import', authorize('admin'), importAssets);
 router.put('/:id', authorize('admin'), updateAsset);
 router.delete('/:id', authorize('admin'), deleteAsset);
+router.post('/:id/to-loan', authorize('admin'), assetToLoan);
 export default router;

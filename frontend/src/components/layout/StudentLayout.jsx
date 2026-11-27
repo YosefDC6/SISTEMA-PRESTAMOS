@@ -4,6 +4,8 @@ import {
   Home, BookOpen, ShoppingCart, ClipboardList,
   LogOut, Network, GraduationCap
 } from 'lucide-react';
+import StudentDueBanner from '../StudentDueBanner';
+import ThemeToggle from '../ThemeToggle';
 import './StudentLayout.css';
 
 const navItems = [
@@ -53,6 +55,7 @@ export default function StudentLayout({ children }) {
               <span className="student-user-control">{user?.control_number}</span>
             </div>
           </div>
+          <ThemeToggle className="student-theme" />
           <button className="student-logout-btn" onClick={handleLogout} title="Cerrar sesión">
             <LogOut size={16} />
             <span>Salir</span>
@@ -62,6 +65,7 @@ export default function StudentLayout({ children }) {
 
       {/* Main content */}
       <main className="student-main">
+        <StudentDueBanner />
         {children}
       </main>
     </div>

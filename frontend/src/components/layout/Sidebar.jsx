@@ -7,6 +7,7 @@ import {
   ChevronDown, Database, Warehouse
 } from 'lucide-react';
 import ProfileModal from '../ui/ProfileModal';
+import ThemeToggle from '../ThemeToggle';
 import './Sidebar.css';
 
 const navItems = [
@@ -114,6 +115,7 @@ export default function Sidebar() {
               <span className="sidebar-user-role">{user?.role === 'admin' ? 'Administrador' : 'Auxiliar'}</span>
             </div>
           </button>
+          <ThemeToggle className="sidebar-theme" />
           <button className="sidebar-logout" onClick={handleLogout} title="Cerrar sesión">
             <LogOut size={16} />
           </button>
@@ -156,6 +158,7 @@ export default function Sidebar() {
               <span className="sidebar-user-role">{user?.role === 'admin' ? 'Administrador' : 'Auxiliar'}</span>
             </div>
           </button>
+          <ThemeToggle className="sidebar-theme" showLabel />
           <button className="sidebar-mobile-logout" onClick={handleLogout}>
             <LogOut size={15} />
             Cerrar sesión

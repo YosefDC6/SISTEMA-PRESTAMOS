@@ -25,7 +25,7 @@
 }
 .saved-account-forget:hover { opacity: 1; background: rgba(0, 0, 0, 0.06); }
 
-.saved-accounts--staff { --saved-accent: var(--color-primary, #9c6a0b); color: var(--color-text, #222); }
+.saved-accounts--staff { --saved-accent: var(--color-primary, #9c6a0b); color: var(--color-text, var(--c-222, #222)); }
 .saved-accounts--student { --saved-accent: #0ea5e9; }
 
 /* Casilla "Recordarme" en ambos logins */
@@ -35,5 +35,5 @@
 .remember-hint { font-size: 0.72rem; opacity: .65; padding-left: 24px; }
 .session-ended-note {
   font-size: 0.82rem; padding: 8px 12px; border-radius: 8px; margin-bottom: 14px;
-  background: #fff7e6; color: #7a5a00; border: 1px solid #f4dfa0; overflow-wrap: anywhere;
+  background: var(--c-fff7e6, #fff7e6); color: var(--c-7a5a00, #7a5a00); border: 1px solid var(--c-f4dfa0, #f4dfa0); overflow-wrap: anywhere;
 }

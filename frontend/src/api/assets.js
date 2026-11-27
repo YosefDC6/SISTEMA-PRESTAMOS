@@ -9,6 +9,8 @@ export const assetsAPI = {
   create: (data) => client.post('/assets', data).then(r => r.data),
   update: (id, data) => client.put(`/assets/${id}`, data).then(r => r.data),
   delete: (id) => client.delete(`/assets/${id}`).then(r => r.data),
+  // Habilitar unidades para préstamo: { quantity, visible_to_students }
+  toLoan: (id, data) => client.post(`/assets/${id}/to-loan`, data).then(r => r.data),
   importRows: (data) => client.post('/assets/import', data, { timeout: 120000 }).then(r => r.data),
   exportCsv: async (params = {}) => {
     const res = await client.get('/assets/export.csv', { params, responseType: 'blob', timeout: 60000 });

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Search, Edit2, Trash2, Upload, Download, Warehouse, Boxes, AlertTriangle, Archive, EyeOff } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Upload, Download, Warehouse, Boxes, AlertTriangle, Archive, EyeOff, PackagePlus } from 'lucide-react';
 import { assetsAPI } from '../../api/assets';
 import { categoriesAPI } from '../../api/categories';
 import { useAuth } from '../../context/AuthContext';
@@ -8,6 +8,7 @@ import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import ImportModal from '../../components/ImportModal';
 import AssetModal from './AssetModal';
+import ToLoanModal from './ToLoanModal';
 import { CONDITIONS, conditionOf } from './conditions';
 import '../Inventory/Inventory.css';
 import './LabInventory.css';
@@ -41,6 +42,7 @@ export default function LabInventory() {
   const [modal, setModal] = useState({ open: false, asset: null });
   const [importOpen, setImportOpen] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [toLoan, setToLoan] = useState(null);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
@@ -158,6 +160,11 @@ export default function LabInventory() {
                     <td><code className="inv-code">{a.code}</code></td>
                     <td>
                       <div className="inv-name">{a.name}</div>
+                      {a.loan_item_code && (
+                        <span className="lab-loan-link" title="Unidades habilitadas en el inventario de préstamos">
+                          En préstamos: {a.loan_item_code} · {a.loan_item_qty} u.
+                        </span>
+                      )}
                       {a.responsible && <div className="inv-desc">Resguardo: {a.responsible}</div>}
                       {a.observations && <div className="inv-desc">{a.observations}</div>}
                     </td>
@@ -175,6 +182,9 @@ export default function LabInventory() {
                       <td>
                         <div className="flex-gap">
                           <button className="inv-action-btn" title="Editar" onClick={() => setModal({ open: true, asset: a })}><Edit2 size={15} /></button>
+                          {a.condition !== 'retired' && (
+                            <button className="inv-action-btn" title="Habilitar para préstamo" onClick={() => setToLoan(a)}><PackagePlus size={15} /></button>
+                          )}
                           <button className="inv-action-btn inv-action-btn--danger" title="Eliminar" onClick={() => setDeleting(a)}><Trash2 size={15} /></button>
                         </div>
                       </td>
@@ -209,6 +219,8 @@ export default function LabInventory() {
           templateName="plantilla_inventario_general.csv"
         />
       )}
+
+      <ToLoanModal asset={toLoan} categories={categories} onClose={() => setToLoan(null)} onDone={load} />
 
       <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Eliminar registro" size="sm"
         footer={<>

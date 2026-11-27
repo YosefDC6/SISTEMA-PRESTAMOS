@@ -202,3 +202,88 @@ export const summary = async (req, res, next) => {
     res.json(r);
   } catch (err) { next(err); }
 };
+
+/**
+ * Resumen completo de un periodo (para el reporte bimestral del servicio
+ * social): préstamos, pedidos, devoluciones, puntualidad, artículos más
+ * usados, aulas, días con más movimiento, estudiantes nuevos y daños.
+ */
+export const periodSummary = async (req, res, next) => {
+  try {
+    const q = async (sql, column, extra = []) => {
+      const { conds, params } = dateRange(req.query, column, extra.length + 1);
+      const where = conds.length ? conds.join(' AND ') : 'TRUE';
+      return (await pool.query(sql.replace('{RANGE}', where), [...extra, ...params])).rows;
+    };
+
+    const [loans] = await q(
+      `SELECT COUNT(DISTINCT l.id)::int AS loans,
+              COALESCE(SUM(li.quantity), 0)::int AS units,
+              COUNT(DISTINCT l.student_id)::int AS students,
+              COUNT(DISTINCT l.id) FILTER (WHERE l.order_id IS NOT NULL)::int AS from_orders
+       FROM loans l LEFT JOIN loan_items li ON li.loan_id = l.id WHERE {RANGE}`, 'l.created_at');
+
+    const [punctuality] = await q(
+      `SELECT COUNT(*) FILTER (WHERE l.status = 'returned' AND (l.due_date IS NULL OR lr.last_return <= l.due_date))::int AS on_time,
+              COUNT(*) FILTER (WHERE l.status = 'returned' AND l.due_date IS NOT NULL AND lr.last_return > l.due_date)::int AS late,
+              COUNT(*) FILTER (WHERE ${overdueExpr('l')})::int AS overdue_now,
+              COUNT(*) FILTER (WHERE l.status <> 'returned' AND NOT ${overdueExpr('l')})::int AS open
+       FROM loans l
+       LEFT JOIN LATERAL (SELECT MAX(r.created_at) AS last_return FROM returns r WHERE r.loan_id = l.id) lr ON TRUE
+       WHERE {RANGE}`, 'l.created_at');
+
+    const [orders] = await q(
+      `SELECT COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE o.status = 'approved')::int AS approved,
+              COUNT(*) FILTER (WHERE o.status = 'pending')::int AS pending,
+              COUNT(*) FILTER (WHERE o.status = 'cancelled' AND NOT o.cancelled_by_student)::int AS rejected,
+              COUNT(*) FILTER (WHERE o.status = 'cancelled' AND o.cancelled_by_student)::int AS cancelled_by_student
+       FROM orders o WHERE {RANGE}`, 'o.created_at');
+
+    const returnsByCondition = await q(
+      `SELECT ri.condition, COALESCE(SUM(ri.quantity_returned), 0)::int AS units
+       FROM return_items ri JOIN returns r ON r.id = ri.return_id
+       WHERE {RANGE} GROUP BY ri.condition`, 'r.created_at');
+
+    const topItems = await q(
+      `SELECT i.code, i.name, COUNT(DISTINCT l.id)::int AS times, SUM(li.quantity)::int AS units
+       FROM loan_items li JOIN loans l ON l.id = li.loan_id JOIN items i ON i.id = li.item_id
+       WHERE {RANGE}
+       GROUP BY i.id ORDER BY times DESC, units DESC, i.name LIMIT 10`, 'l.created_at');
+
+    const classrooms = await q(
+      `SELECT CASE WHEN l.classroom = 'other' THEN COALESCE(NULLIF(l.classroom_description, ''), 'Otro')
+                   ELSE 'Aula ' || l.classroom END AS classroom,
+              COUNT(*)::int AS loans
+       FROM loans l WHERE {RANGE} GROUP BY 1 ORDER BY loans DESC`, 'l.created_at');
+
+    const weekdays = await q(
+      `SELECT EXTRACT(ISODOW FROM l.created_at AT TIME ZONE $1)::int AS dow, COUNT(*)::int AS loans
+       FROM loans l WHERE {RANGE} GROUP BY 1 ORDER BY 1`, 'l.created_at', [LAB_TZ]);
+
+    const [newStudents] = await q(
+      `SELECT COUNT(*)::int AS total FROM students s WHERE {RANGE}`, 's.created_at');
+
+    const inventory = (await pool.query(
+      `SELECT (SELECT COUNT(*) FROM items WHERE active)::int AS loan_items,
+              (SELECT COALESCE(SUM(total_qty), 0) FROM items WHERE active)::int AS loan_units,
+              (SELECT COUNT(*) FROM lab_assets WHERE active)::int AS assets,
+              (SELECT COALESCE(SUM(quantity), 0) FROM lab_assets WHERE active)::int AS asset_units`
+    )).rows[0];
+
+    const cond = Object.fromEntries(returnsByCondition.map((r) => [r.condition, r.units]));
+    await logAudit(req.user.id, 'export_report', 'report', null, { report: 'period_summary', ...req.query });
+    res.json({
+      from: req.query.from || null,
+      to: req.query.to || null,
+      loans, punctuality, orders,
+      returns: {
+        functional: cond.functional || 0, damaged: cond.damaged || 0,
+        incomplete: cond.incomplete || 0, review: cond.review || 0,
+      },
+      top_items: topItems, classrooms, weekdays,
+      new_students: newStudents.total,
+      inventory,
+    });
+  } catch (err) { next(err); }
+};

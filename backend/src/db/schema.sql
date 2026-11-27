@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS lab_assets (
   responsible VARCHAR(150),
   acquired_at DATE,
   observations TEXT,
+  loan_item_id INTEGER REFERENCES items(id) ON DELETE SET NULL,
   active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -174,6 +175,7 @@ CREATE INDEX IF NOT EXISTS idx_items_category ON items(category_id);
 CREATE INDEX IF NOT EXISTS idx_items_status ON items(status);
 CREATE INDEX IF NOT EXISTS idx_assets_category ON lab_assets(category_id);
 CREATE INDEX IF NOT EXISTS idx_assets_active ON lab_assets(active);
+CREATE INDEX IF NOT EXISTS idx_assets_loan_item ON lab_assets(loan_item_id);
 CREATE INDEX IF NOT EXISTS idx_loans_student ON loans(student_id);
 CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status);
 CREATE INDEX IF NOT EXISTS idx_loans_due ON loans(due_date) WHERE status <> 'returned';

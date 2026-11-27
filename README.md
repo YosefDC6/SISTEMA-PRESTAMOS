@@ -91,6 +91,21 @@ Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de 
 - **`prestamos.local` no abre en un equipo**: usa la dirección con IP de la consola; revisa que el firewall permita redes privadas.
 - **`npm install` falla en `bcrypt`**: en Windows instala las "Herramientas de compilación de C++" o cambia a Node 20 LTS.
 
+## Otras funciones
+
+- **Aviso de devolución para estudiantes**: en todo el portal aparece un aviso cuando tienen material vencido
+  o que vence en menos de 24 h ("Debes devolver Cable de consola ×2 hoy a las 14:00"), y en su inicio ven
+  todo el material que tienen en su poder.
+- **Habilitar para préstamo**: desde el *Inventario general*, un registro se puede pasar al inventario de
+  préstamos (se crea el artículo con su categoría o se le suman unidades). Nunca se habilitan más unidades
+  de las que hay en el inventario general.
+- **Historial por artículo** (botón de reloj en *Inventario préstamos*): quién lo pidió, cuándo, quién lo
+  prestó y en qué estado lo regresaron.
+- **Resumen del periodo** (Dashboard → Reportes): texto listo para pegar en el reporte bimestral del
+  servicio social, más un CSV con las cifras.
+- **Modo oscuro** (botón de luna en el menú y en el portal de estudiantes); por defecto sigue al sistema.
+- El dashboard se actualiza solo cada minuto mientras la pestaña está visible.
+
 ## Sesiones y cuentas recordadas
 
 - **Mantener la sesión iniciada** (casilla en ambos logins): la sesión sigue abierta aunque cierres la
