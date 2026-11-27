@@ -70,7 +70,7 @@ export const SECTION_HELP = {
       'Selecciona artículos y dale "Etiquetas" para imprimir sus códigos de barras.',
       'En las acciones de cada artículo puedes revisar piezas en revisión o dañadas y cambiar su estado.',
     ],
-    tips: ['"Dar de baja" lo oculta del catálogo sin borrar su historial.', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.'],
+    tips: ['"Dar de baja" lo oculta del catálogo sin borrar su historial.', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.', 'Para subir tu lista de Excel usa "Importar CSV / Excel": aunque no esté acomodada, el sistema la ordena y te deja completar lo que falte.'],
   },
   '/lab-inventory': {
     menu: 'Todo lo que hay en el laboratorio (solo personal)',

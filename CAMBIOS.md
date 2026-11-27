@@ -197,6 +197,17 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   cantidad, stock mínimo, visibilidad, observaciones internas), devolución (qué pasa con cada estado),
   nuevo préstamo (número de control) y cuentas del personal (usuario y qué puede hacer cada rol).
 
+## Importar Excel desordenado y completar a mano
+
+- Encuentra sola la fila de títulos (aunque arriba haya un título o datos sueltos) y se puede corregir.
+- Filas con un solo texto ("CABLES", "ROUTERS") se usan como categoría de las filas de abajo (se puede desactivar).
+- Ignora filas de TOTAL y encabezados repetidos; "-", "N/A", "S/N" cuentan como vacío.
+- Cantidades escritas a mano: "10 pzas", "1,200", "6.0".
+- Si la columna "No." es solo numeración (1, 2, 3…) no se usa como código.
+- La vista previa es editable: se corrige o completa cualquier celda, se puede ver solo lo que falta y
+  rellenar de una vez todas las celdas vacías de un dato (también datos que no vienen en el archivo).
+  Una columna obligatoria que no viene ya no bloquea: se rellena.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

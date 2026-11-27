@@ -161,3 +161,43 @@
 .imp-errors-head { font-weight: 600; margin-bottom: 6px; }
 .imp-option-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .imp-rec { justify-self: start; }
+
+/* ── Excel desordenado: fila de títulos, secciones, rellenar y editar ── */
+.imp-header-pick {
+  display: grid; gap: 4px; padding: 12px 14px; margin-bottom: 12px;
+  border: 1px dashed var(--color-border); border-radius: var(--radius-md);
+}
+.imp-header-pick .form-label { margin: 0; }
+.imp-inline-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; cursor: pointer; margin-top: 6px; }
+.imp-inline-check input { accent-color: var(--color-primary); }
+.imp-callout > div { display: grid; gap: 2px; }
+
+.imp-fill {
+  display: grid; gap: 8px; padding: 12px 14px;
+  border-radius: var(--radius-md); background: var(--color-surface-alt); border: 1px solid var(--color-border-light);
+}
+.imp-fill-row { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(140px, 1.2fr) auto auto; gap: 8px; align-items: center; }
+.imp-fill-row .form-input { padding-top: 6px; padding-bottom: 6px; }
+.imp-fill-label { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 0.86rem; }
+.imp-fill-label small { flex-basis: 100%; font-size: 0.75rem; color: var(--color-text-muted); }
+.imp-link { border: 0; background: none; padding: 0; color: var(--color-error); font: inherit; font-size: 0.8rem; cursor: pointer; }
+@media (max-width: 640px) { .imp-fill-row { grid-template-columns: 1fr 1fr; } }
+
+.imp-table-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; }
+.imp-edit-table td { padding: 4px 6px; }
+.imp-cell {
+  width: 100%; min-width: 90px;
+  padding: 5px 7px;
+  border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: inherit;
+  font: inherit; font-size: 0.82rem;
+}
+.imp-cell:hover { border-color: var(--color-border); }
+.imp-cell:focus { outline: none; border-color: var(--color-primary); background: var(--color-surface); }
+.imp-cell.empty { border-color: var(--color-error); background: rgba(214, 48, 49, 0.05); }
+.imp-cell::placeholder { color: var(--color-error); opacity: 0.8; }
+select.imp-cell { min-width: 140px; cursor: pointer; }
+
+.imp-cell.wide { min-width: 220px; }
+.imp-fill-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--color-text-muted); padding-top: 4px; border-top: 1px dashed var(--color-border); }
+.imp-fill-add .form-input { width: auto; min-width: 180px; padding-top: 5px; padding-bottom: 5px; }

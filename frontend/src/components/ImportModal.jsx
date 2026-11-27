@@ -17,9 +17,34 @@ const catKeys = (name) => {
   return [n, n.replace(/es$/, ''), n.replace(/s$/, '')];
 };
 
-function findHeaderRow(rows) {
+// Fila de títulos: entre las primeras 25, la que más se parece a nombres de
+// columna conocidos (así se brinca títulos como "INVENTARIO LAB 2024").
+function findHeaderRow(rows, fields = []) {
+  const names = new Set(fields.flatMap((f) => [f.label, f.key, ...(f.aliases || [])]).map(normalizeText).filter(Boolean));
+  let best = -1, bestScore = 1;
+  rows.slice(0, 25).forEach((r, i) => {
+    const score = r.reduce((n, c) => {
+      const h = normalizeText(c);
+      if (!h) return n;
+      return n + ([...names].some((a) => h === a || (a.length >= 4 && (h.startsWith(a) || h.includes(` ${a}`)))) ? 1 : 0);
+    }, 0);
+    if (score > bestScore) { best = i; bestScore = score; }
+  });
+  if (best >= 0) return best;
   const idx = rows.findIndex((r) => r.filter((c) => String(c).trim()).length >= 2);
   return idx >= 0 ? idx : rows.findIndex((r) => r.some((c) => String(c).trim()));
+}
+
+// Número entero escrito "a mano": "5", "5 pzas", "1,200", "12.0" → "5"/"1200"/"12".
+// '' = vacío (también "-", "N/A", "S/N"); null = no se entiende como número.
+// Celdas que en realidad están vacías: "-", "N/A", "S/N", "sin dato"…
+const BLANK_RE = /^(-+|—|n\/?a|s\/?n|sin dato|ninguno?|null)$/i;
+
+function looseInt(v) {
+  const t = String(v ?? '').trim().toLowerCase();
+  if (!t || BLANK_RE.test(t)) return '';
+  const m = t.match(/^(\d{1,3}(?:,\d{3})+|\d+)(?:\.0+)?(?![\d.,])/);
+  return m ? m[1].replace(/,/g, '') : null;
 }
 
 function autoMap(fields, headers) {
@@ -64,6 +89,13 @@ export default function ImportModal({
 }) {
   const nouns = nounPlural || `${noun}s`;
   const [showMapping, setShowMapping] = useState(false);
+  const [headerOverride, setHeaderOverride] = useState(null); // fila de títulos elegida a mano
+  const [useSections, setUseSections] = useState(true);      // filas sueltas = título de sección
+  const [edits, setEdits] = useState({});                     // { filaExcel: { campo: valor } }
+  const [fills, setFills] = useState({});                     // { campo: valor para las celdas vacías }
+  const [fillDraft, setFillDraft] = useState({});
+  const [onlyProblems, setOnlyProblems] = useState(false);
+  const [extraFill, setExtraFill] = useState([]);              // datos que no vienen y se quieren poner a todas
   const [step, setStep] = useState('file');
   const [fileName, setFileName] = useState('');
   const [sheets, setSheets] = useState([]);
@@ -81,6 +113,7 @@ export default function ImportModal({
     if (!open) return;
     setStep('file'); setFileName(''); setSheets([]); setSheetIdx(0); setMapping({});
     setCatMap({}); setExcluded(new Set()); setMode('skip'); setError(''); setResult(null); setBusy(false); setShowMapping(false);
+    setHeaderOverride(null); setUseSections(true); setEdits({}); setFills({}); setFillDraft({}); setOnlyProblems(false); setExtraFill([]);
   }, [open]);
 
   const catField = fields.find((f) => f.type === 'category');
@@ -93,32 +126,76 @@ export default function ImportModal({
 
   // ── Hoja elegida → encabezados y filas ──────────────────────────
   const sheet = sheets[sheetIdx];
-  const { headers, dataRows } = useMemo(() => {
-    if (!sheet) return { headers: [], dataRows: [] };
-    const h = findHeaderRow(sheet.rows);
-    if (h < 0) return { headers: [], dataRows: [] };
+  const detectedHeader = useMemo(() => (sheet ? findHeaderRow(sheet.rows, fields) : -1), [sheet, fields]);
+  const headerIdx = headerOverride ?? detectedHeader;
+  const { headers, dataRows, sections, ignored } = useMemo(() => {
+    if (!sheet || headerIdx < 0) return { headers: [], dataRows: [], sections: [], ignored: 0 };
+    const h = headerIdx;
     const hdr = sheet.rows[h].map((c, i) => String(c).trim() || `Columna ${i + 1}`);
+    const hdrKey = sheet.rows[h].map(normalizeText).join('|');
     const data = [];
+    const secs = [];
+    let section = '';
+    let skipped = 0;
     sheet.rows.forEach((r, i) => {
-      if (i <= h || !r.some((c) => String(c).trim())) return;
-      data.push({ excelRow: i + 1, cells: r });
+      if (i <= h) return;
+      const filled = r.map((c) => String(c ?? '').trim()).filter(Boolean);
+      if (!filled.length) return;
+      // Fila con un solo texto (p. ej. "CABLES"): título de sección
+      if (useSections && filled.length === 1 && hdr.length >= 3 && filled[0].length <= 60 && looseInt(filled[0]) === null) {
+        section = filled[0];
+        secs.push(section);
+        return;
+      }
+      // Totales y títulos repetidos no son datos
+      if (/^(sub ?)?total(es)?\b/.test(normalizeText(filled[0])) || r.map(normalizeText).join('|') === hdrKey) { skipped++; return; }
+      data.push({ excelRow: i + 1, cells: r, section });
     });
-    return { headers: hdr, dataRows: data };
-  }, [sheet]);
+    return { headers: hdr, dataRows: data, sections: [...new Set(secs)], ignored: skipped };
+  }, [sheet, headerIdx, useSections]);
 
-  useEffect(() => { if (headers.length) setMapping(autoMap(fields, headers)); }, [headers, fields]);
+  // Si la columna que parece "código" es solo la numeración de renglones (1, 2, 3…),
+  // no se usa: crearía artículos con código "1", "2"…
+  const [numberingCol, setNumberingCol] = useState(null);
+  useEffect(() => {
+    if (!headers.length) return;
+    const m = autoMap(fields, headers);
+    setNumberingCol(null);
+    if (m.code !== undefined && m.code !== '') {
+      const vals = dataRows.map((r) => String(r.cells[Number(m.code)] ?? '').trim()).filter(Boolean);
+      const nums = vals.map((v) => looseInt(v)).filter((n) => n !== null && n !== '').map(Number);
+      const consecutive = nums.length >= 2 && nums.length === vals.length
+        && nums.filter((n, i) => i === 0 || n === nums[i - 1] + 1).length >= nums.length * 0.8;
+      if (consecutive) { setNumberingCol(headers[Number(m.code)]); m.code = ''; }
+    }
+    setMapping(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headers, fields]);
 
-  const cell = (r, key) => {
+  const fileCell = (r, key) => {
     const col = mapping[key];
-    return col === '' || col === undefined ? '' : String(r.cells[Number(col)] ?? '').trim();
+    if (col === '' || col === undefined) return '';
+    const v = String(r.cells[Number(col)] ?? '').trim();
+    return BLANK_RE.test(v) ? '' : v;
   };
+  const cell = (r, key) => {
+    const e = edits[r.excelRow];
+    if (e && e[key] !== undefined) return String(e[key]).trim();
+    const v = fileCell(r, key);
+    return v === '' && fills[key] !== undefined ? String(fills[key]).trim() : v;
+  };
+  const catMappedNow = catField && mapping[catField.key] !== '' && mapping[catField.key] !== undefined;
+  const useSectionCats = !!catField && sections.length > 0;
+  // Categoría escrita en el archivo (columna, o si no viene, el título de sección)
+  const rawCategory = (r) => (catMappedNow ? cell(r, catField.key) : '') || (useSectionCats ? r.section : '');
 
   // Valores de categoría del archivo que no coinciden con ninguna existente
   const unknownCats = useMemo(() => {
-    if (!catField || mapping[catField.key] === '' || mapping[catField.key] === undefined) return [];
+    if (!catField || (!catMappedNow && !useSectionCats)) return [];
     const counts = new Map();
     for (const r of dataRows) {
-      const raw = cell(r, catField.key);
+      if (edits[r.excelRow]?.category_id) continue;
+      const raw = rawCategory(r);
       if (catKeys(raw).some((k) => catIndex.has(k))) continue;
       const key = normalizeText(raw) || '__empty__';
       const e = counts.get(key) || { key, label: raw || '(vacía)', n: 0 };
@@ -126,12 +203,12 @@ export default function ImportModal({
     }
     return [...counts.values()].sort((a, b) => b.n - a.n);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataRows, mapping, catIndex, catField]);
+  }, [dataRows, mapping, catIndex, catField, edits, sections]);
 
   // ── Validación de cada fila ─────────────────────────────────────
   const analysis = useMemo(() => {
     const out = [];
-    const catMapped = catField && mapping[catField.key] !== '' && mapping[catField.key] !== undefined;
+    const catMapped = catMappedNow || useSectionCats;
     for (const r of dataRows) {
       const values = {};
       let status = 'ok', reason = '';
@@ -139,21 +216,25 @@ export default function ImportModal({
         let v = cell(r, f.key);
         if (f.type === 'category') {
           let id;
-          if (!catMapped) id = catMap.__all__;
+          const forced = edits[r.excelRow]?.category_id;
+          if (forced) id = forced;
+          else if (!catMapped) id = catMap.__all__;
           else {
-            const k = catKeys(v).find((x) => catIndex.has(x));
-            id = k ? catIndex.get(k) : catMap[normalizeText(v) || '__empty__'];
+            const raw = rawCategory(r);
+            const k = catKeys(raw).find((x) => catIndex.has(x));
+            id = k ? catIndex.get(k) : catMap[normalizeText(raw) || '__empty__'];
           }
           if (!id || id === SKIP) { status = 'skip'; reason = 'Sin categoría válida'; }
           else if (excluded.has(Number(id))) { status = 'skip'; reason = 'Categoría filtrada'; }
           values.category_id = id && id !== SKIP ? Number(id) : null;
           continue;
         }
-        if (f.required && !v && status === 'ok') { status = 'error'; reason = `Falta ${f.label.toLowerCase()}`; }
-        if (v && f.type === 'number' && !/^\d+(\.0+)?$/.test(v.replace(/\s/g, '')) && status === 'ok') {
-          status = 'error'; reason = `${f.label}: "${v}" no es un número entero`;
+        if (f.type === 'number') {
+          const n = looseInt(v);
+          if (n === null && status !== 'error') { status = 'error'; reason = `${f.label}: "${v}" no es un número`; }
+          else v = n;
         }
-        if (v && f.type === 'number') v = v.replace(/\s/g, '').replace(/\.0+$/, '');
+        if (f.required && !v && status !== 'error') { status = 'error'; reason = `Falta ${f.label.toLowerCase()}`; }
         if (v && f.type === 'date') {
           const d = toIsoDate(v);
           if (d === null && status === 'ok') { status = 'error'; reason = `${f.label}: "${v}" no es una fecha`; }
@@ -161,11 +242,11 @@ export default function ImportModal({
         }
         values[f.key] = v;
       }
-      out.push({ row: r.excelRow, values, status, reason });
+      out.push({ row: r.excelRow, values, status, reason, src: r });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataRows, mapping, catMap, excluded, catIndex, fields, catField]);
+  }, [dataRows, mapping, catMap, excluded, catIndex, fields, catField, edits, fills, sections]);
 
   const ready = analysis.filter((a) => a.status === 'ok');
   const counts = {
@@ -185,8 +266,24 @@ export default function ImportModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis]);
 
-  const missingRequired = fields.filter((f) => f.required && f.type !== 'category' && !mapping[f.key]);
-  const needsGlobalCat = catField && !mapping[catField.key] && !catMap.__all__;
+  // Obligatorios que no vienen en el archivo ni se rellenaron (no bloquean: se pueden rellenar abajo)
+  const missingRequired = fields.filter((f) => f.required && f.type !== 'category' && !mapping[f.key] && fills[f.key] === undefined);
+  const needsGlobalCat = catField && !catMappedNow && !useSectionCats && !catMap.__all__;
+
+  // Datos que faltan en varias filas → se pueden rellenar todos de una vez
+  const emptyByField = useMemo(() => fields
+    .filter((f) => f.type !== 'category' && (f.required || (mapping[f.key] !== undefined && mapping[f.key] !== '') || fills[f.key] !== undefined || extraFill.includes(f.key)))
+    .map((f) => ({
+      f,
+      n: analysis.filter((a) => a.status !== 'skip' && !a.values[f.key]).length,
+    }))
+    .filter((x) => x.n > 0 || fills[x.f.key] !== undefined || extraFill.includes(x.f.key)),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [analysis, fields, mapping, fills, extraFill]);
+  // Otros datos que se pueden poner a todas las filas aunque no vengan en el archivo
+  const extraOptions = fields.filter((f) => f.type !== 'category' && f.key !== 'code' && !emptyByField.some((x) => x.f.key === f.key));
+
+  const setEdit = (row, key, value) => setEdits((e) => ({ ...e, [row]: { ...(e[row] || {}), [key]: value } }));
 
   // ── Acciones ────────────────────────────────────────────────────
   const pickFile = async (file) => {
@@ -196,6 +293,7 @@ export default function ImportModal({
       const { sheets: s } = await readSpreadsheet(file);
       const firstWithData = Math.max(0, s.findIndex((x) => x.rows.some((r) => r.some((c) => String(c).trim()))));
       setSheets(s); setSheetIdx(firstWithData); setFileName(file.name); setCatMap({}); setExcluded(new Set());
+      setHeaderOverride(null); setEdits({}); setFills({}); setFillDraft({}); setOnlyProblems(false);
       setStep('map');
     } catch (e) {
       setError(e?.message || 'No se pudo leer el archivo.');
@@ -250,14 +348,21 @@ export default function ImportModal({
     if (col === undefined || col === '' || !firstRow) return '';
     return String(firstRow.cells[Number(col)] ?? '').trim();
   };
-  const mappingOpen = showMapping || missingRequired.length > 0;
+  const mappingOpen = showMapping;
+  const problemRows = analysis.filter((r) => r.status === 'error');
+  const shownRows = (onlyProblems ? problemRows : analysis).slice(0, PREVIEW_ROWS);
+  const tableFields = fields.filter((f) => f.type === 'category' || f.required
+    || (mapping[f.key] !== undefined && mapping[f.key] !== '') || fills[f.key] !== undefined || extraFill.includes(f.key));
+  const headerChoices = (sheet?.rows || []).slice(0, 25)
+    .map((r, i) => ({ i, text: r.map((c) => String(c ?? '').trim()).filter(Boolean).join(' · ') }))
+    .filter((x) => x.text);
 
   const footer = step === 'file'
     ? <Button variant="secondary" onClick={close}>Cancelar</Button>
     : step === 'map'
       ? <>
           <Button variant="secondary" icon={<ArrowLeft size={15} />} onClick={() => setStep('file')} disabled={busy}>Elegir otro archivo</Button>
-          <Button onClick={submit} loading={busy} disabled={!counts.ok || missingRequired.length > 0 || needsGlobalCat}>
+          <Button onClick={submit} loading={busy} disabled={!counts.ok || needsGlobalCat}>
             Importar {counts.ok} {counts.ok === 1 ? noun : nouns}
           </Button>
         </>
@@ -302,13 +407,28 @@ export default function ImportModal({
           <div className="imp-file-info">
             <FileSpreadsheet size={18} />
             <span className="imp-file-name">{fileName}</span>
-            <span className="imp-file-rows">{dataRows.length} fila(s) con datos</span>
+            <span className="imp-file-rows">{dataRows.length} fila(s) con datos{ignored ? ` · ${ignored} de totales o títulos repetidos se ignoran` : ''}</span>
             {sheets.length > 1 && (
               <select className="form-input form-select imp-sheet" value={sheetIdx} onChange={(e) => setSheetIdx(Number(e.target.value))}>
                 {sheets.map((sh, i) => <option key={i} value={i}>Hoja: {sh.name}</option>)}
               </select>
             )}
           </div>
+
+          {headerChoices.length > 1 && (
+            <div className="imp-header-pick">
+              <label className="form-label" htmlFor="imp-hdr">Fila con los títulos de las columnas</label>
+              <select id="imp-hdr" className="form-input form-select" value={headerIdx}
+                onChange={(e) => { setHeaderOverride(Number(e.target.value)); setEdits({}); }}>
+                {headerChoices.map((c) => (
+                  <option key={c.i} value={c.i}>Fila {c.i + 1}: {c.text.length > 90 ? `${c.text.slice(0, 90)}…` : c.text}</option>
+                ))}
+              </select>
+              <span className="form-hint">
+                {headerOverride === null ? 'La encontramos sola. ' : ''}Si tu Excel tiene un título arriba (como "INVENTARIO 2024"), aquí eliges la fila donde dice "Nombre", "Cantidad", etc.
+              </span>
+            </div>
+          )}
 
           {!headers.length ? (
             <div className="error-text">Esta hoja está vacía. Si tu archivo tiene varias hojas, elige otra arriba.</div>
@@ -317,17 +437,30 @@ export default function ImportModal({
               {/* ── A. Columnas ───────────────────────────────── */}
               <section className="imp-block">
                 <h4 className="imp-title"><span>A</span> ¿De qué columna sale cada dato?</h4>
+                {numberingCol && (
+                  <div className="imp-callout imp-callout--info">
+                    <Info size={16} />
+                    <p>La columna <strong>"{numberingCol}"</strong> parece ser solo la numeración de los renglones (1, 2, 3…), así que no la usamos como código: cada {noun} recibirá un código automático. Si sí son códigos, elígela en "Ver o corregir…".</p>
+                  </div>
+                )}
                 {missingRequired.length > 0 ? (
                   <div className="imp-callout imp-callout--error">
                     <AlertTriangle size={16} />
-                    <p>No encontramos la columna de <strong>{missingRequired.map((f) => f.label).join(', ')}</strong>, que es obligatoria. Elige abajo qué columna de tu archivo la trae.</p>
+                    <p>Tu archivo no trae columna de <strong>{missingRequired.map((f) => f.label).join(', ')}</strong> (es obligatoria). Si viene con otro nombre, elígela en "Ver o corregir…"; si de plano no viene, <strong>rellénala en el paso de abajo</strong> para todas las filas o una por una.</p>
                   </div>
                 ) : (
                   <div className="imp-callout imp-callout--ok">
                     <CheckCircle size={16} />
                     <p>
                       Reconocimos <strong>{mappedFields.length} de {fields.length}</strong> datos en las columnas de tu archivo.
-                      {unmappedFields.length > 0 && <> Los que no vienen se quedarán vacíos: {unmappedFields.map((f) => f.label).join(', ')}.</>}
+                      {(() => {
+                        const rest = unmappedFields.filter((f) => !(f.type === 'category' && useSectionCats) && f.key !== 'code' && !(f.required && fills[f.key] === undefined));
+                        return <>
+                          {useSectionCats && !catMappedNow && ' La categoría sale de los títulos de sección.'}
+                          {codeField && !codeMapped && ` El código se generará automático.`}
+                          {rest.length > 0 && ` No vienen y se quedarán vacíos: ${rest.map((f) => f.label).join(', ')} (si quieres, en el paso de abajo los pones a todas las filas).`}
+                        </>;
+                      })()}
                     </p>
                   </div>
                 )}
@@ -369,7 +502,21 @@ export default function ImportModal({
                 <section className="imp-block">
                   <h4 className="imp-title"><span>B</span> Categorías</h4>
                   <p className="imp-text">Cada {noun} debe quedar en una categoría que ya exista en el sistema (las ves en <em>Categorías</em>).</p>
-                  {!mapping[catField.key] ? (
+                  {sections.length > 0 && (
+                    <div className="imp-callout imp-callout--info">
+                      <Info size={16} />
+                      <div>
+                        <p>Tu Excel tiene filas que parecen <strong>títulos de sección</strong> ({sections.slice(0, 5).join(', ')}{sections.length > 5 ? '…' : ''}). {catMappedNow
+                          ? 'Las usamos como categoría solo en las filas donde la columna de categoría viene vacía.'
+                          : 'Las usamos como la categoría de las filas que están debajo de cada una.'}</p>
+                        <label className="imp-inline-check">
+                          <input type="checkbox" checked={!useSections} onChange={(e) => { setUseSections(!e.target.checked); setEdits({}); }} />
+                          No, esas filas también son {nouns}
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                  {!catMappedNow && !useSectionCats ? (
                     <div className="form-group imp-global-cat">
                       <label className="form-label">Tu archivo no trae columna de categoría. ¿En cuál quedan todos?</label>
                       <select className="form-input form-select" value={catMap.__all__ || ''}
@@ -449,38 +596,93 @@ export default function ImportModal({
 
               {/* ── D. Vista previa ───────────────────────────── */}
               <section className="imp-block">
-                <h4 className="imp-title"><span>{catField ? 'D' : 'C'}</span> Así quedará cada fila</h4>
+                <h4 className="imp-title"><span>{catField ? 'D' : 'C'}</span> Revisa y completa lo que falte</h4>
                 <div className="imp-summary">
                   <span className="imp-pill imp-pill--ok"><CheckCircle size={13} /> {counts.ok} lista(s) para importar</span>
                   {counts.skip > 0 && <span className="imp-pill imp-pill--skip">{counts.skip} se dejarán fuera</span>}
-                  {counts.error > 0 && <span className="imp-pill imp-pill--error"><AlertTriangle size={13} /> {counts.error} con error</span>}
+                  {counts.error > 0 && <span className="imp-pill imp-pill--error"><AlertTriangle size={13} /> {counts.error} por completar</span>}
                 </div>
-                {counts.error > 0 && (
-                  <p className="imp-text imp-muted">Las filas con error no se importan; en la columna <em>Resultado</em> dice qué tienen. Corrígelas en tu Excel y vuelve a subir el archivo (con "No cambiar lo que ya existe", lo que ya se importó no se duplica).</p>
+
+                {(emptyByField.length > 0 || extraOptions.length > 0) && (
+                  <div className="imp-fill">
+                    <p className="imp-text"><strong>¿Les falta el mismo dato a varias filas?</strong> Escríbelo una vez y se pone en todas las celdas vacías de esa columna (las que ya tienen dato no cambian):</p>
+                    {emptyByField.map(({ f, n }) => (
+                      <div key={f.key} className="imp-fill-row">
+                        <span className="imp-fill-label"><strong>{f.label}</strong>{f.required && <em className="imp-req">obligatorio</em>}<small>{fills[f.key] !== undefined ? `rellenado con "${fills[f.key]}"` : `${n} fila(s) sin dato`}</small></span>
+                        <input className="form-input" type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'} min={f.type === 'number' ? 0 : undefined}
+                          placeholder={f.example ? `Ej. ${f.example}` : ''} value={fillDraft[f.key] ?? fills[f.key] ?? ''}
+                          onChange={(e) => setFillDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
+                        <button type="button" className="btn btn-secondary btn-sm"
+                          disabled={!String(fillDraft[f.key] ?? '').trim()}
+                          onClick={() => setFills((x) => ({ ...x, [f.key]: String(fillDraft[f.key]).trim() }))}>
+                          Rellenar vacíos
+                        </button>
+                        {fills[f.key] !== undefined && (
+                          <button type="button" className="imp-link" onClick={() => { setFills((x) => { const y = { ...x }; delete y[f.key]; return y; }); setFillDraft((d) => ({ ...d, [f.key]: '' })); }}>Quitar</button>
+                        )}
+                      </div>
+                    ))}
+                    {extraOptions.length > 0 && (
+                      <div className="imp-fill-add">
+                        <span>¿Quieres poner otro dato que no viene en tu archivo?</span>
+                        <select className="form-input form-select" value=""
+                          onChange={(e) => e.target.value && setExtraFill((x) => [...x, e.target.value])}>
+                          <option value="">Elegir dato…</option>
+                          {extraOptions.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+                        </select>
+                      </div>
+                    )}
+                  </div>
                 )}
+
+                <div className="imp-table-tools">
+                  <p className="imp-text imp-muted">Puedes <strong>escribir directo en la tabla</strong> para corregir o completar cualquier celda. Las filas en rojo no se importan hasta que las completes.</p>
+                  {problemRows.length > 0 && (
+                    <label className="imp-inline-check">
+                      <input type="checkbox" checked={onlyProblems} onChange={(e) => setOnlyProblems(e.target.checked)} />
+                      Ver solo las que falta completar ({problemRows.length})
+                    </label>
+                  )}
+                </div>
                 <div className="inv-table-wrap imp-preview">
-                  <table className="inv-table">
+                  <table className="inv-table imp-edit-table">
                     <thead>
                       <tr>
-                        <th>Fila de Excel</th>
+                        <th>Fila</th>
                         <th>Resultado</th>
-                        {fields.filter((f) => mapping[f.key] || (f.type === 'category' && catMap.__all__)).map((f) => <th key={f.key}>{f.label}</th>)}
+                        {tableFields.map((f) => <th key={f.key}>{f.label}{f.required ? ' *' : ''}</th>)}
                       </tr>
                     </thead>
                     <tbody>
-                      {analysis.slice(0, PREVIEW_ROWS).map((r) => (
+                      {shownRows.map((r) => (
                         <tr key={r.row} className={r.status !== 'ok' ? `imp-row--${r.status}` : ''}>
                           <td>{r.row}</td>
                           <td className="imp-status">{r.status === 'ok' ? 'Lista' : r.reason}</td>
-                          {fields.filter((f) => mapping[f.key] || (f.type === 'category' && catMap.__all__)).map((f) => (
-                            <td key={f.key}>{f.type === 'category' ? (catName(r.values.category_id) || '—') : (r.values[f.key] || '')}</td>
+                          {tableFields.map((f) => (
+                            <td key={f.key}>
+                              {f.type === 'category' ? (
+                                <select className="imp-cell" value={r.values.category_id || ''}
+                                  onChange={(e) => setEdit(r.row, 'category_id', e.target.value ? Number(e.target.value) : undefined)}>
+                                  <option value="">— elegir —</option>
+                                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                </select>
+                              ) : (
+                                <input className={`imp-cell${f.key === 'name' ? ' wide' : ''}${f.required && !r.values[f.key] ? ' empty' : ''}`}
+                                  type={f.type === 'date' ? 'date' : 'text'}
+                                  value={edits[r.row]?.[f.key] ?? (f.type === 'number' || f.type === 'date' ? (r.values[f.key] || cell(r.src, f.key)) : cell(r.src, f.key))}
+                                  placeholder={f.required ? 'Falta' : ''}
+                                  onChange={(e) => setEdit(r.row, f.key, e.target.value)} />
+                              )}
+                            </td>
                           ))}
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                {analysis.length > PREVIEW_ROWS && <span className="form-hint">Se muestran las primeras {PREVIEW_ROWS} de {analysis.length} filas.</span>}
+                {(onlyProblems ? problemRows.length : analysis.length) > PREVIEW_ROWS && (
+                  <span className="form-hint">Se muestran las primeras {PREVIEW_ROWS} de {onlyProblems ? problemRows.length : analysis.length} filas. {!onlyProblems && problemRows.length > 0 ? 'Usa "Ver solo las que falta completar" para ir directo a esas.' : ''}</span>
+                )}
               </section>
               {error && <div className="error-text">{error}</div>}
             </>
