@@ -3,9 +3,24 @@ import { auditAPI } from '../../api/audit';
 import { usersAPI } from '../../api/users';
 import { History } from 'lucide-react';
 import { ACTION_LABELS } from '../../utils/auditLabels';
+
+// El detalle de cada acción, legible ("Artículos: 2 · Alumno: 22151208") en vez de JSON
+const DETAIL_LABELS = {
+  student: 'Alumno', control_number: 'No. control', item_count: 'Artículos', loan_id: 'Préstamo',
+  username: 'Usuario', role: 'Rol', status: 'Estado', reason: 'Motivo', name: 'Nombre', ip: 'IP',
+  remember: 'Mantener sesión', device: 'Equipo', quantity: 'Cantidad', code: 'Código', count: 'Cantidad',
+};
+function DetailText({ detail }) {
+  if (!detail || typeof detail !== 'object') return <span className="audit-detail">—</span>;
+  const parts = Object.entries(detail)
+    .filter(([k, v]) => !k.startsWith('_') && v !== null && v !== '' && typeof v !== 'object')
+    .map(([k, v]) => `${DETAIL_LABELS[k] || k.replace(/_/g, ' ')}: ${v === true ? 'sí' : v === false ? 'no' : v}`);
+  return <span className="audit-detail" title={JSON.stringify(detail)}>{parts.join(' · ') || '—'}</span>;
+}
 import './HistoryPage.css';
 
 
+import SectionHelp from '../../components/ui/SectionHelp';
 export default function HistoryPage() {
   const [logs, setLogs] = useState([]);
   const [users, setUsers] = useState([]);
@@ -34,6 +49,7 @@ export default function HistoryPage() {
         <h1 className="page-title">Historial de auditoría</h1>
         <p className="page-subtitle">{logs.length} registro(s)</p>
       </div>
+      <SectionHelp section="/history" />
 
       <div className="inv-filters" style={{ flexWrap: 'wrap' }}>
         <select className="form-input form-select inv-filter-sel" value={filters.user_id} onChange={e => set('user_id', e.target.value)}>
@@ -61,11 +77,11 @@ export default function HistoryPage() {
               {logs.map(log => (
                 <tr key={log.id}>
                   <td style={{ whiteSpace: 'nowrap', fontSize: '0.8125rem' }}>{formatDate(log.created_at)}</td>
-                  <td>{log.user_name || 'Estudiante / sistema'}<br /><code style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>{log.username}</code></td>
+                  <td>{log.user_name || (log.detail?._actor === 'eliminada' ? 'Cuenta eliminada' : 'Estudiante / sistema')}<br /><code style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>{log.username}</code></td>
                   <td><span className="audit-action">{ACTION_LABELS[log.action] || log.action}</span></td>
                   <td><span className={`audit-entity audit-entity--${log.entity_type}`}>{log.entity_type || '—'}</span></td>
                   <td>{log.entity_id || '—'}</td>
-                  <td><code className="audit-detail">{log.detail ? JSON.stringify(log.detail) : '—'}</code></td>
+                  <td><DetailText detail={log.detail} /></td>
                 </tr>
               ))}
             </tbody>

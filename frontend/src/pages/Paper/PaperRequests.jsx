@@ -19,6 +19,7 @@ import '../Inventory/Inventory.css';
 import '../LabInventory/LabInventory.css';
 import './PaperRequests.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 const KINDS = { sheet: 'Hoja completa (10 solicitudes)', slip: 'Una solicitud recortada' };
 
 // ¿Hoja completa o solicitud suelta? Por la forma del cuadrilátero detectado.
@@ -432,6 +433,7 @@ export default function PaperRequests() {
           Materiales del formato{unmapped ? ` (${unmapped} sin asignar)` : ''}
         </Button>
       </div>
+      <SectionHelp section="/paper" />
 
       <div className="paper-modes">
         <button type="button" className={`paper-mode${mode === 'active' ? ' paper-mode--on' : ''}`} onClick={() => switchMode('active')}>

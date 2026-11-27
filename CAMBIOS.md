@@ -162,6 +162,22 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Las sesiones de alumno abiertas antes de esta versión tienen que volver a iniciar una vez.
 - Se quitaron los emojis de la interfaz (saludo del alumno y avisos del panel) y se cambiaron por íconos.
 
+## Panel más fácil de entender y borrar cuentas
+
+- Ayuda en cada sección (`components/ui/SectionHelp.jsx`, textos en `utils/sectionHelp.js`): para qué
+  sirve, pasos y consejos; se puede ocultar y queda oculta en ese navegador.
+- Menú lateral agrupado (Día a día, Inventario, Consultas, Administración) con descripción al pasar el
+  mouse; "Dashboard" ahora se llama "Inicio".
+- **Reportes** como sección propia (`/reports`): 1) elegir periodo, 2) elegir reporte. Cada reporte dice
+  para qué sirve y qué trae, con botón "Descargar para Excel" (antes era una línea chica que decía CSV).
+- Pedidos: "Confirmar entrega" pasó a "Aprobar pedido" (el material se aparta y al alumno le llega el aviso).
+- Historial: el detalle se muestra legible ("Artículos: 2 · Alumno: …") en lugar de JSON.
+- **Borrar cuentas por completo** (solo admin): `DELETE /api/users/:id` y `DELETE /api/students/:id`
+  con `{ confirm }`. Solo cuentas desactivadas (o registros pendientes de alumno); nunca la propia ni el
+  último admin; un alumno con material sin devolver no se puede borrar. Se borran cuenta, pedidos,
+  sesiones y avisos; los préstamos devueltos se conservan anonimizados y la bitácora se limpia de su
+  nombre, usuario y número de control (`utils/scrub.js`).
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

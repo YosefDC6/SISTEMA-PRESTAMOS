@@ -20,5 +20,6 @@ export const ACTION_LABELS = {
   create_loan_paper: 'Préstamo capturado de solicitud en papel', attach_request_image: 'Foto de solicitud adjuntada',
   update_form_materials: 'Materiales del formato actualizados',
   device_request: 'Equipo nuevo pidió acceso', device_approve: 'Equipo autorizado', device_revoke: 'Equipo bloqueado',
+  delete_user: 'Cuenta de personal borrada', delete_student: 'Cuenta de estudiante borrada',
   device_rename: 'Equipo renombrado', device_delete: 'Equipo quitado de la lista', login_locked: 'Cuenta bloqueada por intentos fallidos',
 };

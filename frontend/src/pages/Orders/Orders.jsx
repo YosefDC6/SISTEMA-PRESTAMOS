@@ -11,6 +11,7 @@ import DueDate from '../../components/ui/DueDate';
 import { defaultDueInput, fromLocalInput } from '../../utils/dates';
 import './Orders.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 const STATUS_LABELS = {
   pending:   { label: 'Pendiente', color: 'review' },
   approved:  { label: 'Aprobado',  color: 'available' },
@@ -50,10 +51,10 @@ function ApproveModal({ open, onClose, order, onDone }) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Confirmar entrega del pedido"
+      title="Aprobar pedido"
       footer={<>
         <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-        <Button onClick={handleApprove} loading={loading}>Confirmar entrega</Button>
+        <Button onClick={handleApprove} loading={loading}>Aprobar y avisar al alumno</Button>
       </>}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -81,7 +82,7 @@ function ApproveModal({ open, onClose, order, onDone }) {
         </div>
 
         <div>
-          <p className="orders-modal-label">Materiales a entregar:</p>
+          <p className="orders-modal-label">Material que se le apartará:</p>
           <div className="orders-modal-items">
             {validItems.map((item, i) => (
               <div key={i} className="orders-modal-item">
@@ -106,7 +107,7 @@ function ApproveModal({ open, onClose, order, onDone }) {
 
         <div className="orders-modal-warning">
           <AlertTriangle size={15} style={{ verticalAlign: '-2px', marginRight: 6 }} />
-          Al confirmar se descontará el inventario, se creará el préstamo y se le avisará al alumno que pase por su material.
+          Al aprobar, el material se aparta (se descuenta del inventario), se crea el préstamo y al alumno le llega un aviso para que pase por él.
         </div>
 
         {error && <div className="error-text">{error}</div>}
@@ -212,7 +213,7 @@ function OrderRow({ order, onApprove, onCancel }) {
           <div className="flex-gap">
             {order.status === 'pending' && (
               <>
-                <button className="inv-action-btn inv-action-btn--success" title="Confirmar entrega" onClick={() => onApprove(order)}>
+                <button className="inv-action-btn inv-action-btn--success" title="Aprobar pedido" onClick={() => onApprove(order)}>
                   <CheckCircle size={15} />
                 </button>
                 <button className="inv-action-btn inv-action-btn--danger" title="Cancelar pedido" onClick={() => onCancel(order)}>
@@ -327,6 +328,7 @@ export default function OrdersPage() {
           <RefreshCw size={16} />
         </button>
       </div>
+      <SectionHelp section="/orders" />
 
       <div className="orders-filters">
         <div className="orders-search-wrap">

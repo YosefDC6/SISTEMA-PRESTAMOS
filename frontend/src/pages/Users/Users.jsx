@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Plus, Edit2, Users, UserX, UserCheck, KeyRound, GraduationCap, ClipboardList, MonitorSmartphone } from 'lucide-react';
+import { Plus, Edit2, Users, UserX, UserCheck, KeyRound, GraduationCap, ClipboardList, MonitorSmartphone, Trash2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usersAPI } from '../../api/users';
 import { studentsAPI } from '../../api/students';
@@ -9,9 +9,11 @@ import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import DueDate from '../../components/ui/DueDate';
 import DevicesTab from './DevicesTab';
+import DeleteAccountModal from './DeleteAccountModal';
 import { devicesAPI } from '../../api/devices';
 import './Users.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 const STUDENT_STATUS = {
   active: { badge: 'available', label: 'Activo' },
   inactive: { badge: 'out_of_service', label: 'Inactivo' },
@@ -232,6 +234,7 @@ export default function UsersPage() {
   const [studentSearch, setStudentSearch] = useState('');
   const [studentStatusFilter, setStudentStatusFilter] = useState('');
   const [detailStudent, setDetailStudent] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null); // { user, isStudent }
 
   const [devices, setDevices] = useState(null);
   const [devicesLoading, setDevicesLoading] = useState(false);
@@ -294,6 +297,7 @@ export default function UsersPage() {
           </Button>
         )}
       </div>
+      <SectionHelp section="/users" />
 
       <div className="users-tabs">
         {isAdmin && (
@@ -354,10 +358,16 @@ export default function UsersPage() {
                         <div className="flex-gap">
                           <button className="inv-action-btn" title="Editar" onClick={() => { setEditing(u); setModalOpen(true); }}><Edit2 size={15} /></button>
                           <button className="inv-action-btn" title="Restablecer contraseña" onClick={() => setResetTarget({ user: u, isStudent: false })}><KeyRound size={15} /></button>
-                          <button className={`inv-action-btn ${u.status === 'active' ? 'inv-action-btn--danger' : ''}`}
+                          <button className={`inv-action-btn ${u.status === 'active' ? 'inv-action-btn--danger' : 'inv-action-btn--success'}`}
                             title={u.status === 'active' ? 'Desactivar' : 'Activar'} onClick={() => handleToggleUser(u)}>
-                            <UserX size={15} />
+                            {u.status === 'active' ? <UserX size={15} /> : <UserCheck size={15} />}
                           </button>
+                          {u.status !== 'active' && u.id !== currentUser?.id && (
+                            <button className="inv-action-btn inv-action-btn--danger" title="Borrar cuenta por completo"
+                              onClick={() => setDeleteTarget({ user: u, isStudent: false })}>
+                              <Trash2 size={15} />
+                            </button>
+                          )}
                         </div>
                       )}
                     </td>
@@ -457,6 +467,13 @@ export default function UsersPage() {
                                 <UserCheck size={15} />
                               </button>
                             )}
+                            {isAdmin && s.status !== 'active' && (
+                              <button className="inv-action-btn inv-action-btn--danger"
+                                title={s.status === 'pending' ? 'Rechazar y borrar registro' : 'Borrar cuenta por completo'}
+                                onClick={() => setDeleteTarget({ user: s, isStudent: true })}>
+                                <Trash2 size={15} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -476,6 +493,12 @@ export default function UsersPage() {
 
       <UserModal open={modalOpen} onClose={() => { setModalOpen(false); setEditing(null); }}
         onSaved={() => { setModalOpen(false); setEditing(null); loadUsers(); }} user={editing} />
+      <DeleteAccountModal
+        target={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onDone={() => { const t = deleteTarget; setDeleteTarget(null); if (t?.isStudent) loadStudents(); else loadUsers(); }}
+      />
+
       {resetTarget && (
         <ResetPwdModal
           open={true}

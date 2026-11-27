@@ -37,6 +37,8 @@ export const studentsAPI = {
   list: (params = {}) => client.get('/students', { params }).then(r => r.data),
   getStudent: (id) => client.get(`/students/${id}`).then(r => r.data),
   toggleStatus: (id) => client.patch(`/students/${id}/status`).then(r => r.data),
+  // Borrar por completo (desactivadas o pendientes); confirm = número de control
+  remove: (id, confirm) => client.delete(`/students/${id}`, { data: { confirm } }).then(r => r.data),
   resetPassword: (id, password) =>
     client.patch(`/students/${id}/reset-password`, { password }).then(r => r.data),
 };

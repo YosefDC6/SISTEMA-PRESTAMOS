@@ -29,6 +29,7 @@ const IMPORT_FIELDS = [
 ];
 import './Inventory.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 const STATUS_OPTIONS = [
   { value: '', label: 'Todos los estados' },
   { value: 'available', label: 'Disponible' },
@@ -287,6 +288,7 @@ export default function Inventory() {
           )}
         </div>
       </div>
+      <SectionHelp section="/inventory" />
 
       <div className="inv-filters">
         <div className="inv-search-wrap">

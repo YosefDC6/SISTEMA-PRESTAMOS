@@ -11,6 +11,7 @@ import LoanDetail from './LoanDetail';
 import { defaultDueInput, fromLocalInput, formatDateTime } from '../../utils/dates';
 import './Loans.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 export default function Loans() {
   const [loans, setLoans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -50,6 +51,7 @@ export default function Loans() {
         </div>
         <Button icon={<Plus size={16} />} onClick={() => setCartOpen(true)}>Nuevo préstamo</Button>
       </div>
+      <SectionHelp section="/loans" />
 
       <div className="inv-filters">
         <div className="inv-search-wrap">

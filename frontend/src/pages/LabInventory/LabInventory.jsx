@@ -13,6 +13,7 @@ import { CONDITIONS, conditionOf } from './conditions';
 import '../Inventory/Inventory.css';
 import './LabInventory.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 const IMPORT_FIELDS = [
   { key: 'code', label: 'Código', aliases: ['clave', 'id', 'codigo interno'], hint: 'Vacío = código automático (LAB-###)' },
   { key: 'name', label: 'Nombre', required: true, aliases: ['articulo', 'equipo', 'descripcion', 'bien', 'producto', 'material'], example: 'Switch Cisco Catalyst 2960' },
@@ -95,11 +96,12 @@ export default function LabInventory() {
           </p>
         </div>
         <div className="flex-gap" style={{ flexWrap: 'wrap' }}>
-          <Button variant="secondary" icon={<Download size={16} />} onClick={exportCsv} loading={exporting}>Exportar CSV</Button>
+          <Button variant="secondary" icon={<Download size={16} />} onClick={exportCsv} loading={exporting}>Descargar para Excel</Button>
           {isAdmin && <Button variant="secondary" icon={<Upload size={16} />} onClick={() => setImportOpen(true)}>Importar CSV / Excel</Button>}
           {isAdmin && <Button icon={<Plus size={16} />} onClick={() => setModal({ open: true, asset: null })}>Nuevo registro</Button>}
         </div>
       </div>
+      <SectionHelp section="/lab-inventory" />
 
       <div className="lab-stats">
         {stats.map(({ icon: Icon, label, value, cls }) => (

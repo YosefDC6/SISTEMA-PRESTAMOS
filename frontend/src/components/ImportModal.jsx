@@ -257,7 +257,7 @@ export default function ImportModal({ open, onClose, onDone, title, targetLabel,
             <input ref={inputRef} type="file" accept={ACCEPTED_EXTENSIONS} hidden onChange={(e) => pickFile(e.target.files?.[0])} />
           </label>
           <button type="button" className="btn btn-secondary btn-sm" onClick={downloadTemplate}>
-            <Download size={14} /> Descargar plantilla (CSV)
+            <Download size={14} /> Descargar plantilla para llenar en Excel
           </button>
           {error && <div className="error-text">{error}</div>}
         </div>

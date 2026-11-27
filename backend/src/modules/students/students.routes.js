@@ -3,7 +3,7 @@ import {
   register, loginStudent, getMe, changePassword, refreshStudent, myLoans,
   listStudents, getStudent, toggleStudentStatus,
   requestResetPassword, resetStudentPassword,
-  mySessions, closeMySessions, logoutStudent, myNotifications, readMyNotifications,
+  mySessions, closeMySessions, logoutStudent, deleteStudent, myNotifications, readMyNotifications,
 } from './students.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authenticateStudent } from '../../middleware/authenticateStudent.js';
@@ -33,5 +33,6 @@ router.get('/', authenticate, authorize('admin', 'aux'), listStudents);
 router.get('/:id', authenticate, authorize('admin', 'aux'), getStudent);
 router.patch('/:id/status', authenticate, authorize('admin', 'aux'), toggleStudentStatus);
 router.patch('/:id/reset-password', authenticate, authorize('admin'), resetStudentPassword);
+router.delete('/:id', authenticate, authorize('admin'), deleteStudent);
 
 export default router;

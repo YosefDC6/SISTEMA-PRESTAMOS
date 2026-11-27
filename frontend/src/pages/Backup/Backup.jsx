@@ -13,6 +13,7 @@ import { backupAPI } from '../../api/backup';
 import Button from '../../components/ui/Button';
 import './Backup.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 export default function Backup() {
   const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -88,6 +89,7 @@ export default function Backup() {
           <p className="page-subtitle">Gestiona y descarga respaldos de la base de datos</p>
         </div>
       </div>
+      <SectionHelp section="/backup" />
 
       {loading ? (
         <div className="flex-center" style={{ padding: 80 }}>

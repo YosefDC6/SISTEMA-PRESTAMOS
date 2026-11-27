@@ -4,27 +4,41 @@ import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard, Package, ArrowLeftRight, RotateCcw,
   Users, History, Tag, LogOut, Network, UserCog, ClipboardList,
-  ChevronDown, Database, Warehouse, ScanLine, QrCode
+  ChevronDown, Database, Warehouse, ScanLine, QrCode, FileSpreadsheet
 } from 'lucide-react';
 import ProfileModal from '../ui/ProfileModal';
 import ThemeToggle from '../ThemeToggle';
 import NotificationBell from './NotificationBell';
 import { useNotifications } from '../../context/NotificationsContext';
+import { SECTION_HELP } from '../../utils/sectionHelp';
 import './Sidebar.css';
 
-const navItems = [
-  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/inventory', icon: Package, label: 'Inventario préstamos' },
-  { to: '/lab-inventory', icon: Warehouse, label: 'Inventario general' },
-  { to: '/loans', icon: ArrowLeftRight, label: 'Préstamos' },
-  { to: '/paper', icon: ScanLine, label: 'Solicitudes en papel' },
-  { to: '/returns', icon: RotateCcw, label: 'Devoluciones' },
-  { to: '/orders', icon: ClipboardList, label: 'Pedidos' },
-  { to: '/users', icon: Users, label: 'Usuarios', adminOnly: true },
-  { to: '/categories', icon: Tag, label: 'Categorías', adminOnly: true },
-  { to: '/history', icon: History, label: 'Historial', adminOnly: true },
-  { to: '/qr', icon: QrCode, label: 'QR para salones', adminOnly: true },
-  { to: '/backup', icon: Database, label: 'Copia de Seguridad', adminOnly: true },
+// Menú agrupado por tipo de tarea. La descripción de cada sección (lo que sale
+// al pasar el mouse) está en utils/sectionHelp.js junto con su ayuda.
+const navGroups = [
+  { title: null, items: [
+    { to: '/', icon: LayoutDashboard, label: 'Inicio' },
+  ] },
+  { title: 'Día a día', items: [
+    { to: '/orders', icon: ClipboardList, label: 'Pedidos' },
+    { to: '/loans', icon: ArrowLeftRight, label: 'Préstamos' },
+    { to: '/paper', icon: ScanLine, label: 'Solicitudes en papel' },
+    { to: '/returns', icon: RotateCcw, label: 'Devoluciones' },
+  ] },
+  { title: 'Inventario', items: [
+    { to: '/inventory', icon: Package, label: 'Inventario préstamos' },
+    { to: '/lab-inventory', icon: Warehouse, label: 'Inventario general' },
+    { to: '/categories', icon: Tag, label: 'Categorías', adminOnly: true },
+  ] },
+  { title: 'Consultas', items: [
+    { to: '/reports', icon: FileSpreadsheet, label: 'Reportes' },
+    { to: '/history', icon: History, label: 'Historial', adminOnly: true },
+  ] },
+  { title: 'Administración', items: [
+    { to: '/users', icon: Users, label: 'Usuarios', adminOnly: true },
+    { to: '/qr', icon: QrCode, label: 'QR para salones', adminOnly: true },
+    { to: '/backup', icon: Database, label: 'Copia de seguridad', adminOnly: true },
+  ] },
 ];
 
 export default function Sidebar() {
@@ -44,7 +58,29 @@ export default function Sidebar() {
 
   const initials = user?.full_name?.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
 
-  const visibleNav = navItems.filter(({ adminOnly }) => !adminOnly || isAdmin);
+  const visibleGroups = navGroups
+    .map((g) => ({ ...g, items: g.items.filter(({ adminOnly }) => !adminOnly || isAdmin) }))
+    .filter((g) => g.items.length);
+
+  const renderNav = (onClick) => visibleGroups.map((g) => (
+    <div key={g.title || 'inicio'} className="sidebar-group">
+      {g.title && <span className="sidebar-group-title">{g.title}</span>}
+      {g.items.map(({ to, icon: Icon, label }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={to === '/'}
+          title={SECTION_HELP[to]?.menu}
+          className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
+          onClick={onClick}
+        >
+          <Icon size={18} className="sidebar-link-icon" />
+          <span>{label}</span>
+          {isNew(to) && <span className="nav-dot" title="Hay algo nuevo" />}
+        </NavLink>
+      ))}
+    </div>
+  ));
 
   return (
     <>
@@ -86,18 +122,7 @@ export default function Sidebar() {
 
         {/* ── Nav (solo desktop, en móvil se muestra en el dropdown) ── */}
         <nav className="sidebar-nav">
-          {visibleNav.map(({ to, icon: Icon, label }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
-            >
-              <Icon size={18} className="sidebar-link-icon" />
-              <span>{label}</span>
-              {isNew(to) && <span className="nav-dot" title="Hay algo nuevo" />}
-            </NavLink>
-          ))}
+          {renderNav()}
         </nav>
 
         {/* ── Footer (solo desktop) ── */}
@@ -131,19 +156,7 @@ export default function Sidebar() {
 
       {/* ── Dropdown menú móvil ── */}
       <div className={`sidebar-mobile-menu${menuOpen ? ' open' : ''}`} role="navigation">
-        {visibleNav.map(({ to, icon: Icon, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
-            onClick={() => setMenuOpen(false)}
-          >
-            <Icon size={18} className="sidebar-link-icon" />
-            <span>{label}</span>
-            {isNew(to) && <span className="nav-dot" title="Hay algo nuevo" />}
-          </NavLink>
-        ))}
+        {renderNav(() => setMenuOpen(false))}
 
         {/* Footer en el dropdown: info usuario + logout */}
         <div className="sidebar-mobile-footer">

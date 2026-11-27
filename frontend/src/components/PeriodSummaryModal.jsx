@@ -94,7 +94,7 @@ export default function PeriodSummaryModal({ open, onClose, from, to }) {
   return (
     <Modal open={open} onClose={onClose} size="xl" title="Resumen del periodo"
       footer={data && <>
-        <Button variant="secondary" icon={<Download size={15} />} onClick={download}>Descargar CSV</Button>
+        <Button variant="secondary" icon={<Download size={15} />} onClick={download}>Descargar para Excel</Button>
         <Button icon={copied ? <Check size={15} /> : <Copy size={15} />} onClick={copy}>{copied ? 'Copiado' : 'Copiar texto'}</Button>
       </>}>
       {error && <div className="error-text">{error}</div>}

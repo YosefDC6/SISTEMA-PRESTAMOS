@@ -59,6 +59,17 @@ Para cambiar el nombre usa `MDNS_NOMBRE=otro` en `backend/.env`; para apagarlo, 
 > Si Windows pregunta por el firewall al arrancar, permite el acceso en **redes privadas**
 > (puerto 3001 y mDNS 5353/UDP). No lo permitas en redes públicas.
 
+## Para quien siga con el proyecto
+
+- Cada sección del panel tiene un bloque **"¿Para qué sirve esta sección y cómo se usa?"**. Su texto
+  está todo en `frontend/src/utils/sectionHelp.js`: si cambias cómo funciona una pantalla, actualiza ahí
+  su explicación (también es la descripción que sale al pasar el mouse en el menú).
+- **Reportes** tiene su propia sección en el menú: se elige el periodo y se descarga cada reporte para
+  abrirlo en Excel, o se abre el *Resumen del periodo* con el texto listo para el reporte bimestral.
+- **Borrar cuentas**: en Usuarios, una cuenta desactivada (o un registro de alumno pendiente) muestra el
+  botón de borrar. Se pide escribir el usuario o número de control para confirmar. Un alumno con material
+  sin devolver no se puede borrar; sus préstamos ya devueltos se conservan sin sus datos personales.
+
 ## QR para los salones y seguridad
 
 En **QR para salones** (menú del admin) se imprimen carteles con un QR por aula. Al escanearlo, el

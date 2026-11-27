@@ -24,6 +24,7 @@ import NewOrder from './pages/Student/NewOrder';
 import MyOrders from './pages/Student/MyOrders';
 import StudentEntry from './pages/Student/StudentEntry';
 import QrPosters from './pages/QrPosters/QrPosters';
+import Reports from './pages/Reports/Reports';
 
 const Loading = () => <div className="flex-center" style={{ height: '100vh' }}><span className="spinner spinner-lg" /></div>;
 
@@ -95,6 +96,7 @@ function AppRoutes() {
       <Route path="/categories" element={<PrivateRoute adminOnly><Layout><Categories /></Layout></PrivateRoute>} />
       <Route path="/history" element={<PrivateRoute adminOnly><Layout><HistoryPage /></Layout></PrivateRoute>} />
       <Route path="/backup" element={<PrivateRoute adminOnly><Layout><Backup /></Layout></PrivateRoute>} />
+      <Route path="/reports" element={<PrivateRoute><Layout><Reports /></Layout></PrivateRoute>} />
       <Route path="/qr" element={<PrivateRoute adminOnly><Layout><QrPosters /></Layout></PrivateRoute>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />

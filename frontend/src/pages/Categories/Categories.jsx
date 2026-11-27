@@ -5,6 +5,7 @@ import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import Badge from '../../components/ui/Badge';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 function CategoryModal({ open, onClose, onSaved, category }) {
   const [form, setForm] = useState({ name: '', description: '' });
   const [loading, setLoading] = useState(false);
@@ -66,6 +67,7 @@ export default function Categories() {
           <p className="page-subtitle">{cats.length} categoría(s)</p></div>
         <Button icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>Nueva categoría</Button>
       </div>
+      <SectionHelp section="/categories" />
 
       {loading ? (
         <div className="flex-center" style={{ padding: 60 }}><span className="spinner spinner-lg" /></div>

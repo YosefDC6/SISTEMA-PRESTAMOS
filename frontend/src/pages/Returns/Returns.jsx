@@ -7,6 +7,7 @@ import LoanDetail from '../Loans/LoanDetail';
 import { formatDateTime } from '../../utils/dates';
 import './Returns.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 export default function Returns() {
   const [loans, setLoans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -39,6 +40,7 @@ export default function Returns() {
         <h1 className="page-title">Devoluciones</h1>
         <p className="page-subtitle">Selecciona un préstamo abierto para registrar la devolución</p>
       </div>
+      <SectionHelp section="/returns" />
 
       <div className="inv-filters">
         <div className="inv-search-wrap">

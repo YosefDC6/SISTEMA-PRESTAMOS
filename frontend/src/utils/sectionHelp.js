@@ -1,0 +1,133 @@
+// ─────────────────────────────────────────────────────────────────────
+// Ayuda de cada sección del panel ("¿Para qué sirve? ¿Cómo se usa?").
+//
+// Está toda en este archivo para que sea fácil de mantener: si cambias
+// cómo funciona una pantalla, actualiza aquí su texto.
+//   menu:  frase corta que aparece al pasar el mouse en el menú lateral
+//   what:  para qué sirve la sección (1–2 frases)
+//   steps: pasos para el uso más común
+//   tips:  detalles que conviene saber (opcional)
+// ─────────────────────────────────────────────────────────────────────
+
+export const SECTION_HELP = {
+  '/': {
+    menu: 'Resumen del día: qué está prestado, qué venció y qué falta',
+    what: 'Es la pantalla de inicio: muestra de un vistazo cómo está el laboratorio hoy.',
+    steps: [
+      'Revisa los números de arriba: material disponible, préstamos abiertos, pedidos pendientes y lo que está en revisión o fuera de servicio. Da clic en uno para ver el detalle.',
+      'Si hay préstamos vencidos aparece un aviso rojo: "Ver vencidos" te lleva a la lista.',
+      'Revisa "Stock bajo" para saber qué material se está acabando.',
+    ],
+    tips: ['La información se actualiza sola cada minuto; también puedes darle a "Actualizar".'],
+  },
+  '/orders': {
+    menu: 'Pedidos que los alumnos hacen desde su celular',
+    what: 'Aquí llegan los pedidos que los alumnos hacen desde el portal de estudiantes (o escaneando el QR del salón).',
+    steps: [
+      'Abre un pedido pendiente para ver qué material pide y para qué aula.',
+      'Si hay material, dale "Aprobar": el material se aparta y al alumno le llega un aviso para que pase por él.',
+      'Si no se puede, dale "Rechazar" y escribe el motivo: el alumno lo verá en su aviso.',
+      'Cuando el alumno llegue, entrégale el material; el préstamo ya está registrado en "Préstamos".',
+    ],
+    tips: ['Te llega una notificación en la campana cada vez que entra un pedido nuevo.'],
+  },
+  '/loans': {
+    menu: 'Registrar y consultar material prestado',
+    what: 'Todo el material que está fuera del laboratorio. Aquí también registras un préstamo cuando el alumno viene en persona.',
+    steps: [
+      'Para prestar en ventanilla: "Nuevo préstamo", escanea o busca los artículos y escribe el número de control del alumno.',
+      'Elige la fecha límite de devolución (si la dejas vacía, vence hoy a las 23:59).',
+      'Usa el filtro de estado (por ejemplo "Vencidos") y el buscador para encontrar un préstamo.',
+    ],
+    tips: ['Los préstamos que vienen de un pedido aprobado aparecen aquí solos.'],
+  },
+  '/paper': {
+    menu: 'Capturar préstamos desde la foto del formato impreso',
+    what: 'Para cuando el alumno llenó el formato de papel de "Solicitud de material": tomas la foto y el sistema captura el préstamo.',
+    steps: [
+      'Dale "Tomar foto" (o "Elegir imágenes" si ya tienes las fotos).',
+      'Dale "Leer solicitudes" y revisa que los datos leídos sean correctos.',
+      'Corrige lo que haga falta y dale "Guardar": se crea el préstamo con la foto adjunta.',
+    ],
+    tips: ['La foto se guarda en una carpeta privada; solo la ve el personal.'],
+  },
+  '/returns': {
+    menu: 'Recibir el material que regresan los alumnos',
+    what: 'Cuando un alumno regresa material, aquí se registra la devolución y en qué estado llegó.',
+    steps: [
+      'Busca el préstamo abierto del alumno (por número de control, nombre o número de préstamo) y dale clic.',
+      'Marca cuántas piezas regresó y su estado: funcional, dañado, incompleto o por revisión.',
+      'Guarda: el material funcional vuelve a estar disponible para prestar.',
+    ],
+    tips: ['Las piezas dañadas o incompletas aparecen en el reporte "Daños y faltantes".'],
+  },
+  '/inventory': {
+    menu: 'Material que los alumnos pueden pedir',
+    what: 'El catálogo de material para préstamo: lo que los alumnos ven en el portal y pueden pedir.',
+    steps: [
+      'Agrega material con "Nuevo artículo": nombre, categoría y cuántas piezas hay.',
+      'Pon un "stock mínimo" para que el sistema te avise cuando queden pocas.',
+      'Selecciona artículos y dale "Etiquetas" para imprimir sus códigos de barras.',
+      'En las acciones de cada artículo puedes revisar piezas en revisión o dañadas y cambiar su estado.',
+    ],
+    tips: ['"Dar de baja" lo oculta del catálogo sin borrar su historial.'],
+  },
+  '/lab-inventory': {
+    menu: 'Todo lo que hay en el laboratorio (solo personal)',
+    what: 'El inventario completo del laboratorio: equipo, mobiliario y material, se preste o no. Los alumnos no lo ven.',
+    steps: [
+      'Agrega registros uno por uno con "Nuevo registro", o sube tu lista con "Importar CSV / Excel".',
+      'Filtra por categoría, ubicación o estado para encontrar algo.',
+      'Si algo se puede prestar, usa "Habilitar para préstamo" en sus acciones y pasará al inventario de préstamos.',
+    ],
+    tips: ['"Descargar para Excel" baja toda la lista para revisarla o imprimirla.'],
+  },
+  '/reports': {
+    menu: 'Descargar información para Excel y reportes bimestrales',
+    what: 'Aquí sacas las cifras del laboratorio sin contar a mano: para tu reporte bimestral o para revisar a detalle en Excel.',
+    steps: [
+      'Elige el periodo (por ejemplo, "Bimestre").',
+      'Para tu reporte bimestral, abre "Resumen del periodo" y copia el texto ya redactado.',
+      'Para revisar a detalle, descarga el reporte que necesites y ábrelo con Excel.',
+    ],
+  },
+  '/users': {
+    menu: 'Cuentas del personal, alumnos y equipos autorizados',
+    what: 'Administra quién puede entrar al sistema: personal del laboratorio, alumnos y los equipos desde donde el personal puede entrar.',
+    steps: [
+      'Personal: crea cuentas para auxiliares y administradores.',
+      'Estudiantes: activa las cuentas nuevas (revisa que el número de control sea de verdad de esa persona).',
+      'Equipos del personal: aprueba solo los equipos que sepas de quién son.',
+    ],
+    tips: [
+      'Para borrar una cuenta por completo, primero desactívala; luego aparece el botón de borrar.',
+      'Un alumno con material sin devolver no se puede borrar.',
+    ],
+  },
+  '/categories': {
+    menu: 'Grupos para ordenar el material',
+    what: 'Las categorías agrupan el material (cables, routers, herramientas…) para encontrarlo más rápido.',
+    steps: ['Crea una categoría con "Nueva categoría".', 'Asígnala al agregar o editar artículos del inventario.'],
+  },
+  '/history': {
+    menu: 'Bitácora de todo lo que se hace en el sistema',
+    what: 'Registro de quién hizo qué y cuándo: préstamos, devoluciones, cambios al inventario, cuentas, etc.',
+    steps: ['Filtra por persona, tipo de registro o fechas.', 'Úsalo para aclarar dudas: "¿quién registró este préstamo?".'],
+    tips: ['La bitácora no se puede editar ni borrar desde el sistema.'],
+  },
+  '/qr': {
+    menu: 'Carteles con QR para pegar en los salones',
+    what: 'Imprime carteles con un código QR por aula para que los alumnos entren al portal desde su celular.',
+    steps: [
+      'Elige la dirección (la recomendada es la que no cambia) y las aulas.',
+      'Dale "Imprimir": sale un cartel por hoja.',
+      'Antes de pegarlos, escanea uno con un celular para comprobar que abre.',
+    ],
+  },
+  '/backup': {
+    menu: 'Respaldar la base de datos',
+    what: 'Descarga una copia de toda la información del sistema por si algo falla con la computadora.',
+    steps: ['Dale "Generar y Descargar Backup" al menos una vez por semana.', 'Guarda el archivo fuera de la computadora del laboratorio (USB o nube).'],
+    tips: ['Un respaldo tiene datos personales de los alumnos: guárdalo en un lugar seguro.'],
+  },
+};

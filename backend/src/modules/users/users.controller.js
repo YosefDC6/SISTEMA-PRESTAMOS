@@ -1,6 +1,8 @@
 import bcrypt from 'bcrypt';
 import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
+import { scrubAuditValues } from '../../utils/scrub.js';
+import { deleteStoredImage } from '../../utils/images.js';
 
 export const listUsers = async (req, res, next) => {
   try {
@@ -82,6 +84,52 @@ export const toggleStatus = async (req, res, next) => {
     await logAudit(req.user.id, newStatus === 'active' ? 'activate_user' : 'deactivate_user', 'user', id, { status: newStatus });
     res.json(result.rows[0]);
   } catch (err) { next(err); }
+};
+
+// ─── Borrar la cuenta del personal por completo ─────────────────────
+// Solo cuentas desactivadas y nunca la propia. Lo que esa persona registró
+// (préstamos, devoluciones) se conserva; en el historial aparece como
+// "cuenta eliminada".
+export const deleteUser = async (req, res, next) => {
+  let client;
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: 'Usuario no encontrado.' });
+    if (id === req.user.id) return res.status(400).json({ error: 'No puedes borrar tu propia cuenta.' });
+
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const u = (await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!u) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Usuario no encontrado.' }); }
+    if (String(req.body?.confirm || '').trim() !== u.username) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Para confirmar, escribe el nombre de usuario exacto de la cuenta.' });
+    }
+    if (u.status === 'active') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Primero desactiva la cuenta; después podrás borrarla.' });
+    }
+    if (u.role === 'admin') {
+      const admins = (await client.query("SELECT COUNT(*)::int AS n FROM users WHERE role = 'admin' AND status = 'active' AND id <> $1", [id])).rows[0].n;
+      if (!admins) { await client.query('ROLLBACK'); return res.status(400).json({ error: 'No se puede borrar: no quedaría ningún administrador activo.' }); }
+    }
+
+    await scrubAuditValues(client, [u.username, u.full_name]);
+    // Sus acciones quedan en la bitácora marcadas como de una cuenta eliminada
+    await client.query(
+      `UPDATE audit_log SET detail = COALESCE(detail, '{}'::jsonb) || '{"_actor": "eliminada"}'::jsonb WHERE user_id = $1`, [id]);
+    await client.query('DELETE FROM users WHERE id = $1', [id]);
+    await client.query('COMMIT');
+    if (u.avatar_url) await deleteStoredImage(u.avatar_url).catch(() => {});
+
+    await logAudit(req.user.id, 'delete_user', 'user', id, { role: u.role });
+    res.json({ message: 'Cuenta borrada por completo.' });
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client?.release();
+  }
 };
 
 export const resetPassword = async (req, res, next) => {

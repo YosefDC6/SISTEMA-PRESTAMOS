@@ -9,6 +9,7 @@ import { devicesAPI } from '../../api/devices';
 import { makeQR, qrToSvgPath } from '../../utils/qrcode';
 import './QrPosters.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 const SALONES = [
   { value: 'A', label: 'Aula A' },
   { value: 'B', label: 'Aula B' },
@@ -122,6 +123,7 @@ export default function QrPosters() {
           Imprimir {ordered.length > 1 ? `${ordered.length} carteles` : 'cartel'}
         </Button>
       </div>
+      <SectionHelp section="/qr" />
 
       <div className="qr-layout">
         <div className="qr-options qr-no-print">

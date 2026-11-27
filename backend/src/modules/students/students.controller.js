@@ -10,6 +10,7 @@ import { checkSoon } from '../notifications/notifications.service.js';
 import { startStudentSession, renewStudentSession, revokeStudentSessions } from './studentSessions.js';
 import { STUDENT_CATEGORIES } from './studentNotifications.js';
 import { lockedMinutes, registerFailure, clearFailures, lockedMessage } from '../../utils/loginGuard.js';
+import { scrubAuditValues } from '../../utils/scrub.js';
 
 // Las cuentas nuevas quedan "pendientes" hasta que el personal las active desde
 // Usuarios → Estudiantes (así nadie se registra con el número de control de
@@ -361,6 +362,58 @@ export const toggleStudentStatus = async (req, res, next) => {
     await logAudit(req.user.id, newStatus === 'active' ? 'activate_student' : 'deactivate_student', 'student', id, { status: newStatus });
     res.json(result.rows[0]);
   } catch (err) { next(err); }
+};
+
+// ─── ADMIN: Borrar la cuenta por completo ───────────────────────────
+// Solo cuentas desactivadas o registros pendientes, y sin material prestado.
+// Se borran la cuenta, sus pedidos, sesiones y avisos. Los préstamos ya
+// devueltos se conservan para el conteo de material, pero sin su nombre ni
+// número de control; la bitácora también se limpia de sus datos.
+export const deleteStudent = async (req, res, next) => {
+  let client;
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) throw notFound('Estudiante no encontrado.');
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const s = (await client.query('SELECT * FROM students WHERE id = $1 FOR UPDATE', [id])).rows[0];
+    if (!s) throw notFound('Estudiante no encontrado.');
+    if (String(req.body?.confirm || '').trim() !== s.control_number)
+      throw badRequest('Para confirmar, escribe el número de control exacto de la cuenta.');
+    if (s.status === 'active')
+      throw badRequest('Primero desactiva la cuenta; después podrás borrarla.');
+
+    const open = (await client.query(
+      `SELECT COUNT(*)::int AS n FROM loans
+        WHERE status <> 'returned' AND (student_db_id = $1 OR (student_db_id IS NULL AND student_id = $2))`,
+      [id, s.control_number])).rows[0].n;
+    if (open) throw badRequest(`No se puede borrar: tiene ${open} préstamo(s) con material sin devolver.`);
+
+    const loans = await client.query(
+      `UPDATE loans SET student_id = '(eliminado)', student_db_id = NULL,
+              requester_name = CASE WHEN requester_name IS NULL THEN NULL ELSE '(eliminado)' END,
+              requester_career = NULL
+        WHERE student_db_id = $1 OR (student_db_id IS NULL AND student_id = $2)`,
+      [id, s.control_number]);
+    const orders = await client.query('DELETE FROM orders WHERE student_id = $1', [id]);
+    await scrubAuditValues(client, [s.control_number, s.full_name]);
+    await client.query('DELETE FROM students WHERE id = $1', [id]);
+    await client.query('COMMIT');
+
+    await logAudit(req.user.id, 'delete_student', 'student', id, {
+      loans_kept: loans.rowCount, orders_deleted: orders.rowCount,
+    });
+    res.json({
+      message: 'Cuenta borrada por completo.',
+      loans_kept: loans.rowCount,
+      orders_deleted: orders.rowCount,
+    });
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client?.release();
+  }
 };
 
 export const requestResetPassword = async (req, res, next) => {

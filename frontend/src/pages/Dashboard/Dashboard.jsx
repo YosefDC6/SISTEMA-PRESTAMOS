@@ -5,10 +5,10 @@ import { inventoryAPI } from '../../api/inventory';
 import { useAuth } from '../../context/AuthContext';
 import Badge from '../../components/ui/Badge';
 import DueDate from '../../components/ui/DueDate';
-import ReportsPanel from '../../components/ReportsPanel';
 import { ACTION_LABELS } from '../../utils/auditLabels';
 import './Dashboard.css';
 
+import SectionHelp from '../../components/ui/SectionHelp';
 function StatCard({ icon: Icon, label, value, color, sub, onClick }) {
   return (
     <div
@@ -67,9 +67,9 @@ export default function Dashboard() {
     <div className="animate-fade-in">
       <div className="flex-between" style={{ marginBottom: 28 }}>
         <div>
-          <h1 className="page-title">Dashboard</h1>
+          <h1 className="page-title">Inicio</h1>
           <p className="page-subtitle">
-            Resumen general del laboratorio
+            Cómo está el laboratorio hoy
             {updatedAt && <> · actualizado {updatedAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</>}
           </p>
         </div>
@@ -77,6 +77,7 @@ export default function Dashboard() {
           {loading ? <span className="spinner" style={{ width: 14, height: 14 }} /> : null} Actualizar
         </button>
       </div>
+      <SectionHelp section="/" />
 
       {stats.overdue_loans > 0 && (
         <div className="alert-banner alert-banner--danger">
@@ -223,7 +224,10 @@ export default function Dashboard() {
           <div className="dash-card-header">
             <h2 className="dash-card-title">Reportes</h2>
           </div>
-          <ReportsPanel />
+          <div className="dash-reports-link">
+            <p>Descarga la lista de préstamos, el material más usado, daños y vencidos para abrirlos en Excel, o genera el <strong>resumen del periodo</strong> con el texto listo para tu reporte bimestral.</p>
+            <button className="btn btn-primary" onClick={() => navigate('/reports')}>Ir a Reportes</button>
+          </div>
         </div>
 
         {isAdmin && (
