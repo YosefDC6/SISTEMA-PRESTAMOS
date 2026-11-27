@@ -79,6 +79,15 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Textos largos ya no se salen de cartas, recuadros, insignias ni botones; las tablas se desplazan
   horizontalmente dentro de su recuadro en pantallas chicas.
 
+## Solicitudes en papel
+
+- Migración `008_solicitudes_papel`: `loans.source`, `requester_name`, `requester_career`, `request_image`
+  y tabla `form_materials` (material impreso → artículo).
+- `/api/paper`: materiales del formato, `POST /loans` (modo `active` o `historical`), foto privada de la solicitud.
+- `utils/slipReader.js`: detección de esquinas, corrección de perspectiva, alineación con las líneas de la
+  tabla y detección de tinta por casilla (sin librerías, en el navegador).
+- Préstamos sin estudiante registrado muestran el nombre escrito en la solicitud; la búsqueda acepta nombre.
+
 ## Avisos, historial, resumen bimestral y modo oscuro
 
 - `GET /api/students/me/loans` y aviso de fecha límite en el portal del estudiante.

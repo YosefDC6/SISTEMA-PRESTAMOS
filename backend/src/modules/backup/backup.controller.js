@@ -21,6 +21,7 @@ const TABLES = [
   'loan_items',
   'returns',
   'return_items',
+  'form_materials',
   'audit_log'
 ];
 

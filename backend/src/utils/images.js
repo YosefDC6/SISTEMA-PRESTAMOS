@@ -79,3 +79,39 @@ export async function deleteStoredImage(value) {
   if (!full.startsWith(UPLOADS_DIR + path.sep)) return; // evita salir de la carpeta
   await fs.unlink(full).catch(() => {});
 }
+
+// ── Fotos privadas (solicitudes firmadas) ──────────────────────────
+// No se sirven como archivos públicos: solo por una ruta que pide sesión.
+export const PRIVATE_DIR = process.env.PRIVATE_UPLOADS_DIR
+  ? path.resolve(process.env.PRIVATE_UPLOADS_DIR)
+  : path.resolve(__dirname, '../../private_uploads');
+
+const PRIVATE_MAX_BYTES = 1200 * 1024;
+const SAFE_NAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
+/** Guarda una data URL (JPG/PNG/WEBP) en la carpeta privada; regresa el nombre del archivo. */
+export async function storePrivateImage(value, folder) {
+  const m = typeof value === 'string' && value.match(/^data:([a-z/+.-]+);base64,(.+)$/i);
+  if (!m) throw badRequest('Formato de imagen inválido.');
+  const ext = TYPES[m[1].toLowerCase()];
+  if (!ext || ext === 'gif') throw badRequest('Tipo de imagen no permitido. Usa JPG, PNG o WEBP.');
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > PRIVATE_MAX_BYTES) throw badRequest('La foto es demasiado grande (máximo 1.2 MB).');
+  if (!looksLikeImage(buf, ext)) throw badRequest('El archivo no es una imagen válida.');
+  const dir = path.join(PRIVATE_DIR, folder);
+  await fs.mkdir(dir, { recursive: true });
+  const name = `${crypto.randomUUID()}.${ext}`;
+  await fs.writeFile(path.join(dir, name), buf);
+  return name;
+}
+
+/** Ruta absoluta de una foto privada (null si el nombre no es válido). */
+export function privateImagePath(folder, name) {
+  if (typeof name !== 'string' || !SAFE_NAME.test(name)) return null;
+  return path.join(PRIVATE_DIR, folder, name);
+}
+
+export async function deletePrivateImage(folder, name) {
+  const p = privateImagePath(folder, name);
+  if (p) await fs.unlink(p).catch(() => {});
+}

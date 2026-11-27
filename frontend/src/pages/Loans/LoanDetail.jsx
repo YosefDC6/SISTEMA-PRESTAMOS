@@ -9,6 +9,7 @@ import Badge from '../../components/ui/Badge';
 import DueDate from '../../components/ui/DueDate';
 import { toLocalInput, fromLocalInput, formatDateTime } from '../../utils/dates';
 import { RotateCcw, Plus, Trash2, Edit, Search } from 'lucide-react';
+import RequestPhoto from '../../components/RequestPhoto';
 import './Loans.css';
 
 const CONDITIONS = [
@@ -279,6 +280,8 @@ export default function LoanDetail({ loanId, onClose }) {
               )}
               <div className="detail-info-grid">
                 <div><span className="detail-label">No. Control</span><span className="detail-value">{loan.student_id}</span></div>
+                {loan.source === 'paper' && <div><span className="detail-label">Origen</span><span className="detail-value">Solicitud en papel</span></div>}
+                {loan.requester_career && !loan.student_db_id && <div><span className="detail-label">Carrera</span><span className="detail-value">{loan.requester_career}</span></div>}
                 {loan.student_name && <div><span className="detail-label">Estudiante</span><span className="detail-value">{loan.student_name}</span></div>}
                 <div><span className="detail-label">Aula</span><span className="detail-value">{loan.classroom === 'other' ? loan.classroom_description : `Aula ${loan.classroom}`}</span></div>
                 <div><span className="detail-label">Responsable</span><span className="detail-value">{loan.user_name}</span></div>
@@ -287,6 +290,7 @@ export default function LoanDetail({ loanId, onClose }) {
                 <div><span className="detail-label">Estado</span><Badge value={loan.status} /></div>
                 {loan.order_id && <div><span className="detail-label">Pedido</span><span className="detail-value">#{loan.order_id}</span></div>}
                 {loan.notes && <div style={{ gridColumn: '1/-1' }}><span className="detail-label">Notas</span><span className="detail-value">{loan.notes}</span></div>}
+                {isStaff && <RequestPhoto loan={loan} onChanged={load} />}
               </div>
 
               <div className="divider" />

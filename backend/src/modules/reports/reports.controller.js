@@ -44,7 +44,7 @@ export const loansReport = async (req, res, next) => {
     const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
     const rows = (await pool.query(
       `SELECT l.id AS loan_id, l.created_at, l.due_date, l.status, l.student_id,
-              s.full_name AS student_name, s.career, s.group_name,
+              COALESCE(s.full_name, l.requester_name) AS student_name, COALESCE(s.career, l.requester_career) AS career, s.group_name,
               l.classroom, l.classroom_description, u.full_name AS staff_name,
               i.code, i.name AS item_name, li.quantity, li.returned_qty,
               ${overdueExpr('l')} AS is_overdue, l.order_id
@@ -123,7 +123,7 @@ export const damagesReport = async (req, res, next) => {
     const { conds, params } = dateRange(req.query, 'r.created_at');
     const where = ["ri.condition <> 'functional'", ...conds].join(' AND ');
     const rows = (await pool.query(
-      `SELECT r.created_at, r.loan_id, l.student_id, s.full_name AS student_name,
+      `SELECT r.created_at, r.loan_id, l.student_id, COALESCE(s.full_name, l.requester_name) AS student_name,
               i.code, i.name AS item_name, ri.quantity_returned, ri.condition,
               r.notes, u.full_name AS staff_name
        FROM return_items ri
@@ -157,8 +157,8 @@ export const damagesReport = async (req, res, next) => {
 export const overdueReport = async (req, res, next) => {
   try {
     const rows = (await pool.query(
-      `SELECT l.id, l.created_at, l.due_date, l.student_id, s.full_name AS student_name,
-              s.career, s.group_name, l.classroom, l.classroom_description,
+      `SELECT l.id, l.created_at, l.due_date, l.student_id, COALESCE(s.full_name, l.requester_name) AS student_name,
+              COALESCE(s.career, l.requester_career) AS career, s.group_name, l.classroom, l.classroom_description,
               string_agg(i.name || ' ×' || (li.quantity - li.returned_qty), '; ' ORDER BY i.name)
                 FILTER (WHERE li.quantity - li.returned_qty > 0) AS pending_items
        FROM loans l

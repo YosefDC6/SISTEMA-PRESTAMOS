@@ -148,4 +148,28 @@ export const migrations = [
       CREATE INDEX IF NOT EXISTS idx_assets_loan_item ON lab_assets(loan_item_id);
     `,
   },
+  {
+    // Solicitudes en papel: préstamos capturados desde la foto del formato
+    // (nuevos o históricos), su foto y a qué artículo corresponde cada
+    // material impreso del formato.
+    id: '008_solicitudes_papel',
+    sql: `
+      ALTER TABLE loans ADD COLUMN IF NOT EXISTS source VARCHAR(10) NOT NULL DEFAULT 'system';
+      ALTER TABLE loans ADD COLUMN IF NOT EXISTS requester_name VARCHAR(255);
+      ALTER TABLE loans ADD COLUMN IF NOT EXISTS requester_career VARCHAR(150);
+      ALTER TABLE loans ADD COLUMN IF NOT EXISTS request_image VARCHAR(100);
+      DO $$ BEGIN
+        ALTER TABLE loans ADD CONSTRAINT loans_source_check CHECK (source IN ('system', 'paper'));
+      EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+      CREATE TABLE IF NOT EXISTS form_materials (
+        position INTEGER PRIMARY KEY CHECK (position BETWEEN 0 AND 9),
+        label VARCHAR(100) NOT NULL,
+        item_id INTEGER REFERENCES items(id) ON DELETE SET NULL
+      );
+      INSERT INTO form_materials (position, label) VALUES
+        (0, 'Cable directo'), (1, 'Cable cruzado'), (2, 'Cable consola'), (3, 'Cable HDMI'), (4, 'Cable VGA'),
+        (5, 'Rack Cisco'), (6, 'Bocinas'), (7, 'Access point'), (8, 'Pinza para ponchar'), (9, 'Multímetro')
+      ON CONFLICT (position) DO NOTHING;
+    `,
+  },
 ];

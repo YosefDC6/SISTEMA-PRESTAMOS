@@ -129,6 +129,11 @@ CREATE TABLE IF NOT EXISTS loans (
     CHECK (status IN ('active', 'returned', 'partial')),
   notes TEXT,
   due_date TIMESTAMP WITH TIME ZONE,
+  -- 'paper': capturado desde la foto de una Solicitud en papel
+  source VARCHAR(10) NOT NULL DEFAULT 'system' CONSTRAINT loans_source_check CHECK (source IN ('system', 'paper')),
+  requester_name VARCHAR(255),      -- nombre escrito en la solicitud (si no hay estudiante registrado)
+  requester_career VARCHAR(150),
+  request_image VARCHAR(100),       -- foto de la solicitud (carpeta privada, ver utils/images.js)
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -158,6 +163,17 @@ CREATE TABLE IF NOT EXISTS return_items (
   condition VARCHAR(30) NOT NULL
     CHECK (condition IN ('functional', 'damaged', 'incomplete', 'review'))
 );
+
+-- Materiales impresos en el formato de Solicitud → artículo del inventario de préstamos
+CREATE TABLE IF NOT EXISTS form_materials (
+  position INTEGER PRIMARY KEY CHECK (position BETWEEN 0 AND 9),
+  label VARCHAR(100) NOT NULL,
+  item_id INTEGER REFERENCES items(id) ON DELETE SET NULL
+);
+INSERT INTO form_materials (position, label) VALUES
+  (0, 'Cable directo'), (1, 'Cable cruzado'), (2, 'Cable consola'), (3, 'Cable HDMI'), (4, 'Cable VGA'),
+  (5, 'Rack Cisco'), (6, 'Bocinas'), (7, 'Access point'), (8, 'Pinza para ponchar'), (9, 'Multímetro')
+ON CONFLICT (position) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS audit_log (
   id SERIAL PRIMARY KEY,

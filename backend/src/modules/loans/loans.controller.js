@@ -25,7 +25,7 @@ export const listLoans = async (req, res, next) => {
       conditions.push(`l.status = $${idx}`); params.push(status); idx++;
     }
     if (overdue === 'true') conditions.push(overdueExpr('l'));
-    if (student_id) { conditions.push(`l.student_id ILIKE $${idx}`); params.push(`%${student_id}%`); idx++; }
+    if (student_id) { conditions.push(`(l.student_id ILIKE $${idx} OR l.requester_name ILIKE $${idx} OR s.full_name ILIKE $${idx})`); params.push(`%${student_id}%`); idx++; }
     if (from) { conditions.push(`l.created_at >= $${idx}`); params.push(parseOptionalDate(from, 'La fecha inicial')); idx++; }
     if (to) { conditions.push(`l.created_at <= $${idx}`); params.push(parseOptionalDate(to, 'La fecha final')); idx++; }
 
@@ -33,13 +33,13 @@ export const listLoans = async (req, res, next) => {
     const page = parsePagination(req.query);
     let pageSql = '';
     if (page) {
-      const total = await pool.query(`SELECT COUNT(*)::int AS n FROM loans l ${where}`, params);
+      const total = await pool.query(`SELECT COUNT(*)::int AS n FROM loans l LEFT JOIN students s ON l.student_db_id = s.id ${where}`, params);
       res.set('X-Total-Count', String(total.rows[0].n));
       pageSql = `LIMIT ${page.limit} OFFSET ${page.offset}`;
     }
 
     const result = await pool.query(
-      `SELECT l.*, u.full_name AS user_name, s.full_name AS student_name,
+      `SELECT l.*, u.full_name AS user_name, COALESCE(s.full_name, l.requester_name) AS student_name,
               ${overdueExpr('l')} AS is_overdue,
               COUNT(li.id)::int AS item_count,
               COALESCE(SUM(li.quantity), 0)::int AS total_items,
@@ -64,7 +64,7 @@ export const getLoan = async (req, res, next) => {
     if (!id) throw notFound('Préstamo no encontrado.');
 
     const loan = await pool.query(
-      `SELECT l.*, u.full_name AS user_name, s.full_name AS student_name,
+      `SELECT l.*, u.full_name AS user_name, COALESCE(s.full_name, l.requester_name) AS student_name,
               ${overdueExpr('l')} AS is_overdue
        FROM loans l
        LEFT JOIN users u ON l.user_id = u.id

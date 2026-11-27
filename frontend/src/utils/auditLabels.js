@@ -17,4 +17,6 @@ export const ACTION_LABELS = {
   import_items: 'Inventario de préstamos importado', create_asset: 'Registro agregado al inventario general',
   update_asset: 'Registro del inventario general editado', delete_asset: 'Registro del inventario general eliminado',
   import_assets: 'Inventario general importado', asset_to_loan: 'Habilitado para préstamo desde el inventario general',
+  create_loan_paper: 'Préstamo capturado de solicitud en papel', attach_request_image: 'Foto de solicitud adjuntada',
+  update_form_materials: 'Materiales del formato actualizados',
 };

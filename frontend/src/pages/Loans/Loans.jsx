@@ -52,7 +52,7 @@ export default function Loans() {
       <div className="inv-filters">
         <div className="inv-search-wrap">
           <Search size={16} className="inv-search-icon" />
-          <input className="form-input inv-search" placeholder="Buscar por número de control..."
+          <input className="form-input inv-search" placeholder="Buscar por número de control o nombre..."
             value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <select className="form-input form-select inv-filter-sel" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
@@ -85,6 +85,7 @@ export default function Loans() {
                   <td>
                     <strong>{l.student_id}</strong>
                     {l.student_name && <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{l.student_name}</div>}
+                    {l.source === 'paper' && <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>📄 Solicitud en papel</div>}
                   </td>
                   <td>{l.classroom === 'other' ? l.classroom_description : `Aula ${l.classroom}`}</td>
                   <td>

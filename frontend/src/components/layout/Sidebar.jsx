@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard, Package, ArrowLeftRight, RotateCcw,
   Users, History, Tag, LogOut, Network, UserCog, ClipboardList,
-  ChevronDown, Database, Warehouse
+  ChevronDown, Database, Warehouse, ScanLine
 } from 'lucide-react';
 import ProfileModal from '../ui/ProfileModal';
 import ThemeToggle from '../ThemeToggle';
@@ -15,6 +15,7 @@ const navItems = [
   { to: '/inventory', icon: Package, label: 'Inventario préstamos' },
   { to: '/lab-inventory', icon: Warehouse, label: 'Inventario general' },
   { to: '/loans', icon: ArrowLeftRight, label: 'Préstamos' },
+  { to: '/paper', icon: ScanLine, label: 'Solicitudes en papel' },
   { to: '/returns', icon: RotateCcw, label: 'Devoluciones' },
   { to: '/orders', icon: ClipboardList, label: 'Pedidos' },
   { to: '/users', icon: Users, label: 'Usuarios', adminOnly: true },

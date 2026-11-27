@@ -91,6 +91,29 @@ Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de 
 - **`prestamos.local` no abre en un equipo**: usa la dirección con IP de la consola; revisa que el firewall permita redes privadas.
 - **`npm install` falla en `bcrypt`**: en Windows instala las "Herramientas de compilación de C++" o cambia a Node 20 LTS.
 
+## Solicitudes en papel
+
+Menú **Solicitudes en papel** (personal). Sirve para el formato impreso "Solicitud de material":
+
+1. Toma foto de la **hoja completa** (10 solicitudes) o de **una solicitud recortada**, o sube escaneos (JPG/PNG).
+   Funciona con la cámara del celular. Mejor sobre una superficie oscura y con buena luz.
+2. El sistema encuentra las esquinas (se pueden ajustar arrastrando los círculos), endereza la foto y
+   **marca en qué casillas de CANT. hay algo escrito**. No lee la letra: tú confirmas las cantidades,
+   el número de control (de la credencial), el nombre y el aula viendo el recorte al lado.
+3. Dos modos:
+   - **Préstamo nuevo**: se registra como cualquier préstamo y descuenta del inventario.
+   - **Solicitudes viejas**: pasan al historial como ya devueltas, con su fecha; no mueven existencias
+     pero cuentan en reportes e historial por artículo. Si no se conoce el número de control queda como `S/N` con el nombre.
+4. La foto de cada solicitud queda guardada con su préstamo (botón *Ver foto* en el detalle). También
+   puedes adjuntar la foto a un préstamo que ya existía.
+
+**Materiales del formato** (solo admin): indica qué artículo del inventario corresponde a cada material
+impreso (Cable directo, Cable cruzado, …). Los renglones de "OTRO(S)" se eligen en cada solicitud.
+
+Todo se procesa en el navegador; las fotos no salen del laboratorio. Se guardan en
+`backend/private_uploads/` (no son públicas: solo se ven con sesión del personal). Esa carpeta no va en la
+copia de seguridad de la base de datos: respáldala aparte si quieres conservar las fotos.
+
 ## Otras funciones
 
 - **Aviso de devolución para estudiantes**: en todo el portal aparece un aviso cuando tienen material vencido

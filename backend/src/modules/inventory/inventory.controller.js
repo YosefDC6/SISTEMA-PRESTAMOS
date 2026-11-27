@@ -83,7 +83,7 @@ export const getItemHistory = async (req, res, next) => {
 
     const loans = (await pool.query(
       `SELECT l.id AS loan_id, l.created_at, l.due_date, l.status, l.classroom, l.classroom_description,
-              l.student_id AS control_number, s.full_name AS student_name, u.full_name AS lent_by,
+              l.student_id AS control_number, COALESCE(s.full_name, l.requester_name) AS student_name, u.full_name AS lent_by,
               ${overdueExpr('l')} AS is_overdue,
               li.quantity, li.returned_qty,
               COALESCE((
@@ -400,7 +400,7 @@ export const getDashboardStats = async (req, res, next) => {
     const openLoansDetail = await pool.query(`
       SELECT l.id, l.student_id, l.classroom, l.classroom_description, l.created_at, l.due_date, l.status,
              ${overdueExpr('l')} AS is_overdue,
-             u.full_name AS user_name, s.full_name AS student_name,
+             u.full_name AS user_name, COALESCE(s.full_name, l.requester_name) AS student_name,
              COUNT(li.id)::int AS item_count
       FROM loans l
       LEFT JOIN users u ON l.user_id = u.id
