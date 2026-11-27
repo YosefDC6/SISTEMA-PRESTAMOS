@@ -17,6 +17,7 @@ export const CATEGORIES = {
   overdue:  { label: 'Préstamos vencidos',     roles: ['admin', 'aux'] },
   stock:    { label: 'Stock bajo',             roles: ['admin', 'aux'] },
   students: { label: 'Cuentas de estudiantes', roles: ['admin'] },
+  security: { label: 'Seguridad',              roles: ['admin'] },
 };
 
 // Los avisos se borran solos después de este tiempo.
@@ -268,10 +269,15 @@ const BADGES_SQL = {
   },
   '/users': {
     roles: ['admin'],
-    sql: `SELECT COUNT(*)::int AS n,
-                 MAX(GREATEST(CASE WHEN status = 'pending' THEN created_at END,
-                              CASE WHEN reset_password_requested THEN reset_requested_at END)) AS latest
-            FROM students WHERE status = 'pending' OR reset_password_requested`,
+    // Cuentas por activar, contraseñas por restablecer y equipos por aprobar
+    sql: `SELECT SUM(n)::int AS n, MAX(latest) AS latest FROM (
+            SELECT COUNT(*) AS n,
+                   MAX(GREATEST(CASE WHEN status = 'pending' THEN created_at END,
+                                CASE WHEN reset_password_requested THEN reset_requested_at END)) AS latest
+              FROM students WHERE status = 'pending' OR reset_password_requested
+            UNION ALL
+            SELECT COUNT(*), MAX(created_at) FROM staff_devices WHERE status = 'pending'
+          ) t`,
   },
 };
 

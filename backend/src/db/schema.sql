@@ -176,6 +176,23 @@ INSERT INTO form_materials (position, label) VALUES
   (5, 'Rack Cisco'), (6, 'Bocinas'), (7, 'Access point'), (8, 'Pinza para ponchar'), (9, 'Multímetro')
 ON CONFLICT (position) DO NOTHING;
 
+-- Equipos autorizados del personal (ver utils/devices.js)
+CREATE TABLE IF NOT EXISTS staff_devices (
+  id SERIAL PRIMARY KEY,
+  secret_hash CHAR(64) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  user_agent VARCHAR(300),
+  status VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'revoked')),
+  requested_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  approved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  approved_at TIMESTAMP WITH TIME ZONE,
+  last_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  last_seen_at TIMESTAMP WITH TIME ZONE,
+  last_ip VARCHAR(64),
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_staff_devices_status ON staff_devices(status);
+
 -- Notificaciones del panel (campana y puntitos del menú; ver modules/notifications).
 CREATE TABLE IF NOT EXISTS notifications (
   id BIGSERIAL PRIMARY KEY,

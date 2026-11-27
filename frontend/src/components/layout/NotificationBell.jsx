@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Bell, ClipboardList, Clock, PackageX, GraduationCap, X } from 'lucide-react';
+import { Bell, ClipboardList, Clock, PackageX, GraduationCap, ShieldAlert, X } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationsContext';
 import './NotificationBell.css';
 
-const ICONS = { orders: ClipboardList, overdue: Clock, stock: PackageX, students: GraduationCap };
+const ICONS = { orders: ClipboardList, overdue: Clock, stock: PackageX, students: GraduationCap, security: ShieldAlert };
 // Al abrir un aviso, la página llega con el filtro que corresponde
 const NAV_STATE = { overdue: { filter: 'overdue' }, stock: { low: true } };
 

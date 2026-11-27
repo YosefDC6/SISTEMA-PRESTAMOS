@@ -59,6 +59,23 @@ Para cambiar el nombre usa `MDNS_NOMBRE=otro` en `backend/.env`; para apagarlo, 
 > Si Windows pregunta por el firewall al arrancar, permite el acceso en **redes privadas**
 > (puerto 3001 y mDNS 5353/UDP). No lo permitas en redes públicas.
 
+## QR para los salones y seguridad
+
+En **QR para salones** (menú del admin) se imprimen carteles con un QR por aula. Al escanearlo, el
+estudiante llega a su portal con el salón ya elegido. El QR no lleva ningún dato secreto: solo la dirección.
+
+Para que nadie se cuele a la administración:
+
+- **Equipos autorizados**: el panel del personal solo abre en equipos aprobados por un admin
+  (*Usuarios → Equipos del personal*). Si alguien entra con una contraseña correcta desde un equipo nuevo,
+  queda *pendiente* y llega un aviso a la campana. La computadora del servidor siempre puede entrar
+  (desde ahí se aprueban los demás). Para apagarlo: `STAFF_DEVICES=off` en `backend/.env`.
+- **Bloqueo por intentos**: 8 contraseñas incorrectas seguidas bloquean esa cuenta 15 minutos.
+- **Cuentas de estudiante con activación**: las nuevas esperan a que el personal las active, así nadie se
+  registra con el número de control de otro (`STUDENT_REQUIRE_APPROVAL=false` para quitarlo).
+- Revisa de vez en cuando que nadie haya pegado otro QR encima del cartel: el cartel muestra la dirección
+  exacta que debe abrir.
+
 ## Seguridad de la dirección única
 
 - Página y API en el mismo origen: CORS solo acepta la red local (o lo que pongas en `CORS_ORIGINS`).

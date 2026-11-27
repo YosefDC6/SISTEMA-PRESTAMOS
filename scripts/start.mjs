@@ -64,6 +64,15 @@ if (!fs.existsSync(ENV)) {
     console.log('🔑 JWT_SECRET estaba vacío o era muy corto: se generó uno nuevo en backend/.env.');
     console.log('   (Las sesiones abiertas tendrán que volver a iniciar.)');
   }
+
+  // Una sola vez: con el QR en los salones, las cuentas nuevas de estudiante
+  // pasan a requerir activación del personal (se puede volver a poner false).
+  const env2 = fs.readFileSync(ENV, 'utf8');
+  if (/^STUDENT_REQUIRE_APPROVAL=false[ \t]*$/m.test(env2) && !env2.includes('# revisado-qr')) {
+    fs.writeFileSync(ENV, env2.replace(/^STUDENT_REQUIRE_APPROVAL=false[ \t]*$/m,
+      '# revisado-qr: cuentas nuevas de estudiante esperan activación (pon false para que entren directo)\nSTUDENT_REQUIRE_APPROVAL=true'));
+    console.log('🛡️  Las cuentas nuevas de estudiante ahora esperan activación del personal (backend/.env).');
+  }
 }
 
 // ── 2. Dependencias ───────────────────────────────────────────────

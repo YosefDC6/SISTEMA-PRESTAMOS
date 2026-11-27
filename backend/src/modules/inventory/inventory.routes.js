@@ -5,11 +5,12 @@ import {
 } from './inventory.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
+import { authenticateStudent } from '../../middleware/authenticateStudent.js';
 
 const router = Router();
 
-// Catálogo público para estudiantes (sin autenticación)
-router.get('/catalog', getCatalog);
+// Catálogo para estudiantes: solo con su sesión (el QR de los salones es público)
+router.get('/catalog', authenticateStudent, getCatalog);
 
 router.use(authenticate, authorize('admin', 'aux'));
 router.get('/dashboard', getDashboardStats);

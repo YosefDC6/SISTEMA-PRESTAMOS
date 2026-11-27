@@ -1,0 +1,181 @@
+/* ── Página de carteles QR ───────────────────────────────────────────── */
+.qr-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .qr-layout { grid-template-columns: 1fr; }
+}
+.qr-options {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: grid;
+  gap: 6px;
+}
+.qr-hint { margin: 6px 0 0; font-size: 0.78rem; color: var(--color-text-muted); }
+.qr-warn {
+  display: flex; gap: 6px; align-items: flex-start;
+  margin: 6px 0 0; font-size: 0.78rem; color: var(--color-error);
+}
+.qr-warn svg { flex-shrink: 0; margin-top: 2px; }
+.qr-salones { display: flex; flex-wrap: wrap; gap: 8px; }
+.qr-salon {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  user-select: none;
+}
+.qr-salon input { accent-color: var(--color-primary); }
+.qr-salon.on { border-color: var(--color-primary); background: var(--color-primary-bg); color: var(--color-primary); font-weight: 600; }
+.qr-security {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.qr-security strong { display: flex; align-items: center; gap: 6px; color: var(--color-text); margin-bottom: 6px; }
+.qr-security strong svg { color: var(--color-available); }
+.qr-security ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.qr-downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.qr-downloads .btn { display: inline-flex; align-items: center; gap: 6px; }
+
+.qr-preview-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.qr-preview-tab {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit; font-size: 0.82rem;
+  cursor: pointer;
+}
+.qr-preview-tab.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; font-weight: 600; }
+.qr-preview {
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-surface-alt);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.qr-preview .qr-poster {
+  width: min(100%, 460px);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ── El cartel (mismo diseño en pantalla y en papel; siempre claro) ──── */
+.qr-poster {
+  --ink: #2b1414;
+  --accent: #7a2e2e;
+  --gold: #c9971c;
+  background: #fff;
+  color: var(--ink);
+  aspect-ratio: 8.5 / 11;
+  padding: 7% 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-family: inherit;
+  border-top: 10px solid var(--accent);
+}
+.qr-poster-head { display: flex; align-items: center; gap: 12px; align-self: stretch; justify-content: center; }
+.qr-poster-logo {
+  width: 52px; height: 52px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fdf3d8;
+}
+.qr-poster-head div { display: grid; text-align: left; }
+.qr-poster-head strong { font-size: 1.25rem; letter-spacing: -0.01em; }
+.qr-poster-head span { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--gold); font-weight: 700; }
+.qr-poster-title { margin: 6% 0 2%; font-size: 1.7rem; line-height: 1.15; color: var(--ink); }
+.qr-poster-salon {
+  padding: 4px 18px;
+  border-radius: 30px;
+  background: #fdf3d8;
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 1.15rem;
+  margin-bottom: 3%;
+}
+.qr-poster-code {
+  width: 62%;
+  height: auto;
+  margin: 2% 0 4%;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 4px;
+}
+.qr-poster-steps {
+  list-style: none; padding: 0; margin: 0 0 4%;
+  display: grid; gap: 8px;
+  text-align: left; font-size: 0.92rem;
+}
+.qr-poster-steps li { display: flex; align-items: center; gap: 10px; counter-increment: paso; }
+.qr-poster-steps li::before {
+  content: counter(paso);
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  font-size: 0.75rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.qr-poster-steps { counter-reset: paso; }
+.qr-poster-steps svg { color: var(--accent); flex-shrink: 0; }
+.qr-poster-url {
+  margin: auto 0 6px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.qr-poster-note {
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: #6b5a5a;
+  max-width: 92%;
+}
+.qr-poster-note svg { vertical-align: -2px; margin-right: 3px; }
+
+/* ── Impresión: solo los carteles, uno por hoja carta ────────────────── */
+.qr-print-area { display: none; }
+@media print {
+  @page { size: letter portrait; margin: 0; }
+  html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+  body > *:not(.qr-print-area) { display: none !important; }
+  .qr-print-area { display: block; }
+  .qr-print-area .qr-poster {
+    box-sizing: border-box;
+    width: 8.5in;
+    height: 10.95in;
+    overflow: hidden;
+    aspect-ratio: auto;
+    padding: 0.7in 0.8in 0.5in;
+    break-after: page;
+    border-top-width: 0.25in;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .qr-print-area .qr-poster:last-child { break-after: auto; }
+  .qr-print-area .qr-poster-logo { width: 64px; height: 64px; }
+  .qr-print-area .qr-poster-head strong { font-size: 22pt; }
+  .qr-print-area .qr-poster-head span { font-size: 10pt; }
+  .qr-print-area .qr-poster-title { font-size: 32pt; margin: 0.35in 0 0.12in; }
+  .qr-print-area .qr-poster-salon { font-size: 22pt; padding: 4px 26px; }
+  .qr-print-area .qr-poster-code { width: 4.1in; margin: 0.15in 0 0.3in; border-width: 4px; }
+  .qr-print-area .qr-poster-steps { font-size: 15pt; gap: 12px; }
+  .qr-print-area .qr-poster-steps li::before { width: 28px; height: 28px; font-size: 12pt; }
+  .qr-print-area .qr-poster-url { font-size: 12pt; white-space: nowrap; }
+  .qr-print-area .qr-poster-note { font-size: 9.5pt; }
+}

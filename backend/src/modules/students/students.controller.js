@@ -7,10 +7,12 @@ import {
 import { signStudentToken, wantsRemember } from '../../utils/tokens.js';
 import { overdueExpr } from '../../utils/stock.js';
 import { checkSoon } from '../notifications/notifications.service.js';
+import { lockedMinutes, registerFailure, clearFailures, lockedMessage } from '../../utils/loginGuard.js';
 
-// Si STUDENT_REQUIRE_APPROVAL=true, las cuentas nuevas quedan "pendientes"
-// hasta que el personal las active desde Usuarios → Estudiantes.
-const requireApproval = () => String(process.env.STUDENT_REQUIRE_APPROVAL).toLowerCase() === 'true';
+// Las cuentas nuevas quedan "pendientes" hasta que el personal las active desde
+// Usuarios → Estudiantes (así nadie se registra con el número de control de
+// otro). STUDENT_REQUIRE_APPROVAL=false las deja entrar directo.
+const requireApproval = () => String(process.env.STUDENT_REQUIRE_APPROVAL ?? 'true').trim().toLowerCase() !== 'false';
 
 // Formato opcional del número de control (expresión regular), p. ej. ^\d{8}$
 function controlNumberPattern() {
@@ -69,11 +71,18 @@ export const loginStudent = async (req, res, next) => {
     if (!control_number || !password)
       throw badRequest('Número de control y contraseña son requeridos.');
 
+    const guardKey = `student:${control_number}`;
+    const mins = lockedMinutes(guardKey);
+    if (mins) return res.status(429).json({ error: lockedMessage(mins) });
+
     const student = (await pool.query('SELECT * FROM students WHERE control_number = $1', [control_number])).rows[0];
     const valid = await bcrypt.compare(String(password), student?.password_hash || DUMMY_HASH);
 
-    if (!student || !valid)
+    if (!student || !valid) {
+      registerFailure(guardKey);
       return res.status(401).json({ error: 'Credenciales incorrectas.' });
+    }
+    clearFailures(guardKey);
     if (student.status === 'pending')
       return res.status(401).json({ error: 'Tu cuenta aún no ha sido activada. Acude al laboratorio para que la activen.' });
     if (student.status !== 'active')

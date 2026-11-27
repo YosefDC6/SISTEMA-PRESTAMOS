@@ -1,0 +1,60 @@
+// Equipos autorizados del personal.
+//
+// Cada navegador del personal recibe una "llave de equipo" (cookie httpOnly,
+// el JavaScript de la página no puede leerla). Para entrar al panel no basta
+// la contraseña: el equipo tiene que estar aprobado por un administrador.
+// Así, aunque un alumno consiga una contraseña, desde su celular no entra.
+//
+// • La computadora donde corre el servidor (127.0.0.1) siempre puede entrar:
+//   desde ahí se aprueban los demás equipos.
+// • Mientras no haya ningún equipo aprobado, el primer administrador que entra
+//   aprueba el suyo (para que la actualización no deje a nadie fuera).
+// • STAFF_DEVICES=off en backend/.env apaga todo esto.
+import crypto from 'crypto';
+
+export const DEVICE_COOKIE = 'lab_dev';
+const MAX_AGE_S = 400 * 24 * 3600; // lo máximo que guardan los navegadores
+
+export const devicesEnabled = () =>
+  !['off', 'false', '0', 'no'].includes(String(process.env.STAFF_DEVICES ?? 'on').trim().toLowerCase());
+
+export const hashSecret = (secret) => crypto.createHash('sha256').update(String(secret)).digest('hex');
+export const newSecret = () => crypto.randomBytes(32).toString('base64url');
+
+/** Lee la llave de equipo de la cookie (o null). */
+export function readDeviceSecret(req) {
+  const raw = req.headers?.cookie;
+  if (!raw) return null;
+  for (const part of raw.split(';')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    if (part.slice(0, i).trim() === DEVICE_COOKIE) {
+      const v = decodeURIComponent(part.slice(i + 1).trim());
+      return /^[A-Za-z0-9_-]{20,100}$/.test(v) ? v : null;
+    }
+  }
+  return null;
+}
+
+export function setDeviceCookie(res, secret) {
+  res.append('Set-Cookie',
+    `${DEVICE_COOKIE}=${secret}; Max-Age=${MAX_AGE_S}; Path=/api; HttpOnly; SameSite=Strict`);
+}
+
+/** ¿La petición viene de esta misma computadora? (req.ip ya respeta TRUST_PROXY) */
+export function isLocalRequest(req) {
+  const ip = String(req.ip || req.socket?.remoteAddress || '');
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+}
+
+/** Nombre legible del equipo a partir del navegador: "Chrome en Android". */
+export function deviceNameFromUA(ua = '') {
+  const s = String(ua);
+  const browser = /Edg\//.test(s) ? 'Edge' : /OPR\/|Opera/.test(s) ? 'Opera'
+    : /Firefox\//.test(s) ? 'Firefox' : /SamsungBrowser/.test(s) ? 'Samsung Internet'
+      : /Chrome\//.test(s) ? 'Chrome' : /Safari\//.test(s) ? 'Safari' : 'Navegador';
+  const os = /Android/.test(s) ? 'Android' : /iPhone|iPad|iPod/.test(s) ? 'iPhone/iPad'
+    : /Windows/.test(s) ? 'Windows' : /Mac OS X|Macintosh/.test(s) ? 'Mac'
+      : /CrOS/.test(s) ? 'ChromeOS' : /Linux/.test(s) ? 'Linux' : 'equipo desconocido';
+  return `${browser} en ${os}`;
+}

@@ -102,3 +102,34 @@
     box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
   }
 }
+
+/* ── Equipos del personal ────────────────────────────────────────────── */
+.devices-intro {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-bg);
+  border: 1px solid var(--color-border);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.devices-intro > svg { flex-shrink: 0; color: var(--color-primary); margin-top: 2px; }
+.devices-intro.off > svg { color: var(--color-error); }
+.devices-intro p { margin: 0; }
+.devices-here { display: flex; align-items: center; gap: 6px; margin-top: 6px !important; color: var(--color-text-muted); }
+.devices-sub { display: block; color: var(--color-text-light); font-size: 0.75rem; margin-top: 2px; }
+.devices-current {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--color-primary);
+  color: #fff;
+  vertical-align: middle;
+}
+.devices-row-pending td { background: var(--color-primary-bg); }
+.inv-action-btn.devices-approve { color: var(--color-available); }
+.devices-empty { text-align: center; padding: 40px 16px; color: var(--color-text-muted); }

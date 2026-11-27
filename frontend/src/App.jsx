@@ -22,6 +22,8 @@ import StudentDashboard from './pages/Student/StudentDashboard';
 import Catalog from './pages/Student/Catalog';
 import NewOrder from './pages/Student/NewOrder';
 import MyOrders from './pages/Student/MyOrders';
+import StudentEntry from './pages/Student/StudentEntry';
+import QrPosters from './pages/QrPosters/QrPosters';
 
 const Loading = () => <div className="flex-center" style={{ height: '100vh' }}><span className="spinner spinner-lg" /></div>;
 
@@ -66,6 +68,8 @@ function AppRoutes() {
       <Route path="/student/register" element={
         user ? <Navigate to="/student/dashboard" replace /> : <StudentRegister />
       } />
+      {/* Entrada desde el QR de los salones */}
+      <Route path="/student/qr" element={<StudentEntry />} />
       <Route path="/student/dashboard" element={
         <StudentRoute><StudentLayout><StudentDashboard /></StudentLayout></StudentRoute>
       } />
@@ -91,6 +95,7 @@ function AppRoutes() {
       <Route path="/categories" element={<PrivateRoute adminOnly><Layout><Categories /></Layout></PrivateRoute>} />
       <Route path="/history" element={<PrivateRoute adminOnly><Layout><HistoryPage /></Layout></PrivateRoute>} />
       <Route path="/backup" element={<PrivateRoute adminOnly><Layout><Backup /></Layout></PrivateRoute>} />
+      <Route path="/qr" element={<PrivateRoute adminOnly><Layout><QrPosters /></Layout></PrivateRoute>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

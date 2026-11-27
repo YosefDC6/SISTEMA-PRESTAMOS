@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Plus, Edit2, Users, UserX, UserCheck, KeyRound, GraduationCap, ClipboardList } from 'lucide-react';
+import { Plus, Edit2, Users, UserX, UserCheck, KeyRound, GraduationCap, ClipboardList, MonitorSmartphone } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usersAPI } from '../../api/users';
 import { studentsAPI } from '../../api/students';
@@ -8,6 +8,8 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import DueDate from '../../components/ui/DueDate';
+import DevicesTab from './DevicesTab';
+import { devicesAPI } from '../../api/devices';
 import './Users.css';
 
 const STUDENT_STATUS = {
@@ -231,6 +233,23 @@ export default function UsersPage() {
   const [studentStatusFilter, setStudentStatusFilter] = useState('');
   const [detailStudent, setDetailStudent] = useState(null);
 
+  const [devices, setDevices] = useState(null);
+  const [devicesLoading, setDevicesLoading] = useState(false);
+  const loadDevices = useCallback(async () => {
+    if (!isAdmin) return;
+    setDevicesLoading(true);
+    try { setDevices(await devicesAPI.list()); } catch (e) { console.error(e); }
+    finally { setDevicesLoading(false); }
+  }, [isAdmin]);
+  useEffect(() => { loadDevices(); }, [loadDevices]);
+  // Si llega un aviso de equipo nuevo mientras estás aquí, se actualiza la lista
+  useEffect(() => {
+    const onNotif = (e) => { if (e.detail?.items?.some((n) => n.category === 'security')) loadDevices(); };
+    window.addEventListener('lab:notifications', onNotif);
+    return () => window.removeEventListener('lab:notifications', onNotif);
+  }, [loadDevices]);
+  const pendingDevices = devices?.devices?.filter((d) => d.status === 'pending').length || 0;
+
   const loadUsers = useCallback(() => {
     if (!isAdmin) { setUsersLoading(false); return; }
     setUsersLoading(true);
@@ -296,7 +315,21 @@ export default function UsersPage() {
           <span className="users-tab-count">{students.length}</span>
           {pendingCount > 0 && <Badge value="pending" style={{ marginLeft: 6 }}>{pendingCount} por activar</Badge>}
         </button>
+        {isAdmin && (
+          <button
+            className={`users-tab${tab === 'devices' ? ' active' : ''}`}
+            onClick={() => { setTab('devices'); loadDevices(); }}
+          >
+            <MonitorSmartphone size={15} />
+            Equipos del personal
+            {pendingDevices > 0 && <Badge value="pending" style={{ marginLeft: 6 }}>{pendingDevices} por aprobar</Badge>}
+          </button>
+        )}
       </div>
+
+      {tab === 'devices' && isAdmin && (
+        <DevicesTab data={devices} loading={devicesLoading} reload={loadDevices} />
+      )}
 
       {tab === 'staff' && isAdmin && (
         usersLoading ? (

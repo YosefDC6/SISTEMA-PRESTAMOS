@@ -1,11 +1,14 @@
 import pool from '../config/db.js';
 import { extractBearer, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
+import { checkRequestDevice } from '../modules/devices/devices.service.js';
 
 /**
  * Autenticación del personal (admin / aux).
  * - Rechaza tokens de estudiante (se firman con otro secreto y otro rol).
  * - Verifica en la base de datos que la cuenta siga activa y usa el rol
  *   actual (si un admin degrada o desactiva a alguien, aplica de inmediato).
+ * - La sesión solo vale desde el equipo autorizado con que se inició
+ *   (un token copiado a otro equipo no sirve; bloquear el equipo corta la sesión).
  */
 export const authenticate = async (req, res, next) => {
   const token = extractBearer(req);
@@ -28,7 +31,9 @@ export const authenticate = async (req, res, next) => {
       return res.status(401).json({ error: 'La cuenta no está activa.' });
     if (!tokenMatchesPassword(decoded, u.password_hash))
       return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
-    req.session = { remember: !!decoded.rem };
+    const deviceError = await checkRequestDevice(req, decoded);
+    if (deviceError) return res.status(401).json({ error: deviceError, code: 'DEVICE' });
+    req.session = { remember: !!decoded.rem, dev: decoded.dev ?? null };
     req.user = { id: u.id, username: u.username, full_name: u.full_name, role: u.role };
     next();
   } catch (err) {

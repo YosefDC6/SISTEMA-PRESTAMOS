@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard, Package, ArrowLeftRight, RotateCcw,
   Users, History, Tag, LogOut, Network, UserCog, ClipboardList,
-  ChevronDown, Database, Warehouse, ScanLine
+  ChevronDown, Database, Warehouse, ScanLine, QrCode
 } from 'lucide-react';
 import ProfileModal from '../ui/ProfileModal';
 import ThemeToggle from '../ThemeToggle';
@@ -23,6 +23,7 @@ const navItems = [
   { to: '/users', icon: Users, label: 'Usuarios', adminOnly: true },
   { to: '/categories', icon: Tag, label: 'Categorías', adminOnly: true },
   { to: '/history', icon: History, label: 'Historial', adminOnly: true },
+  { to: '/qr', icon: QrCode, label: 'QR para salones', adminOnly: true },
   { to: '/backup', icon: Database, label: 'Copia de Seguridad', adminOnly: true },
 ];
 

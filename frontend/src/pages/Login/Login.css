@@ -92,3 +92,23 @@
   color: var(--color-text-light);
   margin-top: 24px;
 }
+
+/* Equipo sin autorizar (ver utils/devices.js del backend) */
+.login-device {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg, rgba(253, 203, 110, 0.15));
+  border: 1px solid var(--color-warning, #fdcb6e);
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+.login-device svg { flex-shrink: 0; margin-top: 2px; color: var(--color-warning, #e0a800); }
+.login-device.revoked { background: var(--color-error-bg, rgba(214, 48, 49, 0.1)); border-color: var(--color-error); }
+.login-device.revoked svg { color: var(--color-error); }
+.login-device p { margin: 4px 0 0; }
+.login-device small { display: block; margin-top: 4px; color: var(--color-text-muted); }
+.login-student-link { margin-top: 8px; text-align: center; font-size: 0.82rem; color: var(--color-text-muted); }
+.login-student-link a { color: var(--color-primary); font-weight: 600; }

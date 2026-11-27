@@ -1,9 +1,8 @@
 import client from './client';
-import axios from 'axios';
 
 export const ordersAPI = {
-  // Catálogo público (sin auth)
-  getCatalog: (params = {}) => axios.get('/api/items/catalog', { params }).then(r => r.data),
+  // Catálogo (requiere sesión de estudiante)
+  getCatalog: (params = {}) => client.get('/items/catalog', { params }).then(r => r.data),
 
   // Estudiante
   create: (data) => client.post('/orders', data).then(r => r.data),

@@ -211,4 +211,26 @@ export const migrations = [
       ON CONFLICT (item_id) DO NOTHING;
     `,
   },
+  {
+    // Equipos autorizados del personal: para entrar al panel no basta la
+    // contraseña, el navegador debe estar aprobado (ver utils/devices.js).
+    id: '010_equipos_personal',
+    sql: `
+      CREATE TABLE IF NOT EXISTS staff_devices (
+        id SERIAL PRIMARY KEY,
+        secret_hash CHAR(64) NOT NULL UNIQUE,
+        name VARCHAR(120) NOT NULL,
+        user_agent VARCHAR(300),
+        status VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'revoked')),
+        requested_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        approved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        approved_at TIMESTAMP WITH TIME ZONE,
+        last_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        last_seen_at TIMESTAMP WITH TIME ZONE,
+        last_ip VARCHAR(64),
+        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_staff_devices_status ON staff_devices(status);
+    `,
+  },
 ];

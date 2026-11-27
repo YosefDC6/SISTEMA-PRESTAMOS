@@ -28,10 +28,12 @@ export const passwordStamp = (passwordHash) =>
 
 const options = (remember) => ({ expiresIn: remember ? REMEMBER_EXPIRES : EXPIRES });
 
-export const signStaffToken = (user, { remember = false } = {}) =>
+// dev = equipo autorizado con el que se inició sesión ('local' = la computadora
+// del servidor). La sesión solo vale desde ese equipo (ver utils/devices.js).
+export const signStaffToken = (user, { remember = false, dev = null } = {}) =>
   jwt.sign(
     { id: user.id, username: user.username, role: user.role, full_name: user.full_name,
-      pv: passwordStamp(user.password_hash), rem: !!remember },
+      pv: passwordStamp(user.password_hash), rem: !!remember, ...(dev ? { dev } : {}) },
     staffSecret(),
     options(remember)
   );

@@ -1,5 +1,5 @@
 import pool from '../config/db.js';
-import { extractBearer, verifyStudentToken, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
+import { extractBearer, verifyStudentToken, tokenMatchesPassword } from '../utils/tokens.js';
 
 /**
  * Autenticación de estudiantes. Solo acepta tokens de estudiante y
@@ -31,23 +31,5 @@ export const authenticateStudent = async (req, res, next) => {
     next();
   } catch (err) {
     next(err);
-  }
-};
-
-/**
- * Acepta token de personal o de estudiante (rutas mixtas).
- */
-export const authenticateAny = (req, res, next) => {
-  const token = extractBearer(req);
-  if (!token) return res.status(401).json({ error: 'Token de autenticación requerido.' });
-  try {
-    req.user = verifyStaffToken(token);
-    return next();
-  } catch { /* probar como estudiante */ }
-  try {
-    req.user = verifyStudentToken(token);
-    return next();
-  } catch {
-    return res.status(401).json({ error: 'Token inválido o expirado.' });
   }
 };

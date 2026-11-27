@@ -24,6 +24,9 @@ import reportsRoutes from './modules/reports/reports.routes.js';
 import paperRoutes from './modules/paper/paper.routes.js';
 import assetsRoutes from './modules/assets/assets.routes.js';
 import notificationsRoutes from './modules/notifications/notifications.routes.js';
+import devicesRoutes from './modules/devices/devices.routes.js';
+import { authenticate } from './middleware/authenticate.js';
+import { authorize } from './middleware/authorize.js';
 import { startNotifications } from './modules/notifications/notifications.service.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -135,6 +138,16 @@ app.use('/api/reports', reportsRoutes);
 app.use('/api/assets', assetsRoutes);
 app.use('/api/paper', paperRoutes);
 app.use('/api/notifications', notificationsRoutes);
+app.use('/api/devices', devicesRoutes);
+
+// Direcciones con las que se puede abrir el sistema (para el QR de los salones)
+app.get('/api/server/addresses', authenticate, authorize('admin'), (req, res) => {
+  res.json({
+    port: PORT,
+    mdns: MDNS_NOMBRE,
+    ips: ABIERTO_A_RED ? ipsLocales().map((i) => i.address) : [],
+  });
+});
 
 app.get('/api/health', async (req, res) => {
   try {

@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Network, Eye, EyeOff } from 'lucide-react';
+import { Network, Eye, EyeOff, ShieldAlert, Clock } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import SavedAccounts from '../../components/SavedAccounts';
 import { getRememberChoice, setRememberChoice } from '../../utils/session';
@@ -10,6 +10,7 @@ import './Login.css';
 export default function Login() {
   const [form, setForm] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
+  const [device, setDevice] = useState(null); // equipo sin autorizar: { code, device, error }
   const [loading, setLoading] = useState(false);
   const [showPwd, setShowPwd] = useState(false);
   const [remember, setRemember] = useState(() => getRememberChoice('staff'));
@@ -30,13 +31,15 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setDevice(null);
     setLoading(true);
     try {
       setRememberChoice('staff', remember);
       await login(form.username.trim(), form.password, remember);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err?.error || 'Error al iniciar sesión.');
+      if (err?.code === 'DEVICE_PENDING' || err?.code === 'DEVICE_REVOKED') setDevice(err);
+      else setError(err?.error || 'Error al iniciar sesión.');
     } finally {
       setLoading(false);
     }
@@ -123,13 +126,24 @@ export default function Login() {
           </div>
 
           {error && <div className="login-error">{error}</div>}
+          {device && (
+            <div className={`login-device ${device.code === 'DEVICE_REVOKED' ? 'revoked' : ''}`} role="alert">
+              {device.code === 'DEVICE_REVOKED' ? <ShieldAlert size={20} /> : <Clock size={20} />}
+              <div>
+                <strong>{device.code === 'DEVICE_REVOKED' ? 'Equipo bloqueado' : 'Equipo pendiente de autorización'}</strong>
+                <p>{device.error}</p>
+                {device.device && <small>Este equipo aparece como «{device.device}».</small>}
+              </div>
+            </div>
+          )}
 
           <Button type="submit" loading={loading} className="login-btn">
-            Iniciar sesión
+            {device?.code === 'DEVICE_PENDING' ? 'Ya lo aprobaron: entrar' : 'Iniciar sesión'}
           </Button>
         </form>
 
-        <p className="login-footer-note">Acceso restringido — solo personal autorizado</p>
+        <p className="login-footer-note">Acceso restringido — solo personal autorizado en equipos aprobados</p>
+        <p className="login-student-link">¿Eres estudiante? <Link to="/student/login">Entra al portal de estudiantes</Link></p>
       </div>
     </div>
   );

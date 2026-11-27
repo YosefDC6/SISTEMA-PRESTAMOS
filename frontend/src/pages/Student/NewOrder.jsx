@@ -6,6 +6,7 @@ import {
   ShoppingCart, X, Plus, Minus, BookOpen,
   MapPin, FileText, CheckCircle, AlertCircle
 } from 'lucide-react';
+import { readSalon } from './StudentEntry';
 import './NewOrder.css';
 
 const CLASSROOMS = [
@@ -19,7 +20,8 @@ export default function NewOrder() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]); // catálogo
   const [cart, setCart] = useState([]);   // [{item_id, item_name, quantity, available}]
-  const [classroom, setClassroom] = useState('');
+  // Si llegó escaneando el QR de un salón, ya viene elegido
+  const [classroom, setClassroom] = useState(readSalon);
   const [classroomDesc, setClassroomDesc] = useState('');
   const [observations, setObservations] = useState('');
   const [loading, setLoading] = useState(false);

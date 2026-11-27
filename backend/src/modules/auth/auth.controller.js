@@ -4,6 +4,10 @@ import { logAudit } from '../../utils/auditHelper.js';
 import { badRequest, cleanText, validatePassword } from '../../utils/http.js';
 import { signStaffToken, wantsRemember } from '../../utils/tokens.js';
 import { storeImage, deleteStoredImage } from '../../utils/images.js';
+import { lockedMinutes, registerFailure, clearFailures, lockedMessage, MAX_FAILS } from '../../utils/loginGuard.js';
+import { isLocalRequest } from '../../utils/devices.js';
+import { resolveLoginDevice } from '../devices/devices.service.js';
+import { createNotifications } from '../notifications/notifications.service.js';
 
 // Hash fijo para comparar cuando el usuario no existe: así la respuesta tarda
 // lo mismo y no se puede adivinar qué usuarios existen midiendo el tiempo.
@@ -16,18 +20,42 @@ export const login = async (req, res, next) => {
     if (!username || !password)
       return res.status(400).json({ error: 'Usuario y contraseña son requeridos.' });
 
+    // Bloqueo por cuenta tras varios fallos (en la computadora del servidor no
+    // aplica, así nadie puede dejar al admin fuera a propósito).
+    const local = isLocalRequest(req);
+    const guardKey = `staff:${username}`;
+    const mins = local ? 0 : lockedMinutes(guardKey);
+    if (mins) return res.status(429).json({ error: lockedMessage(mins) });
+
     const user = (await pool.query('SELECT * FROM users WHERE username = $1', [username])).rows[0];
     const valid = await bcrypt.compare(String(password), user?.password_hash || DUMMY_HASH);
 
-    if (!user || !valid)
+    if (!user || !valid) {
+      if (!local && registerFailure(guardKey)) {
+        const ip = String(req.ip || '').replace(/^::ffff:/, '');
+        await logAudit(user?.id || null, 'login_locked', 'user', user?.id || null, { username, ip });
+        if (user) {
+          await createNotifications([{
+            category: 'security', url: '/history',
+            title: `Se bloqueó 15 min la cuenta «${user.username}»`,
+            body: `${MAX_FAILS} contraseñas incorrectas seguidas desde la IP ${ip}.`,
+          }]).catch(() => {});
+        }
+      }
       return res.status(401).json({ error: 'Credenciales incorrectas.' });
+    }
     if (user.status === 'inactive')
       return res.status(401).json({ error: 'Cuenta desactivada. Contacta al administrador.' });
+    clearFailures(guardKey);
+
+    // ¿Este equipo está autorizado para el personal?
+    const device = await resolveLoginDevice(req, res, user);
+    if (!device.ok) return res.status(403).json({ error: device.error, code: device.code, device: device.device });
 
     await pool.query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
     const remember = wantsRemember(req.body);
-    const token = signStaffToken(user, { remember });
-    await logAudit(user.id, 'login', 'user', user.id, { username: user.username, remember });
+    const token = signStaffToken(user, { remember, dev: device.dev });
+    await logAudit(user.id, 'login', 'user', user.id, { username: user.username, remember, device: device.dev });
 
     res.json({
       token,

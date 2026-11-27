@@ -118,6 +118,27 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   puntito en cada sección del menú con algo nuevo desde tu última visita (se quita al abrirla).
   Al abrir un aviso, la página llega filtrada (préstamos vencidos, stock bajo, pestaña de estudiantes).
 
+## QR para salones y seguridad del panel
+
+- **Equipos autorizados del personal** (migración `010_equipos_personal`, `utils/devices.js`,
+  `modules/devices`): para entrar al panel no basta la contraseña; el navegador recibe una llave de equipo
+  (cookie httpOnly, SameSite=Strict) y un admin debe aprobarlo en *Usuarios → Equipos del personal*. El
+  token lleva el equipo (`dev`) y se verifica en cada petición: un token copiado a otro equipo no sirve y
+  bloquear un equipo corta su sesión al instante. La computadora del servidor (127.0.0.1) siempre entra;
+  mientras no haya equipos aprobados, el primer admin que entra aprueba el suyo. `STAFF_DEVICES=off` lo apaga.
+  Las sesiones abiertas antes de esta versión tienen que volver a iniciar una vez.
+- **Bloqueo por cuenta** (`utils/loginGuard.js`): 8 contraseñas incorrectas en 15 min bloquean la cuenta
+  15 min (personal y estudiantes), además del límite por IP. En la computadora del servidor no aplica.
+- **Avisos de seguridad** (categoría `security`, solo admin): equipo nuevo pidiendo acceso y cuenta bloqueada.
+- **Registro de estudiantes con activación** por defecto (`STUDENT_REQUIRE_APPROVAL=true`; `npm start` lo
+  cambia una vez en `.env`).
+- `/api/items/catalog` ahora pide sesión de estudiante; se quitó `authenticateAny` (no se usaba y no
+  verificaba el equipo).
+- **QR para salones** (`/qr`, solo admin): carteles imprimibles (uno por hoja carta) y PNG por salón. El QR
+  abre `/student/qr?salon=A`, que deja el salón elegido en el pedido. Generador de QR propio
+  (`utils/qrcode.js`, sin librerías), verificado decodificando con OpenCV.
+- `GET /api/server/addresses` (admin): nombre `.local`, puerto e IPs para armar el QR.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

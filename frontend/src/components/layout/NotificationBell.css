@@ -124,6 +124,7 @@
 .notif-item-icon.c-overdue { color: var(--color-loaned); }
 .notif-item-icon.c-stock { color: var(--color-review); }
 .notif-item-icon.c-students { color: var(--color-available); }
+.notif-item-icon.c-security { color: var(--color-error); }
 .notif-item-text { display: grid; gap: 2px; min-width: 0; padding-right: 14px; }
 .notif-item-title { font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
 .notif-item-body {
