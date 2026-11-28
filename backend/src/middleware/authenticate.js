@@ -1,6 +1,7 @@
 import pool from '../config/db.js';
 import { extractBearer, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
 import { checkRequestDevice } from '../modules/devices/devices.service.js';
+import { staffNeedsHttps, httpsUrlFor } from '../utils/secure.js';
 
 /**
  * Autenticación del personal (admin / aux).
@@ -11,6 +12,9 @@ import { checkRequestDevice } from '../modules/devices/devices.service.js';
  *   (un token copiado a otro equipo no sirve; bloquear el equipo corta la sesión).
  */
 export const authenticate = async (req, res, next) => {
+  // El panel del personal solo funciona por https (salvo en la PC del servidor)
+  if (staffNeedsHttps(req))
+    return res.status(403).json({ error: 'El panel del personal solo funciona con conexión segura (https).', code: 'HTTPS_REQUIRED', https_url: httpsUrlFor(req) });
   const token = extractBearer(req);
   if (!token) return res.status(401).json({ error: 'Token de autenticación requerido.' });
 

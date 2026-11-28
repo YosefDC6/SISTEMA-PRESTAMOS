@@ -1,0 +1,10 @@
+.sec-pwd-wrap { position: relative; }
+.sec-pwd-wrap .form-input { padding-right: 44px; }
+.sec-pwd-toggle {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--color-text-muted); display: flex; background: none; border: 0; cursor: pointer; padding: 0;
+}
+.sec-pwd-toggle:hover { color: var(--color-primary); }
+.sec-idle { display: flex; gap: 14px; align-items: flex-start; }
+.sec-idle svg { flex-shrink: 0; color: var(--color-primary); margin-top: 2px; }
+.sec-idle p { margin: 0; line-height: 1.5; }

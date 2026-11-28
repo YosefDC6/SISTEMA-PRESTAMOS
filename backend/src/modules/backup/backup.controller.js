@@ -3,6 +3,8 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { logAudit } from '../../utils/auditHelper.js';
+import { badRequest } from '../../utils/http.js';
+import { createBackupCipher } from '../../utils/backupCrypto.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,8 +24,15 @@ const TABLES = [
   'returns',
   'return_items',
   'form_materials',
+  'staff_devices',
+  'student_sessions',
+  'student_notifications',
+  'notifications',
+  'notif_cursor',
+  'notif_low_stock',
   'audit_log'
 ];
+// login_guard (intentos fallidos) no se respalda: es temporal.
 
 function sqlValue(val) {
   if (val === null || val === undefined) return 'NULL';
@@ -35,14 +44,20 @@ function sqlValue(val) {
 }
 
 /**
- * Genera un archivo SQL completo con la estructura y los datos de todas las tablas.
+ * Genera un archivo SQL completo con la estructura y los datos de todas las tablas,
+ * CIFRADO con la clave que escribe el admin (trae los datos de los alumnos y las
+ * contraseñas cifradas). Se descifra con: npm run descifrar-respaldo -- archivo
  * Se escribe en partes (stream) para no armar todo el archivo en memoria.
  * Nota: las imágenes guardadas en disco (carpeta uploads/) no van en este archivo;
  * respáldala aparte.
  */
 export const generateBackup = async (req, res, next) => {
+  const password = String(req.body?.password || '');
+  if (password.length < 8) return next(badRequest('Escribe una clave de al menos 8 caracteres para proteger la copia.'));
+  if (password !== String(req.body?.password_confirm || '')) return next(badRequest('Las dos claves no coinciden.'));
   const client = await pool.connect();
   let started = false;
+  let out = null;
   try {
     // Fotografía consistente de todas las tablas
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
@@ -50,59 +65,70 @@ export const generateBackup = async (req, res, next) => {
     const schemaSql = await fs.readFile(path.join(__dirname, '../../db/schema.sql'), 'utf-8');
 
     const dateStr = new Date().toISOString().slice(0, 10);
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="backup-inventario-${dateStr}.sql"`);
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="respaldo-inventario-${dateStr}.sql.cifrado"`);
     started = true;
+    // Todo lo que se escribe pasa por el cifrado; al final va la etiqueta de integridad
+    const { header, cipher } = createBackupCipher(password);
+    res.write(header);
+    cipher.on('data', (chunk) => res.write(chunk));
+    cipher.on('end', () => res.end(cipher.getAuthTag()));
+    out = { write: (s) => cipher.write(s), end: () => cipher.end() };
 
-    res.write(`-- ============================================================\n`);
-    res.write(`-- RESPALDO COMPLETO DE BASE DE DATOS - LABORATORIO DE REDES\n`);
-    res.write(`-- Generado por: ${req.user?.username || 'admin'} (${req.user?.role || 'admin'})\n`);
-    res.write(`-- Fecha: ${new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })}\n`);
-    res.write(`-- Las imágenes (carpeta uploads/) se respaldan por separado.\n`);
-    res.write(`-- ============================================================\n\n`);
-    res.write(`SET statement_timeout = 0;\nSET lock_timeout = 0;\nSET client_encoding = 'UTF8';\n`);
-    res.write(`SET standard_conforming_strings = on;\nSET client_min_messages = warning;\n\n`);
-    res.write(`BEGIN;\n\n`);
+    out.write(`-- ============================================================\n`);
+    out.write(`-- RESPALDO COMPLETO DE BASE DE DATOS - LABORATORIO DE REDES\n`);
+    out.write(`-- Generado por: ${req.user?.username || 'admin'} (${req.user?.role || 'admin'})\n`);
+    out.write(`-- Fecha: ${new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })}\n`);
+    out.write(`-- Las imágenes (carpeta uploads/) se respaldan por separado.\n`);
+    out.write(`-- ============================================================\n\n`);
+    out.write(`SET statement_timeout = 0;\nSET lock_timeout = 0;\nSET client_encoding = 'UTF8';\n`);
+    out.write(`SET standard_conforming_strings = on;\nSET client_min_messages = warning;\n\n`);
+    out.write(`BEGIN;\n\n`);
 
-    res.write(`-- ── ELIMINAR TABLAS EXISTENTES ────────────────────────────────\n`);
-    for (const table of [...TABLES].reverse()) res.write(`DROP TABLE IF EXISTS ${table} CASCADE;\n`);
-    res.write(`\n-- ── CREACIÓN DE ESTRUCTURA ────────────────────────────────────\n`);
-    res.write(schemaSql);
-    res.write(`\n\n-- ── INSERCIÓN DE DATOS ────────────────────────────────────────\n\n`);
+    out.write(`-- ── ELIMINAR TABLAS EXISTENTES ────────────────────────────────\n`);
+    for (const table of [...TABLES].reverse()) out.write(`DROP TABLE IF EXISTS ${table} CASCADE;\n`);
+    out.write(`\n-- ── CREACIÓN DE ESTRUCTURA ────────────────────────────────────\n`);
+    out.write(schemaSql);
+    out.write(`\n\n-- ── INSERCIÓN DE DATOS ────────────────────────────────────────\n\n`);
 
     for (const table of TABLES) {
-      res.write(`-- Datos de la tabla: ${table}\n`);
+      out.write(`-- Datos de la tabla: ${table}\n`);
+      // schema.sql trae algunas filas iniciales (p. ej. form_materials): se quitan
+      // para que no choquen con las del respaldo
+      out.write(`DELETE FROM ${table};\n`);
       const { rows, fields } = await client.query(`SELECT * FROM ${table} ORDER BY 1 ASC`);
       if (rows.length === 0) {
-        res.write(`-- (Sin registros para ${table})\n\n`);
+        out.write(`-- (Sin registros para ${table})\n\n`);
         continue;
       }
       const columns = fields.map(f => f.name);
       let chunk = '';
       for (const row of rows) {
         chunk += `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(c => sqlValue(row[c])).join(', ')});\n`;
-        if (chunk.length > 64 * 1024) { res.write(chunk); chunk = ''; }
+        if (chunk.length > 64 * 1024) { out.write(chunk); chunk = ''; }
       }
-      res.write(chunk);
+      out.write(chunk);
       if (columns.includes('id') && table !== 'schema_migrations') {
-        res.write(`SELECT setval(pg_get_serial_sequence('${table}', 'id'), coalesce(max(id), 1), max(id) IS NOT null) FROM ${table};\n`);
+        out.write(`SELECT setval(pg_get_serial_sequence('${table}', 'id'), coalesce(max(id), 1), max(id) IS NOT null) FROM ${table};\n`);
       }
-      res.write(`\n`);
+      out.write(`\n`);
     }
-    res.write(`COMMIT;\n`);
+    out.write(`COMMIT;\n`);
 
     await client.query('COMMIT');
     await logAudit(req.user?.id, 'BACKUP_DB', 'database', null, {
       username: req.user?.username,
       timestamp: new Date().toISOString()
     });
-    res.end();
+    out.end();
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
-    if (started) {
-      // Ya se enviaron cabeceras: se marca el archivo como incompleto y se corta.
-      res.write(`\n-- ERROR: el respaldo quedó incompleto (${err.message}). No lo uses.\nROLLBACK;\n`);
+    if (started && !out) {
       res.end();
+    } else if (started) {
+      // Ya se enviaron cabeceras: se marca el archivo como incompleto y se corta.
+      out.write(`\n-- ERROR: el respaldo quedó incompleto (${err.message}). No lo uses.\nROLLBACK;\n`);
+      out.end();
     } else {
       next(err);
     }

@@ -240,6 +240,27 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   ignoradas, se saltan, con problema; el motivo aparece al pasar el mouse). Clic en el número de una
   fila para usarla como fila de títulos (`components/import/FileViewer.jsx`).
 
+## Seguridad (https, confirmación, inactividad, respaldo cifrado)
+
+- **https para el personal** con certificado propio del laboratorio, creado sin programas extra
+  (`utils/certs.js`): CA de 10 años limitada a `.local` e IPs privadas (Name Constraints) y certificado del
+  servidor de 397 días que se rehace si cambia la IP o está por vencer. Servidor https en `HTTPS_PORT` (3443).
+  `STAFF_HTTPS=obligatorio`: el login y la API del personal responden 403 `HTTPS_REQUIRED` por http salvo en la
+  PC del servidor. Página pública `/conexion-segura` y `/certificado-laboratorio.crt`. Cookie del equipo con
+  `Secure` cuando llega por https.
+- **Confirmar contraseña** (`middleware/requireConfirm.js`, `POST /api/auth/confirm`): permiso de 5 minutos
+  atado a la cuenta, al equipo y a la contraseña actual. El panel lo pide solo (`ConfirmPasswordHost`,
+  interceptor de `api/client.js`) y repite la petición.
+- **Cierre por inactividad** del personal (`IdleGuard`, `STAFF_IDLE_MINUTES`, 20 por defecto), sincronizado
+  entre pestañas.
+- **Copia de seguridad cifrada**: `POST /api/backup` con clave; `npm run descifrar-respaldo`. Además el respaldo
+  ahora incluye equipos del personal, sesiones y avisos, y borra las filas iniciales antes de insertar
+  (antes la restauración fallaba por `form_materials` duplicado).
+- Bloqueos por intentos guardados en la base de datos (migración `013_login_guard`); aviso a los admins también
+  si se bloquea al confirmar una acción.
+- Aviso si PostgreSQL acepta conexiones desde la red; `npm run revisar-seguridad` (`npm audit`).
+- Ponchito sin boca.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

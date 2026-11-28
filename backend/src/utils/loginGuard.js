@@ -1,8 +1,9 @@
 // Bloqueo temporal por cuenta tras varios intentos fallidos.
 //
 // El límite por IP (express-rate-limit) frena a un equipo; esto además frena a
-// quien prueba contraseñas de UNA cuenta desde varios equipos. Se guarda en
-// memoria: al reiniciar el servidor se olvida (no hace falta más).
+// quien prueba contraseñas de UNA cuenta desde varios equipos. Se lleva en
+// memoria y se copia a la base de datos (utils/loginGuardStore.js), así un
+// reinicio del servidor no desbloquea la cuenta.
 const WINDOW_MS = 15 * 60 * 1000;
 export const MAX_FAILS = 8;
 const LOCK_MS = 15 * 60 * 1000;
@@ -10,6 +11,19 @@ const LOCK_MS = 15 * 60 * 1000;
 const state = new Map(); // key → { fails: [timestamps], lockedUntil }
 
 const norm = (k) => String(k || '').trim().toLowerCase();
+
+// Dónde se guarda una copia (la base de datos). Sin esto, solo memoria.
+let store = null;
+export function setGuardStore(s) { store = s; }
+
+/** Carga bloqueos y fallos guardados (al arrancar). */
+export function restoreGuard(entries, now = Date.now()) {
+  for (const e of entries) {
+    const fails = (e.fails || []).map(Number).filter((t) => now - t < WINDOW_MS);
+    const lockedUntil = Number(e.lockedUntil) || 0;
+    if (fails.length || lockedUntil > now) state.set(norm(e.key), { fails, lockedUntil });
+  }
+}
 
 /** Minutos que faltan si la cuenta está bloqueada; 0 si no. */
 export function lockedMinutes(key, now = Date.now()) {
@@ -31,6 +45,7 @@ export function registerFailure(key, now = Date.now()) {
     justLocked = true;
   }
   state.set(k, s);
+  store?.save(k, s);
   // Limpieza para que el mapa no crezca sin fin
   if (state.size > 5000) {
     for (const [kk, v] of state) if (!v.fails.length && v.lockedUntil <= now) state.delete(kk);
@@ -39,7 +54,8 @@ export function registerFailure(key, now = Date.now()) {
 }
 
 export function clearFailures(key) {
-  state.delete(norm(key));
+  const k = norm(key);
+  if (state.delete(k)) store?.remove(k);
 }
 
 export const lockedMessage = (min) =>

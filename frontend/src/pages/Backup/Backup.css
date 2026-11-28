@@ -326,3 +326,7 @@
     padding: 12px 14px;
   }
 }
+
+.backup-key-intro { display: flex; gap: 10px; align-items: flex-start; background: var(--color-primary-light, #fff4d6); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: .86rem; }
+.backup-key-intro svg { flex-shrink: 0; color: var(--color-primary); margin-top: 2px; }
+.backup-key-intro p { margin: 0; line-height: 1.45; }

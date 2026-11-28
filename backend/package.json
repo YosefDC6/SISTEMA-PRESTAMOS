@@ -11,6 +11,8 @@
     "db:seed": "node src/db/seed.js",
     "migrate": "node src/db/migrate.js",
     "migrate:images": "node src/db/migrateImages.js",
+    "descifrar-respaldo": "node scripts/descifrar-respaldo.mjs",
+    "revisar-seguridad": "npm audit --omit=dev",
     "test": "node --test"
   },
   "dependencies": {

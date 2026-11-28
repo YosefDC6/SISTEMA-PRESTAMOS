@@ -8,6 +8,7 @@ import {
 import { authenticate } from '../../middleware/authenticate.js';
 import { authenticateStudent } from '../../middleware/authenticateStudent.js';
 import { authorize } from '../../middleware/authorize.js';
+import { requireConfirm } from '../../middleware/requireConfirm.js';
 
 const router = Router();
 
@@ -32,7 +33,7 @@ router.post('/me/notifications/read', authenticateStudent, readMyNotifications);
 router.get('/', authenticate, authorize('admin', 'aux'), listStudents);
 router.get('/:id', authenticate, authorize('admin', 'aux'), getStudent);
 router.patch('/:id/status', authenticate, authorize('admin', 'aux'), toggleStudentStatus);
-router.patch('/:id/reset-password', authenticate, authorize('admin'), resetStudentPassword);
-router.delete('/:id', authenticate, authorize('admin'), deleteStudent);
+router.patch('/:id/reset-password', authenticate, authorize('admin'), requireConfirm, resetStudentPassword);
+router.delete('/:id', authenticate, authorize('admin'), requireConfirm, deleteStudent);
 
 export default router;

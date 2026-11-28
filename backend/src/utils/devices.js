@@ -38,7 +38,7 @@ export function readDeviceSecret(req) {
 
 export function setDeviceCookie(res, secret) {
   res.append('Set-Cookie',
-    `${DEVICE_COOKIE}=${secret}; Max-Age=${MAX_AGE_S}; Path=/api; HttpOnly; SameSite=Strict`);
+    `${DEVICE_COOKIE}=${secret}; Max-Age=${MAX_AGE_S}; Path=/api; HttpOnly; SameSite=Strict${res.req?.secure ? '; Secure' : ''}`);
 }
 
 /** ¿La petición viene de esta misma computadora? (req.ip ya respeta TRUST_PROXY) */

@@ -2,7 +2,7 @@ import { HttpError } from '../utils/http.js';
 
 export const errorHandler = (err, req, res, next) => {
   if (err instanceof HttpError) {
-    return res.status(err.status).json({ error: err.message });
+    return res.status(err.status).json({ error: err.message, ...(err.extra || {}) });
   }
   // JSON mal formado en el cuerpo de la petición
   if (err.type === 'entity.parse.failed') {

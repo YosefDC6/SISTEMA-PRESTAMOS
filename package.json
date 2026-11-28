@@ -12,7 +12,9 @@
     "db:init": "npm run db:init --prefix backend",
     "db:seed": "npm run db:seed --prefix backend",
     "migrate": "npm run migrate --prefix backend",
-    "migrate:images": "npm run migrate:images --prefix backend"
+    "migrate:images": "npm run migrate:images --prefix backend",
+    "descifrar-respaldo": "npm run descifrar-respaldo --prefix backend --",
+    "revisar-seguridad": "npm audit --prefix backend --omit=dev && npm audit --prefix frontend --omit=dev"
   },
   "engines": {
     "node": ">=18.11"

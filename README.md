@@ -86,11 +86,37 @@ Para que nadie se cuele a la administración:
   (*Usuarios → Equipos del personal*). Si alguien entra con una contraseña correcta desde un equipo nuevo,
   queda *pendiente* y llega un aviso a la campana. La computadora del servidor siempre puede entrar
   (desde ahí se aprueban los demás). Para apagarlo: `STAFF_DEVICES=off` en `backend/.env`.
-- **Bloqueo por intentos**: 8 contraseñas incorrectas seguidas bloquean esa cuenta 15 minutos.
+- **Bloqueo por intentos**: 8 contraseñas incorrectas seguidas bloquean esa cuenta 15 minutos y llega un
+  aviso a la campana de los admins. El bloqueo se guarda en la base de datos: reiniciar el servidor no lo quita.
+- **Conexión segura (https) para el personal**: ver abajo.
+- **Confirmar la contraseña en acciones delicadas**: crear, editar, desactivar o borrar cuentas del personal,
+  restablecer contraseñas, borrar alumnos, aprobar o borrar equipos y descargar la copia de seguridad piden
+  la contraseña otra vez (vale 5 minutos). Una sesión olvidada abierta no basta para hacer esos cambios.
+- **Cierre por inactividad**: tras 20 minutos sin usar el panel (mouse, teclado o pantalla) se cierra la sesión
+  del personal; un minuto antes pregunta "¿Sigues ahí?". `STAFF_IDLE_MINUTES` en `backend/.env` (0 = nunca).
 - **Cuentas de estudiante con activación**: las nuevas esperan a que el personal las active, así nadie se
   registra con el número de control de otro (`STUDENT_REQUIRE_APPROVAL=false` para quitarlo).
 - Revisa de vez en cuando que nadie haya pegado otro QR encima del cartel: el cartel muestra la dirección
   exacta que debe abrir.
+
+## Conexión segura (https) para el personal
+
+Sin https, todo viaja sin cifrar por el Wi-Fi: cualquiera en la misma red podría leer contraseñas. Por eso:
+
+- Al arrancar, el servidor crea un **certificado propio del laboratorio** (carpeta `backend/certs/`, no se sube
+  a git; la llave nunca sale de esa computadora) y abre `https://prestamos.local:3443`. Si cambia la IP, el
+  certificado se rehace solo.
+- **Cada equipo del personal lo instala una vez** desde `http://prestamos.local/conexion-segura` (también hay un
+  enlace en el inicio de sesión): descargar → instalar como "de confianza" → entrar por la dirección https.
+  Hay instrucciones para Windows, Android, iPhone y Mac, y la huella para comprobar que es el correcto.
+- El certificado **solo sirve para direcciones del laboratorio** (`.local` e IPs privadas): aunque alguien
+  robara la llave, no le serviría para hacerse pasar por otras páginas.
+- Con `STAFF_HTTPS=obligatorio` (por defecto) el panel del personal solo funciona por https; la computadora del
+  servidor siempre puede entrar por http. `opcional` permite http.
+- Los **alumnos** siguen entrando por http (no hay que instalarles nada). Se usa el puerto 3443 y no el 443 a
+  propósito: así el celular que intenta https solo regresa a http sin mostrar advertencias.
+- Si borras `backend/certs/`, se crea un certificado nuevo y hay que instalarlo otra vez en cada equipo.
+- `HTTPS=no` lo apaga; `HTTPS_PORT` cambia el puerto.
 
 ## Seguridad de la dirección única
 
@@ -101,6 +127,10 @@ Para que nadie se cuele a la administración:
   computadora (`TRUST_PROXY=loopback`): un equipo de la red no puede falsificar su IP.
 - `HOST=127.0.0.1` en `backend/.env` cierra el sistema a la red (solo esta computadora).
 - `prestamos.local` solo funciona dentro de la red local; no expone el sistema a internet.
+- PostgreSQL debería aceptar conexiones solo de la misma computadora: si `listen_addresses` no es `localhost`,
+  el servidor lo avisa en la ventana y en la campana.
+- `npm run revisar-seguridad` revisa si las librerías tienen fallas conocidas (necesita internet); córrelo
+  de vez en cuando y actualiza con `npm update` en `backend` y `frontend`.
 
 ## Comandos útiles (desde la carpeta principal)
 
@@ -112,6 +142,8 @@ Para que nadie se cuele a la administración:
 | `npm run migrate` | Aplica migraciones pendientes manualmente |
 | `npm run migrate:images` | Pasa las fotos guardadas en base64 a archivos en `backend/uploads/` |
 | `npm test` | Corre las pruebas del backend |
+| `npm run descifrar-respaldo -- archivo.sql.cifrado` | Descifra una copia de seguridad (pide la clave) |
+| `npm run revisar-seguridad` | Busca fallas conocidas en las librerías (`npm audit`) |
 
 Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de Vite:
 `npm run dev --prefix frontend` (abre http://localhost:5173 y usa el backend del 3001).
@@ -212,5 +244,14 @@ copia de seguridad de la base de datos: respáldala aparte si quieres conservar 
 
 ## Respaldo
 
-Desde la app: **Copia de Seguridad → Generar y Descargar Backup**.
+Desde la app: **Copia de Seguridad → Generar y descargar copia cifrada**. Se elige una clave (mínimo 8
+caracteres) y el archivo sale cifrado (`.sql.cifrado`, AES-256-GCM): trae los datos de los alumnos y las
+contraseñas cifradas, así que sin la clave no se puede leer ni modificar. **La clave no se guarda en ningún
+lado**: anótala en un lugar seguro.
+
+Para restaurar:
+1. `npm run descifrar-respaldo -- "ruta\respaldo-inventario-AAAA-MM-DD.sql.cifrado"` → pide la clave y deja el `.sql`.
+2. `psql -U postgres -d lab_inventory -f respaldo-inventario-AAAA-MM-DD.sql`
+3. Borra el `.sql` descifrado al terminar.
+
 Respalda también la carpeta `backend/uploads/` (fotos de artículos y avatares).

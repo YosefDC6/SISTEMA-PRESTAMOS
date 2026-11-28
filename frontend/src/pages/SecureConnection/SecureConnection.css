@@ -1,0 +1,21 @@
+.sc-page { min-height: 100vh; width: 100%; box-sizing: border-box; display: flex; justify-content: center; padding: 32px 16px; background: var(--color-bg, #f6f1ea); }
+.sc-card { width: 100%; max-width: 760px; background: var(--color-surface, #fff); border-radius: 16px; padding: 28px; box-shadow: 0 10px 40px rgba(0,0,0,.08); align-self: flex-start; }
+.sc-head { display: flex; gap: 18px; align-items: center; margin-bottom: 18px; }
+.sc-head h1 { margin: 0 0 6px; font-size: 1.4rem; }
+.sc-head p { margin: 0; line-height: 1.55; color: var(--color-text-secondary, #555); }
+.sc-alert { display: flex; gap: 8px; align-items: center; background: #fff4d6; color: #7a5600; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: .9rem; }
+.sc-ok { display: flex; gap: 10px; align-items: center; background: #e8f7ee; color: #1d6b3a; border-radius: 10px; padding: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.sc-ok div { flex: 1; min-width: 200px; font-size: .9rem; }
+.sc-steps { counter-reset: paso; list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 18px; }
+.sc-steps > li { counter-increment: paso; position: relative; padding-left: 44px; }
+.sc-steps > li::before { content: counter(paso); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--color-primary, #7a2e2e); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.sc-steps h2 { font-size: 1.02rem; margin: 4px 0 10px; }
+.sc-steps .btn { display: inline-flex; gap: 8px; align-items: center; text-decoration: none; }
+.sc-small { font-size: .82rem; color: var(--color-text-secondary, #666); line-height: 1.5; margin: 10px 0 0; }
+.sc-fp { display: block; font-size: .72rem; word-break: break-all; background: #f4f4f4; padding: 6px 8px; border-radius: 6px; margin: 6px 0; }
+.sc-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.sc-tabs button { border: 1px solid var(--color-border, #ddd); background: none; border-radius: 999px; padding: 5px 12px; cursor: pointer; font: inherit; font-size: .85rem; }
+.sc-tabs button.active { background: var(--color-primary, #7a2e2e); border-color: var(--color-primary, #7a2e2e); color: #fff; }
+.sc-sub { margin: 0; padding-left: 20px; line-height: 1.55; font-size: .9rem; display: flex; flex-direction: column; gap: 4px; }
+.sc-foot { text-align: center; margin: 24px 0 0; font-size: .9rem; }
+@media (max-width: 560px) { .sc-head { flex-direction: column; text-align: center; } .sc-card { padding: 20px; } }

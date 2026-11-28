@@ -1,10 +1,11 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Network, Eye, EyeOff, ShieldAlert, Clock } from 'lucide-react';
+import { Network, Eye, EyeOff, ShieldAlert, Clock, Lock, ShieldCheck } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import SavedAccounts from '../../components/SavedAccounts';
 import { getRememberChoice, setRememberChoice } from '../../utils/session';
+import { serverAPI } from '../../api/server';
 import './Login.css';
 
 export default function Login() {
@@ -18,6 +19,10 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const pwdRef = useRef(null);
+  // Conexión segura: fuera de la PC del servidor, el personal entra solo por https
+  const [secure, setSecure] = useState(null);
+  useEffect(() => { serverAPI.secure().then(setSecure).catch(() => {}); }, []);
+  const needHttps = secure?.required && !secure.secure && !secure.local;
   // Regresar a la página que se estaba viendo cuando se pidió iniciar sesión
   const from = typeof location.state?.from === 'string' && !location.state.from.startsWith('/student')
     ? location.state.from : '/';
@@ -38,7 +43,8 @@ export default function Login() {
       await login(form.username.trim(), form.password, remember);
       navigate(from, { replace: true });
     } catch (err) {
-      if (err?.code === 'DEVICE_PENDING' || err?.code === 'DEVICE_REVOKED') setDevice(err);
+      if (err?.code === 'HTTPS_REQUIRED') setSecure((s) => ({ ...(s || {}), required: true, secure: false, local: false, url: err.https_url }));
+      else if (err?.code === 'DEVICE_PENDING' || err?.code === 'DEVICE_REVOKED') setDevice(err);
       else setError(err?.error || 'Error al iniciar sesión.');
     } finally {
       setLoading(false);
@@ -83,6 +89,22 @@ export default function Login() {
         {sessionEndedReason && <div className="session-ended-note">{sessionEndedReason}</div>}
         <SavedAccounts area="staff" selected={form.username} onPick={pickAccount} />
 
+        {needHttps ? (
+          <div className="login-https" role="alert">
+            <Lock size={22} />
+            <div>
+              <strong>Entra por la conexión segura</strong>
+              <p>
+                Por seguridad, el panel del personal solo se abre con https: así tu contraseña no viaja
+                sin cifrar por el Wi-Fi del laboratorio.
+              </p>
+              <a className="btn btn-primary login-btn" href={secure.url}>Abrir la versión segura</a>
+              <p className="login-https-first">
+                ¿Primera vez en este equipo? <Link to="/conexion-segura">Instala el certificado del laboratorio</Link> (una sola vez).
+              </p>
+            </div>
+          </div>
+        ) : (
         <form className="login-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <label className="form-label">Usuario</label>
@@ -141,6 +163,15 @@ export default function Login() {
             {device?.code === 'DEVICE_PENDING' ? 'Ya lo aprobaron: entrar' : 'Iniciar sesión'}
           </Button>
         </form>
+        )}
+        {secure?.secure && (
+          <p className="login-secure-note"><ShieldCheck size={14} /> Conexión segura (https)</p>
+        )}
+        {secure?.active && !secure.secure && secure.local && (
+          <p className="login-secure-note muted">
+            Estás en la computadora del servidor. Para los demás equipos del personal: <Link to="/conexion-segura">conexión segura</Link>.
+          </p>
+        )}
 
         <p className="login-footer-note">Acceso restringido — solo personal autorizado en equipos aprobados</p>
         <p className="login-student-link">¿Eres estudiante? <Link to="/student/login">Entra al portal de estudiantes</Link></p>

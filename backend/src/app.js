@@ -1,5 +1,6 @@
 import express from 'express';
 import http from 'http';
+import https from 'https';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -11,6 +12,10 @@ import { runMigrations } from './db/migrate.js';
 import { isAllowedOrigin, parseOriginList } from './utils/cors.js';
 import { UPLOADS_DIR, UPLOADS_URL } from './utils/images.js';
 import { iniciarMdns, ipsLocales } from './utils/mdns.js';
+import { ensureCerts, fingerprint } from './utils/certs.js';
+import { HTTPS_WANTED, HTTPS_PORT, setHttpsActive, httpsActive, labCaPem, secureInfo } from './utils/secure.js';
+import { startLoginGuardStore } from './utils/loginGuardStore.js';
+import { createNotifications } from './modules/notifications/notifications.service.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import usersRoutes from './modules/users/users.routes.js';
 import categoriesRoutes from './modules/categories/categories.routes.js';
@@ -69,6 +74,8 @@ const FRONTEND_DIST = process.env.FRONTEND_DIST
   ? path.resolve(process.env.FRONTEND_DIST)
   : path.resolve(__dirname, '../../frontend/dist');
 const HAY_FRONTEND = fs.existsSync(path.join(FRONTEND_DIST, 'index.html'));
+// Certificados del https del laboratorio (no se suben a git; la llave de la CA no sale de aquí)
+const CERTS_DIR = process.env.CERTS_DIR ? path.resolve(process.env.CERTS_DIR) : path.resolve(__dirname, '../certs');
 
 // Proxy de confianza para leer la IP real (límite de intentos). Por defecto
 // solo se cree a un proxy en esta misma computadora (nginx, túnel, Vite):
@@ -161,6 +168,19 @@ app.get('/api/server/addresses', authenticate, authorize('admin'), (req, res) =>
   });
 });
 
+// ¿Hay conexión segura? (público: lo usa la pantalla de inicio de sesión)
+app.get('/api/server/secure', (req, res) => res.json(secureInfo(req)));
+
+// Certificado de la CA del laboratorio, para instalarlo en los equipos del personal.
+// Es público a propósito: solo contiene la parte pública (la llave nunca sale).
+app.get('/certificado-laboratorio.crt', (req, res) => {
+  if (!httpsActive()) return res.status(404).type('text').send('La conexión segura no está activada en este servidor.');
+  res.setHeader('Content-Type', 'application/x-x509-ca-cert');
+  res.setHeader('Content-Disposition', 'attachment; filename="certificado-laboratorio.crt"');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.send(labCaPem());
+});
+
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
@@ -207,7 +227,59 @@ function mostrarDirecciones(titulo) {
     console.log('   Por IP (si algún equipo no abre el nombre):');
   }
   ips.forEach((i) => console.log(`     ${conPuerto(i.address, p)}`));
+  if (httpsActive()) {
+    console.log(`   🔒 Personal (conexión segura): https://${MDNS_NOMBRE || ips[0].address}:${HTTPS_PORT}/login`);
+    console.log(`      Primero instala el certificado del laboratorio: ${conPuerto(MDNS_NOMBRE || ips[0].address, p)}/conexion-segura`);
+  }
   if (puerto80) console.log(`   (También funcionan con :${PORT}, por ejemplo ${conPuerto(MDNS_NOMBRE || ips[0].address)}/student/login)`);
+}
+
+const nombresCert = () => ({
+  hosts: MDNS_NOMBRE ? [MDNS_NOMBRE] : [],
+  ips: ipsLocales().map((i) => i.address),
+});
+
+// Abre https en HTTPS_PORT con el certificado del laboratorio (utils/certs.js).
+async function abrirHttps() {
+  if (!HTTPS_WANTED || !ABIERTO_A_RED) return null;
+  let c;
+  try {
+    c = ensureCerts(CERTS_DIR, nombresCert());
+  } catch (err) {
+    console.error('⚠️  No se pudo crear el certificado para https:', err.message);
+    return null;
+  }
+  return new Promise((resolve) => {
+    const s = https.createServer({ key: c.key, cert: c.cert, minVersion: 'TLSv1.2' }, app);
+    s.once('error', (err) => {
+      console.log(`⚠️  No se pudo abrir https en el puerto ${HTTPS_PORT} (${err.code || err.message}). El personal podrá entrar por http.`);
+      resolve(null);
+    });
+    s.listen(HTTPS_PORT, HOST, () => {
+      setHttpsActive({ ca: c.caCert, fingerprint: fingerprint(c.caCert) });
+      resolve(s);
+    });
+  });
+}
+
+// PostgreSQL solo debería aceptar conexiones de esta misma computadora.
+async function revisarPostgres() {
+  try {
+    const v = (await pool.query('SHOW listen_addresses')).rows[0]?.listen_addresses || '';
+    const abiertas = v.split(',').map((x) => x.trim()).filter((x) => x && !['localhost', '127.0.0.1', '::1'].includes(x));
+    if (!abiertas.length) return;
+    console.log(`⚠️  PostgreSQL acepta conexiones desde la red (listen_addresses = '${v}').`);
+    console.log("   Si no lo necesitas, cámbialo a 'localhost' en postgresql.conf y reinicia PostgreSQL.");
+    const titulo = 'La base de datos acepta conexiones desde la red';
+    const ya = await pool.query(
+      "SELECT 1 FROM notifications WHERE title = $1 AND created_at > NOW() - INTERVAL '7 days' LIMIT 1", [titulo]);
+    if (ya.rows.length) return; // ya se avisó esta semana
+    await createNotifications([{
+      category: 'security', url: '/backup',
+      title: titulo,
+      body: `PostgreSQL tiene listen_addresses = '${v}'. Si nadie más la usa, ponlo en 'localhost' (postgresql.conf).`,
+    }]).catch(() => {});
+  } catch { /* sin permiso para leerlo: no pasa nada */ }
 }
 
 // Las migraciones corren ANTES de aceptar peticiones; si fallan, no arranca.
@@ -215,10 +287,12 @@ async function start() {
   try {
     console.log(`📋 Base de datos: ${process.env.DB_NAME} @ ${process.env.DB_HOST}`);
     await runMigrations();
+    await startLoginGuardStore();
   } catch (err) {
     console.error('❌ No se pudieron aplicar las migraciones:', err.message);
     process.exit(1);
   }
+  revisarPostgres();
   // Primero se intenta el puerto 80; si no se puede (ocupado o sin permiso), se
   // sigue solo con el principal.
   if (QUIERE_PUERTO_80) {
@@ -233,6 +307,7 @@ async function start() {
       s80.listen(80, HOST, () => { puerto80 = true; resolve(); });
     });
   }
+  const httpsServer = await abrirHttps();
   const server = app.listen(PORT, HOST, () => {
     // Revisión periódica de avisos para la campana del panel
     startNotifications();
@@ -248,6 +323,13 @@ async function start() {
         if (ahora === antes) return;
         antes = ahora;
         console.log(`\n[${new Date().toLocaleTimeString('es-MX')}] Cambió la red.`);
+        if (httpsServer) {
+          // El certificado lleva las IPs: se rehace con las nuevas
+          try {
+            const c = ensureCerts(CERTS_DIR, nombresCert());
+            if (c.changed) httpsServer.setSecureContext({ key: c.key, cert: c.cert });
+          } catch (err) { console.error('⚠️  No se pudo renovar el certificado:', err.message); }
+        }
         mostrarDirecciones('🌐 Direcciones nuevas:');
       }, 10000).unref();
     } else {

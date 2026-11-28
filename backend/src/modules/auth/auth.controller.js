@@ -2,7 +2,8 @@ import bcrypt from 'bcrypt';
 import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import { badRequest, cleanText, validatePassword } from '../../utils/http.js';
-import { signStaffToken, wantsRemember } from '../../utils/tokens.js';
+import { signStaffToken, signConfirmToken, wantsRemember } from '../../utils/tokens.js';
+import { staffNeedsHttps, httpsRequiredError } from '../../utils/secure.js';
 import { storeImage, deleteStoredImage } from '../../utils/images.js';
 import { lockedMinutes, registerFailure, clearFailures, lockedMessage, MAX_FAILS } from '../../utils/loginGuard.js';
 import { isLocalRequest } from '../../utils/devices.js';
@@ -15,6 +16,8 @@ const DUMMY_HASH = bcrypt.hashSync('usuario-inexistente', 12);
 
 export const login = async (req, res, next) => {
   try {
+    // Fuera de la computadora del servidor, el personal entra solo por https
+    if (staffNeedsHttps(req)) throw httpsRequiredError(req);
     const username = cleanText(req.body.username, 100);
     const password = req.body.password;
     if (!username || !password)
@@ -145,5 +148,35 @@ export const refresh = async (req, res, next) => {
       token: signStaffToken(user, req.session),
       user: { id: user.id, full_name: user.full_name, username: user.username, role: user.role, avatar_url: user.avatar_url || null },
     });
+  } catch (err) { next(err); }
+};
+
+/**
+ * Confirmar la contraseña antes de una acción delicada (middleware/requireConfirm.js).
+ * Los errores cuentan para el bloqueo por intentos fallidos.
+ */
+export const confirmPassword = async (req, res, next) => {
+  try {
+    const password = req.body?.password;
+    if (!password) return res.status(400).json({ error: 'Escribe tu contraseña.' });
+    const local = isLocalRequest(req);
+    const guardKey = `staff:${req.user.username}`;
+    const mins = local ? 0 : lockedMinutes(guardKey);
+    if (mins) return res.status(429).json({ error: lockedMessage(mins) });
+    const user = (await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id])).rows[0];
+    if (!user || !(await bcrypt.compare(String(password), user.password_hash))) {
+      if (!local && registerFailure(guardKey)) {
+        await logAudit(user?.id || null, 'login_locked', 'user', user?.id || null,
+          { username: req.user.username, ip: String(req.ip || '').replace(/^::ffff:/, ''), during: 'confirm' });
+        await createNotifications([{
+          category: 'security', url: '/history',
+          title: `Se bloqueó 15 min la cuenta «${req.user.username}»`,
+          body: `${MAX_FAILS} contraseñas incorrectas al confirmar una acción delicada, con la sesión abierta.`,
+        }]).catch(() => {});
+      }
+      return res.status(400).json({ error: 'Contraseña incorrecta.' }); // 400: no cierra la sesión
+    }
+    clearFailures(guardKey);
+    res.json({ confirm_token: signConfirmToken(user, req.session?.dev), expires_in: 300 });
   } catch (err) { next(err); }
 };

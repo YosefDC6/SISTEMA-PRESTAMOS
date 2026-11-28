@@ -9,6 +9,9 @@ function staffSecret() {
   return s;
 }
 
+// Confirmación de contraseña para acciones delicadas (dura 5 minutos)
+const confirmSecret = () => `${staffSecret()}::confirm`;
+
 function studentSecret() {
   return process.env.JWT_STUDENT_SECRET || `${staffSecret()}::student`;
 }
@@ -70,4 +73,15 @@ export const extractBearer = (req) => {
   const h = req.headers.authorization;
   if (!h || !h.startsWith('Bearer ')) return null;
   return h.slice(7).trim() || null;
+};
+
+/** Token corto que demuestra que el usuario acaba de escribir su contraseña. */
+export const signConfirmToken = (user, dev) =>
+  jwt.sign({ id: user.id, typ: 'confirm', pv: passwordStamp(user.password_hash), ...(dev ? { dev } : {}) },
+    confirmSecret(), { expiresIn: '5m' });
+
+export const verifyConfirmToken = (token) => {
+  const d = jwt.verify(token, confirmSecret());
+  if (d.typ !== 'confirm') throw new Error('Tipo inválido');
+  return d;
 };

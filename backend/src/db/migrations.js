@@ -294,4 +294,16 @@ export const migrations = [
       END $$;
     `,
   },
+  {
+    // Intentos fallidos y bloqueos de inicio de sesión: sobreviven a un reinicio
+    id: '013_login_guard',
+    sql: `
+      CREATE TABLE IF NOT EXISTS login_guard (
+        key VARCHAR(200) PRIMARY KEY,
+        fails BIGINT[] NOT NULL DEFAULT '{}',
+        locked_until BIGINT NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `,
+  },
 ];

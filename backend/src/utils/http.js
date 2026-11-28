@@ -5,9 +5,11 @@
  * { error: message } con el status indicado, sin depender de comparar textos.
  */
 export class HttpError extends Error {
-  constructor(status, message) {
+  /** extra: datos que se agregan a la respuesta (p. ej. { code: 'CONFIRM_REQUIRED' }) */
+  constructor(status, message, extra = null) {
     super(message);
     this.status = status;
+    this.extra = extra;
   }
 }
 

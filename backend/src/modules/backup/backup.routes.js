@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { generateBackup, getBackupInfo } from './backup.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
+import { requireConfirm } from '../../middleware/requireConfirm.js';
 
 const router = Router();
 
@@ -9,7 +10,8 @@ const router = Router();
 router.use(authenticate);
 router.use(authorize('admin'));
 
-router.get('/', generateBackup);
+// La copia se pide con POST (la clave va en el cuerpo, no en la dirección)
+router.post('/', requireConfirm, generateBackup);
 router.get('/info', getBackupInfo);
 
 export default router;

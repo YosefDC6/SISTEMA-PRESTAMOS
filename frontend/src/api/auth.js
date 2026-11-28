@@ -8,6 +8,8 @@ const unwrap = (p) => p
   .catch(e => Promise.reject(e?.response?.data || { error: 'No hay conexión con el servidor.' }));
 
 export const authAPI = {
+  // Confirmar la contraseña antes de una acción delicada (permiso de 5 min)
+  confirm: (password) => client.post('/auth/confirm', { password }).then((r) => r.data),
   login: (username, password, remember = false) => unwrap(axios.post('/api/auth/login', { username, password, remember })),
   refresh: (token) => unwrap(axios.post('/api/auth/refresh', null, { headers: { Authorization: `Bearer ${token}` } })),
   getMe: (token) => unwrap(axios.get('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })),

@@ -158,7 +158,7 @@ export const TOURS = {
     title: 'Copia de seguridad',
     steps: [
       ayuda,
-      { target: '[data-guide="backup-btn"]', title: 'Hacer un respaldo', text: 'Descarga una copia de toda la información. Hazlo al menos cada semana y guárdala fuera de la computadora del laboratorio.', optional: true },
+      { target: '[data-guide="backup-btn"]', title: 'Hacer un respaldo', text: 'Descarga una copia cifrada de toda la información con una clave que tú eliges. Hazlo al menos cada semana y guárdala fuera de la computadora del laboratorio.', optional: true },
     ],
   },
 };

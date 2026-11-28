@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lockedMinutes, registerFailure, clearFailures, MAX_FAILS } from '../src/utils/loginGuard.js';
+import { lockedMinutes, registerFailure, clearFailures, MAX_FAILS, restoreGuard } from '../src/utils/loginGuard.js';
 import { readDeviceSecret, isLocalRequest, deviceNameFromUA, devicesEnabled } from '../src/utils/devices.js';
 
 test('bloqueo por cuenta tras varios fallos y se libera al pasar el tiempo', () => {
@@ -42,4 +42,58 @@ test('STAFF_DEVICES encendido por defecto', () => {
   delete process.env.STAFF_DEVICES; assert.equal(devicesEnabled(), true);
   process.env.STAFF_DEVICES = 'off'; assert.equal(devicesEnabled(), false);
   if (prev === undefined) delete process.env.STAFF_DEVICES; else process.env.STAFF_DEVICES = prev;
+});
+
+test('certificados del laboratorio: CA con restricción de nombres y servidor con las IPs', async () => {
+  const { ensureCerts, fingerprint } = await import('../src/utils/certs.js');
+  const crypto = await import('crypto');
+  const fs = await import('fs');
+  const os = await import('os');
+  const path = await import('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'certs-'));
+  const a = ensureCerts(dir, { hosts: ['prestamos.local'], ips: ['192.168.1.50', '8.8.8.8'] });
+  assert.equal(a.changed, true);
+  const ca = new crypto.X509Certificate(a.caCert);
+  const srv = new crypto.X509Certificate(a.cert);
+  assert.equal(ca.ca, true);
+  assert.equal(srv.verify(ca.publicKey), true);
+  assert.match(srv.subjectAltName, /DNS:prestamos\.local/);
+  assert.match(srv.subjectAltName, /IP Address:192\.168\.1\.50/);
+  assert.doesNotMatch(srv.subjectAltName, /8\.8\.8\.8/); // solo IPs privadas
+  assert.equal(srv.checkHost('prestamos.local'), 'prestamos.local');
+  // Misma red: no se rehace; otra IP: sí (y la CA se conserva)
+  assert.equal(ensureCerts(dir, { hosts: ['prestamos.local'], ips: ['192.168.1.50'] }).changed, false);
+  const b = ensureCerts(dir, { hosts: ['prestamos.local'], ips: ['10.0.0.9'] });
+  assert.equal(b.changed, true);
+  assert.equal(fingerprint(b.caCert), fingerprint(a.caCert));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('copia de seguridad cifrada: solo se abre con la clave y detecta cambios', async () => {
+  const { createBackupCipher, decryptBackup } = await import('../src/utils/backupCrypto.js');
+  const { header, cipher } = createBackupCipher('clave-de-prueba');
+  const body = Buffer.concat([cipher.update('INSERT INTO users VALUES (1);\n'), cipher.final()]);
+  const file = Buffer.concat([header, body, cipher.getAuthTag()]);
+  assert.equal(decryptBackup(file, 'clave-de-prueba').toString(), 'INSERT INTO users VALUES (1);\n');
+  assert.throws(() => decryptBackup(file, 'otra-clave'), /Clave incorrecta/);
+  const altered = Buffer.from(file); altered[header.length] ^= 1;
+  assert.throws(() => decryptBackup(altered, 'clave-de-prueba'), /Clave incorrecta/);
+});
+
+test('https obligatorio para el personal salvo en la PC del servidor', async () => {
+  const sec = await import('../src/utils/secure.js');
+  assert.equal(sec.staffNeedsHttps({ ip: '192.168.1.40', secure: false }), false); // https aún apagado
+  sec.setHttpsActive({ ca: 'x', fingerprint: 'AA' });
+  assert.equal(sec.staffNeedsHttps({ ip: '192.168.1.40', secure: false }), true);
+  assert.equal(sec.staffNeedsHttps({ ip: '192.168.1.40', secure: true }), false);
+  assert.equal(sec.staffNeedsHttps({ ip: '127.0.0.1', secure: false }), false);
+  assert.equal(sec.httpsUrlFor({ hostname: 'prestamos.local' }), 'https://prestamos.local:3443/login');
+});
+
+test('los bloqueos se restauran al reiniciar', () => {
+  const t = Date.now();
+  restoreGuard([{ key: 'staff:Lupe', fails: [], lockedUntil: t + 10 * 60_000 }], t);
+  assert.ok(lockedMinutes('staff:lupe', t) >= 10);
+  clearFailures('staff:lupe');
+  assert.equal(lockedMinutes('staff:lupe', t), 0);
 });

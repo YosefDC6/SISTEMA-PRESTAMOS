@@ -127,7 +127,7 @@ export const SECTION_HELP = {
   '/backup': {
     menu: 'Respaldar la base de datos',
     what: 'Descarga una copia de toda la información del sistema por si algo falla con la computadora.',
-    steps: ['Dale "Generar y Descargar Backup" al menos una vez por semana.', 'Guarda el archivo fuera de la computadora del laboratorio (USB o nube).'],
+    steps: ['Dale "Generar y descargar copia cifrada" al menos una vez por semana y elige una clave; anótala, sin ella no se puede restaurar.', 'Guarda el archivo fuera de la computadora del laboratorio (USB o nube).'],
     tips: ['Un respaldo tiene datos personales de los alumnos: guárdalo en un lugar seguro.'],
   },
 };

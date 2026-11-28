@@ -112,3 +112,12 @@
 .login-device small { display: block; margin-top: 4px; color: var(--color-text-muted); }
 .login-student-link { margin-top: 8px; text-align: center; font-size: 0.82rem; color: var(--color-text-muted); }
 .login-student-link a { color: var(--color-primary); font-weight: 600; }
+
+/* Conexión segura (https) */
+.login-https { display: flex; gap: 12px; align-items: flex-start; background: var(--color-primary-light, #fff4d6); border-radius: var(--radius-md, 10px); padding: 14px; margin-top: 8px; }
+.login-https > svg { flex-shrink: 0; color: var(--color-primary); margin-top: 2px; }
+.login-https p { margin: 6px 0 12px; font-size: .88rem; line-height: 1.5; }
+.login-https .login-btn { display: flex; justify-content: center; text-decoration: none; }
+.login-https .login-https-first { margin: 12px 0 0; font-size: .82rem; }
+.login-secure-note { display: flex; gap: 6px; align-items: center; justify-content: center; font-size: .78rem; color: #1d6b3a; margin: 10px 0 0; }
+.login-secure-note.muted { color: var(--color-text-muted, #777); display: block; text-align: center; }

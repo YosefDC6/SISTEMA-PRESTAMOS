@@ -278,3 +278,11 @@ CREATE INDEX IF NOT EXISTS idx_students_status ON students(status);
 CREATE INDEX IF NOT EXISTS idx_orders_student ON orders(student_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC);
+
+-- Intentos fallidos y bloqueos de inicio de sesión (sobreviven a un reinicio)
+CREATE TABLE IF NOT EXISTS login_guard (
+  key VARCHAR(200) PRIMARY KEY,
+  fails BIGINT[] NOT NULL DEFAULT '{}',
+  locked_until BIGINT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

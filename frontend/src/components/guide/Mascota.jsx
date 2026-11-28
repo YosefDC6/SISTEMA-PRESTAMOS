@@ -82,13 +82,12 @@ export default function Mascota({ size = 64, pose = 'saluda', title = MASCOTA_NO
         <rect x="23.6" y="41.2" width="4.8" height="4" rx="1" fill={C.casco} stroke={C.contorno} strokeWidth="1.2" />
         <rect x="32" y="42.4" width="5.6" height="4.6" rx="1" fill="#8A6239" stroke={C.contorno} strokeWidth="1.2" />
 
-        {/* Carita oscura con ojos amarillos */}
+        {/* Carita oscura con ojos amarillos (sin boca) */}
         <path d={boca} fill={C.contorno} stroke={C.contorno} strokeWidth="2.4" strokeLinejoin="round" />
         <g fill="none" stroke={C.ojos} strokeWidth="1.7">
           <ellipse cx="21.4" cy="26.6" rx="2.4" ry="3.1" />
           <ellipse cx="30.6" cy="26.6" rx="2.4" ry="3.1" />
         </g>
-        <path d="M23.6 31.6q2.4 1.6 4.8 0" fill="none" stroke={C.ojos} strokeWidth="1.2" strokeLinecap="round" opacity=".85" />
 
         {/* Casco de obra */}
         <path d={casco} fill={C.casco} stroke={C.contorno} strokeWidth="2.6" strokeLinejoin="round" />

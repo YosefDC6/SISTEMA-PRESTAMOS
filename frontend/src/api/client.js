@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { areaFromPath, getToken, clearToken } from '../utils/session';
+import { confirmToken, clearConfirmToken, requestConfirm } from '../utils/confirm';
 
 const client = axios.create({
   baseURL: '/api',
@@ -10,6 +11,9 @@ client.interceptors.request.use((config) => {
   // Cada área (personal / estudiantes) usa su propia sesión
   const token = getToken(areaFromPath());
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Permiso de "contraseña confirmada" vigente (acciones delicadas)
+  const ct = areaFromPath() === 'staff' ? confirmToken() : null;
+  if (ct) config.headers['X-Confirm-Token'] = ct;
   return config;
 });
 
@@ -31,6 +35,19 @@ client.interceptors.response.use(
       try { data = JSON.parse(await data.text()); } catch { data = null; }
     }
     if (!err.response) return Promise.reject({ error: 'No hay conexión con el servidor.' });
+    // Acción delicada: se pide la contraseña y se repite la petición una vez
+    if (err.response.status === 403 && data?.code === 'CONFIRM_REQUIRED' && !err.config?._confirmed) {
+      clearConfirmToken();
+      try {
+        await requestConfirm();
+      } catch {
+        return Promise.reject({ error: 'Se canceló: no se confirmó la contraseña.', cancelled: true });
+      }
+      return client({ ...err.config, _confirmed: true });
+    }
+    if (err.response.status === 403 && data?.code === 'HTTPS_REQUIRED') {
+      window.dispatchEvent(new CustomEvent('lab:https-required', { detail: data }));
+    }
     return Promise.reject(data || { error: 'Error de conexión.' });
   }
 );

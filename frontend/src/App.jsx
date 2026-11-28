@@ -25,6 +25,7 @@ import MyOrders from './pages/Student/MyOrders';
 import StudentEntry from './pages/Student/StudentEntry';
 import QrPosters from './pages/QrPosters/QrPosters';
 import Reports from './pages/Reports/Reports';
+import SecureConnection from './pages/SecureConnection/SecureConnection';
 
 const Loading = () => <div className="flex-center" style={{ height: '100vh' }}><span className="spinner spinner-lg" /></div>;
 
@@ -61,6 +62,8 @@ function AppRoutes() {
       {/* Personal y estudiantes tienen sesiones separadas: cada login redirige
           solo si ya hay una sesión abierta de su tipo. */}
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      {/* Cómo instalar el certificado del laboratorio (https del personal). Pública. */}
+      <Route path="/conexion-segura" element={<SecureConnection />} />
 
       {/* ── Portal Estudiantil ──────────────────────────────────────── */}
       <Route path="/student/login" element={
