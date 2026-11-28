@@ -1,4 +1,5 @@
 import pool from '../config/db.js';
+import { logSecurityEvent, onceEvery, ipOf } from '../utils/securityEvents.js';
 import { extractBearer, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
 import { checkRequestDevice } from '../modules/devices/devices.service.js';
 import { staffNeedsHttps, httpsUrlFor } from '../utils/secure.js';
@@ -21,7 +22,11 @@ export const authenticate = async (req, res, next) => {
   let decoded;
   try {
     decoded = verifyStaffToken(token);
-  } catch {
+  } catch (err) {
+    // Vencido es normal; firma inválida o alterada se registra (una vez cada 15 min por IP)
+    if (err?.name !== 'TokenExpiredError' && onceEvery(`token:${ipOf(req)}`)) {
+      logSecurityEvent(req, { type: 'token_invalido', severity: 'media', detail: 'Llegó una sesión con firma inválida o alterada' });
+    }
     return res.status(401).json({ error: 'Token inválido o expirado.' });
   }
 

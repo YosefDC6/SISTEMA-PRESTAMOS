@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { studentsAPI } from '../../api/students';
 import { GraduationCap, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import './StudentAuth.css';
+import PasswordRules from '../../components/ui/PasswordRules';
+import { passwordProblem } from '../../utils/passwordRules';
 
 export default function StudentRegister() {
   const [form, setForm] = useState({
@@ -25,8 +27,8 @@ export default function StudentRegister() {
       return setError('El número de control debe tener al menos 3 caracteres.');
     if (form.full_name.trim().length < 3)
       return setError('Ingresa tu nombre completo.');
-    if (form.password.length < 8)
-      return setError('La contraseña debe tener al menos 8 caracteres.');
+    const problem = passwordProblem(form.password, { username: form.control_number, name: form.full_name });
+    if (problem) return setError(problem);
     if (form.password !== form.confirmPassword)
       return setError('Las contraseñas no coinciden.');
 
@@ -120,7 +122,7 @@ export default function StudentRegister() {
 
           <div className="sauth-grid-2">
             <div className="sauth-form-group">
-              <label className="sauth-label">Contraseña * <span className="sauth-hint">(mín. 8 caracteres)</span></label>
+              <label className="sauth-label">Contraseña *</label>
               <div className="sauth-pwd-wrap">
                 <input
                   className="sauth-input"
@@ -134,6 +136,7 @@ export default function StudentRegister() {
                   {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+              <PasswordRules value={form.password} />
             </div>
             <div className="sauth-form-group">
               <label className="sauth-label">Confirmar contraseña *</label>

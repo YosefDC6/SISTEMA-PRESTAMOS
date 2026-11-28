@@ -1,3 +1,4 @@
+import { validatePassword } from '../../utils/http.js';
 import bcrypt from 'bcrypt';
 import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
@@ -20,8 +21,7 @@ export const createUser = async (req, res, next) => {
       return res.status(400).json({ error: 'Todos los campos son requeridos.' });
     if (!['admin', 'aux'].includes(role))
       return res.status(400).json({ error: 'Rol inválido.' });
-    if (password.length < 8)
-      return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres.' });
+    validatePassword(password, { username, name: full_name });
 
     const existing = await pool.query('SELECT id FROM users WHERE username = $1', [username]);
     if (existing.rows.length > 0)
@@ -136,10 +136,8 @@ export const resetPassword = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { newPassword } = req.body;
-    if (!newPassword || newPassword.length < 8)
-      return res.status(400).json({ error: 'La contraseña debe tener al menos 8 caracteres.' });
-
-    const targetUser = await pool.query('SELECT role, id FROM users WHERE id = $1', [id]);
+    const targetUser = await pool.query('SELECT role, id, username, full_name FROM users WHERE id = $1', [id]);
+    if (targetUser.rows.length) validatePassword(newPassword, { username: targetUser.rows[0].username, name: targetUser.rows[0].full_name });
     if (!targetUser.rows.length) return res.status(404).json({ error: 'Usuario no encontrado.' });
     if (targetUser.rows[0].role === 'admin' && targetUser.rows[0].id !== req.user.id) {
       return res.status(403).json({ error: 'No tienes permisos para modificar a otro administrador.' });

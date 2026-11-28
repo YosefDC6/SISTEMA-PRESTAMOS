@@ -10,6 +10,8 @@ import { useAuth } from '../../context/AuthContext';
 import { studentsAPI } from '../../api/students';
 import { saveToken, isRemembered } from '../../utils/session';
 import './StudentProfile.css';
+import PasswordRules from '../ui/PasswordRules';
+import { passwordProblem } from '../../utils/passwordRules';
 
 const TABS = [
   { id: 'profile', label: 'Mi perfil', icon: User },
@@ -74,7 +76,7 @@ function ProfileTab() {
 
 // ── Contraseña ───────────────────────────────────────────────────────
 function PasswordTab() {
-  const { updateToken } = useAuth();
+  const { updateToken, user } = useAuth();
   const [form, setForm] = useState({ current: '', next: '', confirm: '' });
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -85,7 +87,8 @@ function PasswordTab() {
     e.preventDefault();
     setMsg(null);
     if (form.next !== form.confirm) return setMsg({ error: 'La contraseña nueva y la confirmación no coinciden.' });
-    if (form.next.length < 8) return setMsg({ error: 'La contraseña nueva debe tener al menos 8 caracteres.' });
+    const problem = passwordProblem(form.next, { username: user?.control_number, name: user?.full_name });
+    if (problem) return setMsg({ error: problem });
     setSaving(true);
     try {
       const r = await studentsAPI.changePassword(form.current, form.next);
@@ -109,11 +112,12 @@ function PasswordTab() {
     <form className="sp-section" onSubmit={submit}>
       {field('current', 'Contraseña actual', 'current-password')}
       {field('next', 'Contraseña nueva', 'new-password')}
+      <PasswordRules value={form.next} />
       {field('confirm', 'Confirma la contraseña nueva', 'new-password')}
       <button type="button" className="sp-link" onClick={() => setShow((s) => !s)}>
         {show ? <EyeOff size={14} /> : <Eye size={14} />} {show ? 'Ocultar' : 'Mostrar'} contraseñas
       </button>
-      <p className="sp-hint">Mínimo 8 caracteres. Al cambiarla se cierra tu sesión en los demás dispositivos.</p>
+      <p className="sp-hint">Al cambiarla se cierra tu sesión en los demás dispositivos.</p>
       {msg?.error && <div className="sp-msg error">{msg.error}</div>}
       {msg?.ok && <div className="sp-msg ok"><Check size={15} /> {msg.ok}</div>}
       <Button type="submit" loading={saving}>Cambiar contraseña</Button>

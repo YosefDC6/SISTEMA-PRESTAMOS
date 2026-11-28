@@ -13,6 +13,7 @@
     "migrate:images": "node src/db/migrateImages.js",
     "descifrar-respaldo": "node scripts/descifrar-respaldo.mjs",
     "revisar-seguridad": "npm audit --omit=dev",
+    "prueba:seguridad": "node scripts/pruebas-seguridad.mjs",
     "test": "node --test"
   },
   "dependencies": {

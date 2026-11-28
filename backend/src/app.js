@@ -15,6 +15,9 @@ import { iniciarMdns, ipsLocales } from './utils/mdns.js';
 import { ensureCerts, fingerprint } from './utils/certs.js';
 import { HTTPS_WANTED, HTTPS_PORT, setHttpsActive, httpsActive, labCaPem, secureInfo } from './utils/secure.js';
 import { startLoginGuardStore } from './utils/loginGuardStore.js';
+import { checkOrigin, sqlInjectionFilter, sanitizeInput } from './middleware/inputGuard.js';
+import { logSecurityEvent, onceEvery, ipOf, pruneSecurityEvents } from './utils/securityEvents.js';
+import securityRoutes from './modules/security/security.routes.js';
 import { createNotifications } from './modules/notifications/notifications.service.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import usersRoutes from './modules/users/users.routes.js';
@@ -122,12 +125,25 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
+// ── Defensas de entrada (las de Kozmok, middleware/inputGuard.js) ──
+// Las respuestas de la API no se guardan en caché (pueden traer datos personales),
+// lo que cambia datos debe venir de esta página, y se detectan inyección SQL y XSS.
+app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+app.use('/api', checkOrigin, sqlInjectionFilter, sanitizeInput);
+
 // ── Límites de intentos ────────────────────────────────────────────
 const tooMany = { error: 'Demasiados intentos. Intenta de nuevo en 15 minutos.' };
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: tooMany, standardHeaders: true, legacyHeaders: false });
-const studentLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: tooMany, standardHeaders: true, legacyHeaders: false });
-const studentSignupLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: { error: 'Demasiados registros desde este equipo. Intenta más tarde.' }, standardHeaders: true, legacyHeaders: false });
-const studentResetLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: tooMany, standardHeaders: true, legacyHeaders: false });
+// Al pasarse del límite se responde 429 y se deja constancia (una vez cada 15 min por IP)
+const limitHandler = (name) => (req, res, next, options) => {
+  if (onceEvery(`limite:${name}:${ipOf(req)}`)) {
+    logSecurityEvent(req, { type: 'limite_peticiones', severity: 'media', detail: `${name}: más de ${options.limit ?? options.max} peticiones en ${Math.round(options.windowMs / 60000)} min` });
+  }
+  res.status(options.statusCode).json(options.message);
+};
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: tooMany, standardHeaders: true, legacyHeaders: false, handler: limitHandler('Inicio de sesión del personal') });
+const studentLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: tooMany, standardHeaders: true, legacyHeaders: false, handler: limitHandler('Inicio de sesión de alumnos') });
+const studentSignupLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: { error: 'Demasiados registros desde este equipo. Intenta más tarde.' }, standardHeaders: true, legacyHeaders: false, handler: limitHandler('Registro de alumnos') });
+const studentResetLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: tooMany, standardHeaders: true, legacyHeaders: false, handler: limitHandler('Recuperar contraseña') });
 
 app.use('/api/auth/login', authLimiter);
 app.use('/api/students/login', studentLoginLimiter);
@@ -157,6 +173,7 @@ app.use('/api/assets', assetsRoutes);
 app.use('/api/paper', paperRoutes);
 app.use('/api/notifications', notificationsRoutes);
 app.use('/api/devices', devicesRoutes);
+app.use('/api/security', securityRoutes);
 
 // Direcciones con las que se puede abrir el sistema (para el QR de los salones)
 app.get('/api/server/addresses', authenticate, authorize('admin'), (req, res) => {
@@ -288,6 +305,7 @@ async function start() {
     console.log(`📋 Base de datos: ${process.env.DB_NAME} @ ${process.env.DB_HOST}`);
     await runMigrations();
     await startLoginGuardStore();
+    await pruneSecurityEvents();
   } catch (err) {
     console.error('❌ No se pudieron aplicar las migraciones:', err.message);
     process.exit(1);

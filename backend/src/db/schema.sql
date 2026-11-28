@@ -286,3 +286,20 @@ CREATE TABLE IF NOT EXISTS login_guard (
   locked_until BIGINT NOT NULL DEFAULT 0,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Bitácora de seguridad (inyección SQL, XSS, CSRF, bloqueos, exceso de peticiones, tokens falsos)
+CREATE TABLE IF NOT EXISTS security_events (
+  id SERIAL PRIMARY KEY,
+  type VARCHAR(30) NOT NULL,
+  severity VARCHAR(8) NOT NULL DEFAULT 'media' CHECK (severity IN ('info', 'baja', 'media', 'alta')),
+  ip VARCHAR(64),
+  user_agent VARCHAR(300),
+  method VARCHAR(8),
+  path VARCHAR(200),
+  detail VARCHAR(500),
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  student_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+  data JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_security_events_created ON security_events (created_at DESC);

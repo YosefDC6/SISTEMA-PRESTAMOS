@@ -261,6 +261,16 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Aviso si PostgreSQL acepta conexiones desde la red; `npm run revisar-seguridad` (`npm audit`).
 - Ponchito sin boca.
 
+## Defensas de Kozmok
+
+- `middleware/inputGuard.js`: filtro de inyección SQL (bloquea y registra), limpieza de HTML contra XSS y
+  verificación de origen contra CSRF; `Cache-Control: no-store` en la API.
+- Bitácora de seguridad (`security_events`, migración `014`), página *Administración → Seguridad* y aviso a la
+  campana en lo de severidad alta. Se registran también cuentas bloqueadas, exceso de peticiones y tokens falsos.
+- Política de contraseñas de Kozmok (servidor y formas, con lista en vivo `PasswordRules`).
+- Retraso progresivo en contraseñas equivocadas; bloqueo de cuentas de alumno también registrado.
+- `npm run prueba:seguridad`: ataques simulados (como `pruebas-seguridad` de Kozmok).
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

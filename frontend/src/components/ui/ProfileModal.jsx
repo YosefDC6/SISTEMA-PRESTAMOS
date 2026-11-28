@@ -5,6 +5,8 @@ import { Camera, User, Lock, ShieldAlert, Eye, EyeOff, CheckCircle } from 'lucid
 import Modal from './Modal';
 import Button from './Button';
 import './ProfileModal.css';
+import PasswordRules from './PasswordRules';
+import { passwordProblem } from '../../utils/passwordRules';
 
 
 const TABS = [
@@ -102,7 +104,8 @@ export default function ProfileModal({ open, onClose }) {
   const handleSavePassword = async (e) => {
     e.preventDefault();
     if (newPwd !== confirmPwd) { setPwdError('Las contraseñas no coinciden.'); return; }
-    if (newPwd.length < 8) { setPwdError('La contraseña debe tener al menos 8 caracteres.'); return; }
+    const problem = passwordProblem(newPwd, { username: user?.username, name: user?.full_name });
+    if (problem) { setPwdError(problem); return; }
     setPwdLoading(true); setPwdError(''); setPwdSuccess(false);
     try {
       // El servidor cierra las sesiones de otros equipos y manda un token nuevo para esta
@@ -266,13 +269,14 @@ export default function ProfileModal({ open, onClose }) {
                 type={showNew ? 'text' : 'password'}
                 value={newPwd}
                 onChange={e => setNewPwd(e.target.value)}
-                placeholder="Mínimo 8 caracteres"
+                placeholder="Nueva contraseña"
                 required
               />
               <button type="button" className="profile-eye-btn" onClick={() => setShowNew(v => !v)}>
                 {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+            <PasswordRules value={newPwd} />
             {/* Barra de fortaleza */}
             {pwdStrength && (
               <div className="profile-pwd-strength">

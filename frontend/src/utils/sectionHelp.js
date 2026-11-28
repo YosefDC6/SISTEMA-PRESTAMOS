@@ -130,4 +130,17 @@ export const SECTION_HELP = {
     steps: ['Dale "Generar y descargar copia cifrada" al menos una vez por semana y elige una clave; anótala, sin ella no se puede restaurar.', 'Guarda el archivo fuera de la computadora del laboratorio (USB o nube).'],
     tips: ['Un respaldo tiene datos personales de los alumnos: guárdalo en un lugar seguro.'],
   },
+  '/security': {
+    menu: 'Ataques detectados',
+    what: 'Bitácora de seguridad: aquí aparece cada intento de ataque que el sistema detectó (inyección SQL, código en formularios, peticiones desde otros sitios, contraseñas adivinadas, exceso de peticiones o sesiones falsas).',
+    steps: [
+      'Arriba ves cuántos hubo por tipo; da clic en uno para filtrar.',
+      'Da clic en una fila para ver la ruta y la cuenta involucrada.',
+      'Los de severidad alta también llegan a la campana.',
+    ],
+    tips: [
+      'Todos se bloquean solos: la página es para saber qué pasó y desde qué equipo (IP).',
+      'Si una misma IP aparece muchas veces, ubica ese equipo en el laboratorio.',
+    ],
+  },
 };

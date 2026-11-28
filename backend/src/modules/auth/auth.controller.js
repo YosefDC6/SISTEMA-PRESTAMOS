@@ -5,10 +5,10 @@ import { badRequest, cleanText, validatePassword } from '../../utils/http.js';
 import { signStaffToken, signConfirmToken, wantsRemember } from '../../utils/tokens.js';
 import { staffNeedsHttps, httpsRequiredError } from '../../utils/secure.js';
 import { storeImage, deleteStoredImage } from '../../utils/images.js';
-import { lockedMinutes, registerFailure, clearFailures, lockedMessage, MAX_FAILS } from '../../utils/loginGuard.js';
+import { lockedMinutes, registerFailure, clearFailures, lockedMessage, MAX_FAILS, failDelay } from '../../utils/loginGuard.js';
+import { logSecurityEvent } from '../../utils/securityEvents.js';
 import { isLocalRequest } from '../../utils/devices.js';
 import { resolveLoginDevice } from '../devices/devices.service.js';
-import { createNotifications } from '../notifications/notifications.service.js';
 
 // Hash fijo para comparar cuando el usuario no existe: así la respuesta tarda
 // lo mismo y no se puede adivinar qué usuarios existen midiendo el tiempo.
@@ -37,14 +37,13 @@ export const login = async (req, res, next) => {
       if (!local && registerFailure(guardKey)) {
         const ip = String(req.ip || '').replace(/^::ffff:/, '');
         await logAudit(user?.id || null, 'login_locked', 'user', user?.id || null, { username, ip });
-        if (user) {
-          await createNotifications([{
-            category: 'security', url: '/history',
-            title: `Se bloqueó 15 min la cuenta «${user.username}»`,
-            body: `${MAX_FAILS} contraseñas incorrectas seguidas desde la IP ${ip}.`,
-          }]).catch(() => {});
-        }
+        // Bitácora de seguridad; si la cuenta existe, también avisa a la campana
+        await logSecurityEvent(req, {
+          type: 'fuerza_bruta', severity: user ? 'alta' : 'media', userId: user?.id || null,
+          detail: `Se bloqueó 15 min la cuenta «${username}» del personal tras ${MAX_FAILS} contraseñas incorrectas seguidas${user ? '' : ' (esa cuenta no existe)'}`,
+        });
       }
+      if (!local) await failDelay(guardKey);
       return res.status(401).json({ error: 'Credenciales incorrectas.' });
     }
     if (user.status === 'inactive')
@@ -72,7 +71,7 @@ export const changePassword = async (req, res, next) => {
     const { currentPassword, newPassword } = req.body;
     if (!currentPassword || !newPassword)
       return res.status(400).json({ error: 'Todos los campos son requeridos.' });
-    validatePassword(newPassword);
+    validatePassword(newPassword, { username: req.user.username, name: req.user.full_name });
 
     const user = (await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id])).rows[0];
     const valid = await bcrypt.compare(String(currentPassword), user.password_hash);
@@ -120,7 +119,7 @@ export const adminResetOwnPassword = async (req, res, next) => {
       return res.status(400).json({ error: 'Todos los campos son requeridos.' });
     if (newPassword !== confirmPassword)
       return res.status(400).json({ error: 'Las contraseñas no coinciden.' });
-    validatePassword(newPassword);
+    validatePassword(newPassword, { username: req.user.username, name: req.user.full_name });
 
     const hash = await bcrypt.hash(newPassword, 12);
     const user = (await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2 RETURNING *', [hash, req.user.id])).rows[0];
@@ -168,12 +167,12 @@ export const confirmPassword = async (req, res, next) => {
       if (!local && registerFailure(guardKey)) {
         await logAudit(user?.id || null, 'login_locked', 'user', user?.id || null,
           { username: req.user.username, ip: String(req.ip || '').replace(/^::ffff:/, ''), during: 'confirm' });
-        await createNotifications([{
-          category: 'security', url: '/history',
-          title: `Se bloqueó 15 min la cuenta «${req.user.username}»`,
-          body: `${MAX_FAILS} contraseñas incorrectas al confirmar una acción delicada, con la sesión abierta.`,
-        }]).catch(() => {});
+        await logSecurityEvent(req, {
+          type: 'fuerza_bruta', severity: 'alta', userId: req.user.id,
+          detail: `Se bloqueó 15 min la cuenta «${req.user.username}»: ${MAX_FAILS} contraseñas incorrectas al confirmar una acción delicada, con la sesión abierta`,
+        });
       }
+      if (!local) await failDelay(guardKey);
       return res.status(400).json({ error: 'Contraseña incorrecta.' }); // 400: no cierra la sesión
     }
     clearFailures(guardKey);

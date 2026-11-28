@@ -97,3 +97,29 @@ test('los bloqueos se restauran al reiniciar', () => {
   clearFailures('staff:lupe');
   assert.equal(lockedMinutes('staff:lupe', t), 0);
 });
+
+test('detector de inyección SQL: ataques sí, textos normales no', async () => {
+  const { detectSQL } = await import('../src/middleware/inputGuard.js');
+  for (const v of ["admin' OR '1'='1' --", "' OR 1=1 --", "x' UNION SELECT password_hash FROM users --",
+    'cable; DROP TABLE items', "x' AND pg_sleep(5) --", "admin'--"]) assert.ok(detectSQL(v), v);
+  for (const v of ['Cable de consola RJ45 a DB9', "O'Brien", 'Mesa 2 or 3', 'Prestar a Juan y a Pedro',
+    'select the best cable from the shelf', 'Router Cisco 1941 (o similar)']) assert.equal(detectSQL(v), null, v);
+});
+
+test('limpieza de HTML en lo que entra', async () => {
+  const { cleanText } = await import('../src/middleware/inputGuard.js');
+  assert.equal(cleanText('Switch <script>alert(1)</script>'), 'Switch alert(1)');
+  assert.equal(cleanText('<img src=x onerror=alert(1)>Pinzas'), 'Pinzas');
+  assert.equal(cleanText('Monitor de 19" bueno'), 'Monitor de 19" bueno');
+});
+
+test('política de contraseñas (la de Kozmok)', async () => {
+  const { passwordProblem } = await import('../src/utils/http.js');
+  assert.match(passwordProblem('abcdefgh'), /mayúsculas/);
+  assert.match(passwordProblem('Abcdefgh'), /número/);
+  assert.match(passwordProblem('Abcdefg1'), /símbolo/);
+  assert.match(passwordProblem('P@ssw0rd'), /más usadas/);
+  assert.match(passwordProblem('22151208Ab!', { username: '22151208' }), /usuario/);
+  assert.match(passwordProblem('Juanito#2026', { name: 'Juanito Pérez' }), /nombre/);
+  assert.equal(passwordProblem('Laboratorio#7'), null);
+});

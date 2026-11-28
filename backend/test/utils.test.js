@@ -62,7 +62,8 @@ test('parsePagination es opcional y tiene tope', () => {
 test('validatePassword', () => {
   throws400(() => validatePassword('corta'));
   throws400(() => validatePassword(undefined));
-  validatePassword('suficiente123');
+  throws400(() => validatePassword('suficiente123'), /mayúsculas/); // política nueva
+  validatePassword('Suficiente#123');
 });
 
 test('CORS: red local permitida por defecto', () => {

@@ -53,6 +53,15 @@ export function registerFailure(key, now = Date.now()) {
   return justLocked;
 }
 
+/** Fallos recientes de la cuenta (para el retraso progresivo). */
+export function failCount(key, now = Date.now()) {
+  const s = state.get(norm(key));
+  return s ? s.fails.filter((t) => now - t < WINDOW_MS).length : 0;
+}
+
+/** Retraso progresivo: cada fallo seguido tarda un poco más en responder (máx. 2 s). */
+export const failDelay = (key) => new Promise((r) => setTimeout(r, Math.min(failCount(key) * 250, 2000)));
+
 export function clearFailures(key) {
   const k = norm(key);
   if (state.delete(k)) store?.remove(k);

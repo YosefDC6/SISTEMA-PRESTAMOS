@@ -30,6 +30,7 @@ const TABLES = [
   'notifications',
   'notif_cursor',
   'notif_low_stock',
+  'security_events',
   'audit_log'
 ];
 // login_guard (intentos fallidos) no se respalda: es temporal.

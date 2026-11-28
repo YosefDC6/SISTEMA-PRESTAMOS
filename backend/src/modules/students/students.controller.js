@@ -9,7 +9,8 @@ import { overdueExpr } from '../../utils/stock.js';
 import { checkSoon } from '../notifications/notifications.service.js';
 import { startStudentSession, renewStudentSession, revokeStudentSessions } from './studentSessions.js';
 import { STUDENT_CATEGORIES } from './studentNotifications.js';
-import { lockedMinutes, registerFailure, clearFailures, lockedMessage } from '../../utils/loginGuard.js';
+import { lockedMinutes, registerFailure, clearFailures, lockedMessage, failDelay, MAX_FAILS } from '../../utils/loginGuard.js';
+import { logSecurityEvent } from '../../utils/securityEvents.js';
 import { scrubAuditValues } from '../../utils/scrub.js';
 
 // Las cuentas nuevas quedan "pendientes" hasta que el personal las active desde
@@ -39,7 +40,7 @@ export const register = async (req, res, next) => {
     const pattern = controlNumberPattern();
     if (pattern && !pattern.test(control_number))
       throw badRequest('El número de control no tiene el formato esperado.');
-    validatePassword(password);
+    validatePassword(password, { username: control_number, name: full_name });
 
     const existing = await pool.query('SELECT id FROM students WHERE control_number = $1', [control_number]);
     if (existing.rows.length > 0)
@@ -82,7 +83,13 @@ export const loginStudent = async (req, res, next) => {
     const valid = await bcrypt.compare(String(password), student?.password_hash || DUMMY_HASH);
 
     if (!student || !valid) {
-      registerFailure(guardKey);
+      if (registerFailure(guardKey)) {
+        await logSecurityEvent(req, {
+          type: 'fuerza_bruta', severity: 'media', studentId: student?.id || null,
+          detail: `Se bloqueó 15 min la cuenta de alumno ${control_number} tras ${MAX_FAILS} contraseñas incorrectas seguidas${student ? '' : ' (no existe)'}`,
+        });
+      }
+      await failDelay(guardKey);
       return res.status(401).json({ error: 'Credenciales incorrectas.' });
     }
     clearFailures(guardKey);
@@ -128,7 +135,7 @@ export const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
     if (!currentPassword || !newPassword) throw badRequest('Todos los campos son requeridos.');
-    validatePassword(newPassword);
+    validatePassword(newPassword, { username: req.user.control_number, name: req.user.full_name });
 
     const student = (await pool.query('SELECT * FROM students WHERE id = $1', [req.user.id])).rows[0];
     if (!student) throw notFound('Estudiante no encontrado.');

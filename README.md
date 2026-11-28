@@ -124,6 +124,25 @@ laboratorio, se enciende con `HTTPS=si` en `backend/.env`:
 - Si borras `backend/certs/`, se crea un certificado nuevo y hay que instalarlo otra vez en cada equipo.
 - `HTTPS_PORT` cambia el puerto.
 
+## Defensas contra ataques (las mismas de Kozmok)
+
+- **Contraseñas con bcrypt** (nunca se guardan en texto) y **política de contraseñas**: 8+ caracteres con
+  mayúscula, minúscula, número y símbolo; no de las más usadas ni con el usuario, número de control o nombre.
+  Solo aplica a contraseñas nuevas; las formas muestran una lista que se va palomeando.
+- **Inyección SQL**: todas las consultas usan parámetros (`$1, $2…`), el dato nunca se pega al SQL. Además un
+  filtro (`middleware/inputGuard.js`) detecta los patrones típicos (`' OR '1'='1`, `UNION SELECT`, `; DROP`,
+  `pg_sleep`…), bloquea la petición y la registra. `INPUT_SQL_FILTER=registrar` solo registra.
+- **XSS**: a todo texto que entra (menos contraseñas e imágenes) se le quitan las etiquetas HTML; si traía
+  código, se registra. React además escapa todo lo que muestra.
+- **CSRF**: lo que cambia datos debe venir de esta misma página (Origin/Referer).
+- **Fuerza bruta**: límite por IP, bloqueo de la cuenta tras 8 fallos (guardado en la base) y retraso
+  progresivo en cada fallo; mismo mensaje y mismo tiempo exista o no la cuenta.
+- Los errores de la base nunca se muestran (mensajes genéricos) y las respuestas de la API no se guardan en caché.
+- **Bitácora de seguridad**: *Administración → Seguridad* muestra cada intento (qué, cuándo, desde qué IP y
+  equipo). Los de severidad alta también llegan a la campana.
+- **Ataques de prueba**: con el servidor abierto, `npm run prueba:seguridad` intenta inyección SQL, XSS, CSRF,
+  sesiones falsas y adivinar contraseñas; todo debe salir rechazado (✔).
+
 ## Seguridad de la dirección única
 
 - Página y API en el mismo origen: CORS solo acepta la red local (o lo que pongas en `CORS_ORIGINS`).
@@ -150,6 +169,7 @@ laboratorio, se enciende con `HTTPS=si` en `backend/.env`:
 | `npm test` | Corre las pruebas del backend |
 | `npm run descifrar-respaldo -- archivo.sql.cifrado` | Descifra una copia de seguridad (pide la clave) |
 | `npm run revisar-seguridad` | Busca fallas conocidas en las librerías (`npm audit`) |
+| `npm run prueba:seguridad` | Ataques simulados contra el servidor abierto (todo debe salir ✔) |
 
 Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de Vite:
 `npm run dev --prefix frontend` (abre http://localhost:5173 y usa el backend del 3001).

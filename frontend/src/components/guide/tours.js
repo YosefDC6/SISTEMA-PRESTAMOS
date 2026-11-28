@@ -154,6 +154,15 @@ export const TOURS = {
     ],
   },
 
+  '/security': {
+    title: 'Seguridad',
+    steps: [
+      ayuda,
+      { target: '.sec-cards', title: 'Resumen', text: 'Cuántos intentos de ataque hubo por tipo. Todos se bloquean solos; da clic en uno para ver solo esos.' },
+      { target: '.sec-table', title: 'Cada intento', text: 'Cuándo fue, qué intentaron y desde qué equipo (IP). Da clic en una fila para ver más detalle.', optional: true },
+    ],
+  },
+
   '/backup': {
     title: 'Copia de seguridad',
     steps: [

@@ -14,6 +14,7 @@ import { devicesAPI } from '../../api/devices';
 import './Users.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+import PasswordRules from '../../components/ui/PasswordRules';
 const STUDENT_STATUS = {
   active: { badge: 'available', label: 'Activo' },
   inactive: { badge: 'out_of_service', label: 'Inactivo' },
@@ -60,7 +61,8 @@ function UserModal({ open, onClose, onSaved, user }) {
           <span className="form-hint">Con esto inicia sesión, por ejemplo <code>juan.perez</code>. Mejor sin espacios ni acentos.</span></div>
         {!user && (
           <div className="form-group"><label className="form-label">Contraseña *</label>
-            <input className="form-input" type="password" value={form.password} onChange={e => set('password', e.target.value)} required placeholder="Mín. 8 caracteres" /></div>
+            <input className="form-input" type="password" value={form.password} onChange={e => set('password', e.target.value)} required placeholder="Contraseña" />
+            <PasswordRules value={form.password} /></div>
         )}
         <div className="form-group"><label className="form-label">Rol *</label>
           <select className="form-input form-select" value={form.role} onChange={e => set('role', e.target.value)}>
@@ -107,7 +109,8 @@ function ResetPwdModal({ open, onClose, user, isStudent }) {
       {success ? <p style={{ color: 'var(--color-available)' }}>{success}</p>
         : <form id="reset-form" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="form-group"><label className="form-label">Nueva contraseña *</label>
-              <input className="form-input" type="password" value={pwd} onChange={e => setPwd(e.target.value)} required placeholder="Mín. 8 caracteres" /></div>
+              <input className="form-input" type="password" value={pwd} onChange={e => setPwd(e.target.value)} required placeholder="Nueva contraseña" />
+              <PasswordRules value={pwd} /></div>
             {error && <div className="error-text">{error}</div>}
           </form>
       }

@@ -306,4 +306,25 @@ export const migrations = [
       );
     `,
   },
+  {
+    // Bitácora de seguridad (como eventos_seguridad de Kozmok)
+    id: '014_security_events',
+    sql: `
+      CREATE TABLE IF NOT EXISTS security_events (
+        id SERIAL PRIMARY KEY,
+        type VARCHAR(30) NOT NULL,
+        severity VARCHAR(8) NOT NULL DEFAULT 'media' CHECK (severity IN ('info', 'baja', 'media', 'alta')),
+        ip VARCHAR(64),
+        user_agent VARCHAR(300),
+        method VARCHAR(8),
+        path VARCHAR(200),
+        detail VARCHAR(500),
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        student_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+        data JSONB,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_security_events_created ON security_events (created_at DESC);
+    `,
+  },
 ];
