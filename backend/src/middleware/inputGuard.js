@@ -9,6 +9,7 @@
 //
 // INPUT_SQL_FILTER=registrar: solo deja constancia, no bloquea.
 import { logSecurityEvent } from '../utils/securityEvents.js';
+import { PUBLIC } from '../utils/publicUrl.js';
 
 const SQL_MODE = process.env.INPUT_SQL_FILTER === 'registrar' ? 'registrar' : 'bloquear';
 const cut = (v, n) => String(v ?? '').slice(0, n);
@@ -110,6 +111,8 @@ export function checkOrigin(req, res, next) {
   let host = null;
   try { host = new URL(origin).host; } catch { host = null; }
   if (host && host === req.headers.host) return next();
+  // Detrás de un proxy el Host puede ser el interno: se acepta la dirección pública
+  if (PUBLIC && host === PUBLIC.host) return next();
   // En desarrollo, Vite (5173) llama a la API del 3001 en la misma computadora
   if (host && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(String(req.headers.host))) return next();
   logSecurityEvent(req, { type: 'csrf', severity: 'alta', detail: `Origen no permitido: ${cut(origin, 120)}` });

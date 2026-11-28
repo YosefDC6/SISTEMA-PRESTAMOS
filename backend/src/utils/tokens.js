@@ -33,19 +33,20 @@ const options = (remember) => ({ expiresIn: remember ? REMEMBER_EXPIRES : EXPIRE
 
 // dev = equipo autorizado con el que se inició sesión ('local' = la computadora
 // del servidor). La sesión solo vale desde ese equipo (ver utils/devices.js).
-export const signStaffToken = (user, { remember = false, dev = null } = {}) =>
+// ub = navegador con el que se abrió (utils/devices.js → browserTag)
+export const signStaffToken = (user, { remember = false, dev = null, ub = null } = {}) =>
   jwt.sign(
     { id: user.id, username: user.username, role: user.role, full_name: user.full_name,
-      pv: passwordStamp(user.password_hash), rem: !!remember, ...(dev ? { dev } : {}) },
+      pv: passwordStamp(user.password_hash), rem: !!remember, ...(dev ? { dev } : {}), ...(ub ? { ub } : {}) },
     staffSecret(),
     options(remember)
   );
 
 // sid = sesión del alumno en student_sessions (para ver y cerrar sus dispositivos)
-export const signStudentToken = (student, { remember = false, sid = null } = {}) =>
+export const signStudentToken = (student, { remember = false, sid = null, ub = null } = {}) =>
   jwt.sign(
     { id: student.id, control_number: student.control_number, full_name: student.full_name, role: 'student',
-      pv: passwordStamp(student.password_hash), rem: !!remember, ...(sid ? { sid } : {}) },
+      pv: passwordStamp(student.password_hash), rem: !!remember, ...(sid ? { sid } : {}), ...(ub ? { ub } : {}) },
     studentSecret(),
     options(remember)
   );

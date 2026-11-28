@@ -1,7 +1,8 @@
 import pool from '../config/db.js';
 import { logSecurityEvent, onceEvery, ipOf } from '../utils/securityEvents.js';
 import { extractBearer, verifyStudentToken, tokenMatchesPassword } from '../utils/tokens.js';
-import { checkStudentSession } from '../modules/students/studentSessions.js';
+import { checkStudentSession, revokeStudentSessions } from '../modules/students/studentSessions.js';
+import { browserTag, deviceNameFromUA } from '../utils/devices.js';
 
 /**
  * Autenticación de estudiantes. Solo acepta tokens de estudiante,
@@ -33,9 +34,16 @@ export const authenticateStudent = async (req, res, next) => {
       return res.status(401).json({ error: 'La cuenta no está activa.' });
     if (!tokenMatchesPassword(decoded, s.password_hash))
       return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
+    // La sesión solo vale en el navegador donde se abrió (una sesión copiada no sirve)
+    if (decoded.ub && decoded.ub !== browserTag(req.headers['user-agent'])) {
+      logSecurityEvent(req, { type: 'sesion_robada', severity: 'alta', studentId: s.id,
+        detail: `Una sesión de «${decoded.control_number}» se usó desde otro navegador (${deviceNameFromUA(req.headers['user-agent'])}); se rechazó` });
+      if (decoded.sid) await revokeStudentSessions(s.id, { id: decoded.sid });
+      return res.status(401).json({ error: 'La sesión se abrió en otro navegador. Vuelve a iniciar sesión.' });
+    }
     const sessionError = await checkStudentSession(req, decoded);
     if (sessionError) return res.status(401).json({ error: sessionError });
-    req.session = { remember: !!decoded.rem, sid: decoded.sid };
+    req.session = { remember: !!decoded.rem, sid: decoded.sid, ub: decoded.ub ?? null };
     req.user = { id: s.id, control_number: s.control_number, full_name: s.full_name, role: 'student' };
     next();
   } catch (err) {

@@ -99,9 +99,11 @@ export default function Login() {
                 sin cifrar por el Wi-Fi del laboratorio.
               </p>
               <a className="btn btn-primary login-btn" href={secure.url}>Abrir la versión segura</a>
-              <p className="login-https-first">
-                ¿Primera vez en este equipo? <Link to="/conexion-segura">Instala el certificado del laboratorio</Link> (una sola vez).
-              </p>
+              {secure.active && (
+                <p className="login-https-first">
+                  ¿Primera vez en este equipo? <Link to="/conexion-segura">Instala el certificado del laboratorio</Link> (una sola vez).
+                </p>
+              )}
             </div>
           </div>
         ) : (

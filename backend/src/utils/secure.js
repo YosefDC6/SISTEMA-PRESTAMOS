@@ -11,6 +11,7 @@
 // • Los alumnos pueden seguir entrando por http (no hay que instalarles nada).
 import { HttpError } from './http.js';
 import { isLocalRequest } from './devices.js';
+import { PUBLIC, isPrivateIp } from './publicUrl.js';
 
 const off = (v) => ['no', '0', 'false', 'off', 'apagado'].includes(String(v ?? '').trim().toLowerCase());
 
@@ -33,6 +34,7 @@ export const labCaPem = () => caPem;
 
 /** Dirección https equivalente a la que está usando el navegador. */
 export function httpsUrlFor(req, pathname = '/login') {
+  if (PUBLIC?.https && !active) return `${PUBLIC.url}${pathname}`;
   const host = String(req.hostname || 'localhost').replace(/^\[|\]$/g, '');
   return `https://${host.includes(':') ? `[${host}]` : host}:${HTTPS_PORT}${pathname}`;
 }
@@ -40,19 +42,25 @@ export function httpsUrlFor(req, pathname = '/login') {
 export function secureInfo(req) {
   return {
     active,
-    required: active && STAFF_REQUIRED,
+    required: (active && STAFF_REQUIRED) || staffNeedsHttps(req),
     secure: !!req.secure,
     local: isLocalRequest(req),
     port: HTTPS_PORT,
-    url: active ? httpsUrlFor(req) : null,
+    url: active || PUBLIC?.https ? httpsUrlFor(req) : null,
+    public_url: PUBLIC?.url || null,
     fingerprint: caFingerprint,
     // Minutos sin usar el panel antes de cerrar la sesión del personal (0 = nunca)
     idle_minutes: Math.max(0, Number(process.env.STAFF_IDLE_MINUTES ?? 20) || 0),
   };
 }
 
-/** ¿Esta petición del personal tiene que pasar a https? */
-export const staffNeedsHttps = (req) => active && STAFF_REQUIRED && !req.secure && !isLocalRequest(req);
+/**
+ * ¿Esta petición del personal tiene que pasar a https?
+ *  • Con el https del laboratorio encendido y STAFF_HTTPS=obligatorio: fuera de la PC del servidor.
+ *  • Ya publicado (PUBLIC_URL con https): siempre que venga de internet. La red local sigue igual.
+ */
+export const staffNeedsHttps = (req) => !req.secure && !isLocalRequest(req)
+  && ((active && STAFF_REQUIRED) || (!!PUBLIC?.https && !isPrivateIp(req.ip)));
 
 export const httpsRequiredError = (req) => new HttpError(403,
   'Por seguridad, el panel del personal solo se abre con conexión segura (https). Entra por la dirección segura.',

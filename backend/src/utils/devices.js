@@ -58,3 +58,18 @@ export function deviceNameFromUA(ua = '') {
       : /CrOS/.test(s) ? 'ChromeOS' : /Linux/.test(s) ? 'Linux' : 'equipo desconocido';
   return `${browser} en ${os}`;
 }
+
+/**
+ * "Huella" sencilla del navegador para atar la sesión a él: navegador + familia
+ * de sistema. Si alguien copia la sesión (por ejemplo, la captura en un Wi-Fi
+ * compartido) y la usa desde otro navegador, se rechaza.
+ * Se agrupan sistemas que el mismo navegador puede "fingir": Android/Linux/ChromeOS
+ * (versión de escritorio en Chrome) e iPhone/iPad/Mac (iPad en modo escritorio).
+ * Las actualizaciones del navegador no la cambian.
+ */
+export function browserTag(ua = '') {
+  const [browser, os = ''] = deviceNameFromUA(ua).split(' en ');
+  const family = /Android|Linux|ChromeOS/.test(os) ? 'android-linux'
+    : /iPhone|Mac/.test(os) ? 'apple' : os.toLowerCase();
+  return `${browser.toLowerCase()}|${family}`;
+}

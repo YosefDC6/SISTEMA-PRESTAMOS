@@ -58,6 +58,47 @@ Para cambiar el nombre usa `MDNS_NOMBRE=otro` en `backend/.env`; para apagarlo, 
 
 > Si Windows pregunta por el firewall al arrancar, permite el acceso en **redes privadas**
 > (puerto 3001 y mDNS 5353/UDP). No lo permitas en redes públicas.
+> Si la red de la escuela aparece como **pública** y los celulares no abren la página, corre una vez
+> `npm run firewall` en una terminal **como administrador**: abre los puertos del sistema solo para
+> equipos de la misma red (nadie de internet ni de otra red puede entrar). `npm run firewall -- quitar` la borra.
+
+## Uso en la red del laboratorio (alumnos desde celular o laptop)
+
+1. La computadora del servidor, de preferencia **conectada por cable** y con IP reservada en el router.
+2. `npm start` y, si hace falta, `npm run firewall` (arriba).
+3. Imprime los carteles en **QR para salones**: el alumno escanea, se registra (queda pendiente hasta que el
+   personal lo active) y hace sus pedidos desde su celular o laptop.
+
+Mientras el sistema esté solo en la red local va por http (sin instalar nada en ningún equipo). Para que una red
+compartida no sea un riesgo, el sistema ya:
+
+- ata cada sesión al navegador donde se abrió: si alguien copia una sesión y la usa desde otro navegador, se
+  rechaza, se cierra (alumnos) y llega una alerta a *Seguridad* y a la campana;
+- pide que el equipo del personal esté **autorizado**, confirma la contraseña en acciones delicadas y cierra la
+  sesión del personal por inactividad;
+- bloquea cuentas tras contraseñas equivocadas y detecta inyección SQL, código HTML y peticiones de otros sitios.
+
+Lo que más ayuda desde la red (pídelo a quien administre el Wi-Fi):
+
+- Wi-Fi con **WPA2 o WPA3** y contraseña; nunca una red abierta.
+- **Aislamiento de clientes** ("AP isolation" / "client isolation") en el Wi-Fi de alumnos: los celulares no se
+  ven entre sí, así nadie puede espiar ni hacerse pasar por otro equipo. El servidor por cable sigue visible.
+- Ideal: una red (o SSID) para alumnos y otra para el personal.
+- Que el personal no use en el sistema la misma contraseña que en otros servicios.
+
+## Cuando se publique en internet
+
+No hay que cambiar código: el https lo da el hosting, un proxy (nginx, Caddy) o un túnel (Cloudflare Tunnel)
+con un certificado real, y nadie instala nada. En `backend/.env`:
+
+```
+PUBLIC_URL=https://prestamos.midominio.mx
+TRUST_PROXY=1
+```
+
+Con eso el sistema manda de http a https a quien entre por esa dirección, activa HSTS y cookies seguras, la
+acepta en CORS y en la revisión de CSRF, la ofrece primero en los carteles QR y pide https al personal que entre
+desde internet. La red local (`http://prestamos.local`) sigue funcionando igual.
 
 ## Para quien siga con el proyecto
 

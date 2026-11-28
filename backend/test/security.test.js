@@ -123,3 +123,33 @@ test('política de contraseñas (la de Kozmok)', async () => {
   assert.match(passwordProblem('Juanito#2026', { name: 'Juanito Pérez' }), /nombre/);
   assert.equal(passwordProblem('Laboratorio#7'), null);
 });
+
+test('la sesión queda atada al navegador (sin romperse con actualizaciones ni modo escritorio)', async () => {
+  const { browserTag } = await import('../src/utils/devices.js');
+  const android = 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+  const androidNuevo = android.replace('130.0.0.0', '131.0.0.0');
+  const androidEscritorio = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+  const firefoxWin = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0';
+  const chromeWin = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+  assert.equal(browserTag(android), browserTag(androidNuevo));
+  assert.equal(browserTag(android), browserTag(androidEscritorio));
+  assert.notEqual(browserTag(android), browserTag(chromeWin));
+  assert.notEqual(browserTag(chromeWin), browserTag(firefoxWin));
+});
+
+test('ya publicado (PUBLIC_URL https): el personal desde internet necesita https; la red local no', async () => {
+  const { spawnSync } = await import('child_process');
+  const code = `
+    const { staffNeedsHttps } = await import('./src/utils/secure.js');
+    const { viaPublicHost } = await import('./src/utils/publicUrl.js');
+    console.log(JSON.stringify([
+      staffNeedsHttps({ ip: '187.190.10.5', secure: false }),
+      staffNeedsHttps({ ip: '187.190.10.5', secure: true }),
+      staffNeedsHttps({ ip: '192.168.1.40', secure: false }),
+      viaPublicHost({ hostname: 'prestamos.midominio.mx' }),
+      viaPublicHost({ hostname: 'prestamos.local' }),
+    ]));`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code],
+    { cwd: new URL('..', import.meta.url), env: { ...process.env, PUBLIC_URL: 'https://prestamos.midominio.mx/' }, encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [true, false, false, true, false]);
+});

@@ -271,6 +271,17 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Retraso progresivo en contraseñas equivocadas; bloqueo de cuentas de alumno también registrado.
 - `npm run prueba:seguridad`: ataques simulados (como `pruebas-seguridad` de Kozmok).
 
+## Red local lista y preparada para publicar
+
+- `PUBLIC_URL` (`utils/publicUrl.js`): al publicar detrás de un proxy o túnel con https, redirección http→https,
+  HSTS, cookies `Secure`, CORS y CSRF con esa dirección, QR con la dirección pública y https obligatorio para el
+  personal que entra desde internet. Vacío = solo red local, como hasta ahora.
+- Sesiones atadas al navegador (`browserTag`, claim `ub`): una sesión copiada a otro navegador se rechaza, se
+  cierra (alumnos) y se registra como `sesion_robada` (alta). No se rompe con actualizaciones del navegador ni con
+  "versión de escritorio".
+- `npm run firewall` (Windows, como administrador): abre los puertos del sistema y mDNS solo para la red local.
+- README: uso en la red del laboratorio, recomendaciones de Wi-Fi y cómo publicarlo.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

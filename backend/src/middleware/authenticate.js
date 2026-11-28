@@ -2,6 +2,7 @@ import pool from '../config/db.js';
 import { logSecurityEvent, onceEvery, ipOf } from '../utils/securityEvents.js';
 import { extractBearer, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
 import { checkRequestDevice } from '../modules/devices/devices.service.js';
+import { browserTag, deviceNameFromUA } from '../utils/devices.js';
 import { staffNeedsHttps, httpsUrlFor } from '../utils/secure.js';
 
 /**
@@ -40,9 +41,15 @@ export const authenticate = async (req, res, next) => {
       return res.status(401).json({ error: 'La cuenta no está activa.' });
     if (!tokenMatchesPassword(decoded, u.password_hash))
       return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
+    // La sesión solo vale en el navegador donde se abrió (una sesión copiada no sirve)
+    if (decoded.ub && decoded.ub !== browserTag(req.headers['user-agent'])) {
+      logSecurityEvent(req, { type: 'sesion_robada', severity: 'alta', userId: u.id,
+        detail: `Una sesión de «${decoded.username}» se usó desde otro navegador (${deviceNameFromUA(req.headers['user-agent'])}); se rechazó` });
+      return res.status(401).json({ error: 'La sesión se abrió en otro navegador. Vuelve a iniciar sesión.' });
+    }
     const deviceError = await checkRequestDevice(req, decoded);
     if (deviceError) return res.status(401).json({ error: deviceError, code: 'DEVICE' });
-    req.session = { remember: !!decoded.rem, dev: decoded.dev ?? null };
+    req.session = { remember: !!decoded.rem, dev: decoded.dev ?? null, ub: decoded.ub ?? null };
     req.user = { id: u.id, username: u.username, full_name: u.full_name, role: u.role };
     next();
   } catch (err) {

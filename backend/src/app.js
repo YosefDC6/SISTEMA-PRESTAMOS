@@ -16,6 +16,7 @@ import { ensureCerts, fingerprint } from './utils/certs.js';
 import { HTTPS_WANTED, HTTPS_PORT, setHttpsActive, httpsActive, labCaPem, secureInfo } from './utils/secure.js';
 import { startLoginGuardStore } from './utils/loginGuardStore.js';
 import { checkOrigin, sqlInjectionFilter, sanitizeInput } from './middleware/inputGuard.js';
+import { PUBLIC, viaPublicHost } from './utils/publicUrl.js';
 import { logSecurityEvent, onceEvery, ipOf, pruneSecurityEvents } from './utils/securityEvents.js';
 import securityRoutes from './modules/security/security.routes.js';
 import { createNotifications } from './modules/notifications/notifications.service.js';
@@ -90,6 +91,8 @@ app.disable('x-powered-by');
 
 // ── CORS: orígenes de CORS_ORIGINS o, si no se define, solo red local ──
 const allowList = parseOriginList(process.env.CORS_ORIGINS);
+// La dirección pública (si hay) siempre se acepta
+if (PUBLIC && !allowList.includes(PUBLIC.origin)) allowList.push(PUBLIC.origin);
 app.use(cors({
   origin: (origin, callback) => callback(null, isAllowedOrigin(origin, allowList)),
   credentials: true,
@@ -112,6 +115,17 @@ const CSP = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join('; ');
+// Dirección pública con https: quien entre por http se manda a https, y el
+// navegador recuerda usar siempre https (HSTS). La red local no se toca.
+if (PUBLIC?.https) {
+  app.use((req, res, next) => {
+    if (!viaPublicHost(req)) return next();
+    if (!req.secure) return res.redirect(308, PUBLIC.url + req.originalUrl);
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    next();
+  });
+}
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -180,6 +194,8 @@ app.get('/api/server/addresses', authenticate, authorize('admin'), (req, res) =>
   res.json({
     // Si el puerto 80 está abierto, el QR usa la dirección sin número
     port: puerto80 ? 80 : PORT,
+    // Dirección pública (PUBLIC_URL), si el sistema ya está publicado
+    public_url: PUBLIC?.url || null,
     mdns: MDNS_NOMBRE,
     ips: ABIERTO_A_RED ? ipsLocales().map((i) => i.address) : [],
   });
@@ -352,6 +368,10 @@ async function start() {
       }, 10000).unref();
     } else {
       console.log(`🔒 Solo disponible en ${HOST} (HOST en .env).`);
+    }
+    if (PUBLIC) {
+      console.log(`🌍 Dirección pública: ${PUBLIC.url}/student/login${PUBLIC.https ? '' : '  ⚠️  sin https: ponla con https:// cuando la publiques'}`);
+      if (PUBLIC.https && app.get('trust proxy') === 'loopback') console.log('   Si el https lo da un proxy en otra computadora o un túnel, pon TRUST_PROXY=1 en backend/.env');
     }
     if (!allowList.length) console.log('🔒 CORS: solo localhost y red local (define CORS_ORIGINS para restringir más).');
   });

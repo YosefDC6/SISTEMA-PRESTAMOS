@@ -7,7 +7,7 @@ import { staffNeedsHttps, httpsRequiredError } from '../../utils/secure.js';
 import { storeImage, deleteStoredImage } from '../../utils/images.js';
 import { lockedMinutes, registerFailure, clearFailures, lockedMessage, MAX_FAILS, failDelay } from '../../utils/loginGuard.js';
 import { logSecurityEvent } from '../../utils/securityEvents.js';
-import { isLocalRequest } from '../../utils/devices.js';
+import { isLocalRequest, browserTag } from '../../utils/devices.js';
 import { resolveLoginDevice } from '../devices/devices.service.js';
 
 // Hash fijo para comparar cuando el usuario no existe: así la respuesta tarda
@@ -56,7 +56,7 @@ export const login = async (req, res, next) => {
 
     await pool.query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
     const remember = wantsRemember(req.body);
-    const token = signStaffToken(user, { remember, dev: device.dev });
+    const token = signStaffToken(user, { remember, dev: device.dev, ub: browserTag(req.headers['user-agent']) });
     await logAudit(user.id, 'login', 'user', user.id, { username: user.username, remember, device: device.dev });
 
     res.json({

@@ -4,7 +4,7 @@
 import jwt from 'jsonwebtoken';
 import pool from '../../config/db.js';
 import { signStudentToken } from '../../utils/tokens.js';
-import { deviceNameFromUA } from '../../utils/devices.js';
+import { deviceNameFromUA, browserTag } from '../../utils/devices.js';
 
 const ipOf = (req) => String(req.ip || '').replace(/^::ffff:/, '').slice(0, 64);
 const expOf = (token) => new Date((jwt.decode(token)?.exp || 0) * 1000);
@@ -17,7 +17,7 @@ export async function startStudentSession(req, student, remember) {
      VALUES ($1, $2, $3, $4, $5) RETURNING id`,
     [student.id, deviceNameFromUA(ua), ua, ipOf(req), !!remember]
   )).rows[0].id;
-  const token = signStudentToken(student, { remember, sid });
+  const token = signStudentToken(student, { remember, sid, ub: browserTag(ua) });
   await pool.query('UPDATE student_sessions SET expires_at = $2 WHERE id = $1', [sid, expOf(token)]);
   return token;
 }

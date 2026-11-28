@@ -17,9 +17,12 @@ const SALONES = [
   { value: '', label: 'General (sin salón)' },
 ];
 
+// host puede ser un nombre/IP de la red local o la dirección pública completa (https://...)
 const buildUrl = (host, port, salon) => {
+  const path = `/student/qr${salon ? `?salon=${salon}` : ''}`;
+  if (/^https?:\/\//.test(host)) return `${host.replace(/\/$/, '')}${path}`;
   const p = Number(port) === 80 || !port ? '' : `:${port}`;
-  return `http://${host}${p}/student/qr${salon ? `?salon=${salon}` : ''}`;
+  return `http://${host}${p}${path}`;
 };
 
 function QrSvg({ text, className }) {
@@ -70,7 +73,7 @@ export default function QrPosters() {
 
   useEffect(() => {
     devicesAPI.addresses()
-      .then((d) => { setInfo(d); setHost(d.mdns || d.ips[0] || window.location.hostname); })
+      .then((d) => { setInfo(d); setHost(d.public_url || d.mdns || d.ips[0] || window.location.hostname); })
       .catch((e) => { setError(e?.error || 'No se pudieron leer las direcciones del servidor.'); setHost(window.location.hostname); });
   }, []);
   useEffect(() => { try { localStorage.setItem('lab.qr.wifi', wifi); } catch { /* nada */ } }, [wifi]);
@@ -78,7 +81,8 @@ export default function QrPosters() {
   const port = info?.port || window.location.port || 80;
   const hosts = useMemo(() => {
     const list = [];
-    if (info?.mdns) list.push({ value: info.mdns, label: `${info.mdns} (recomendada: no cambia aunque cambie la IP)` });
+    if (info?.public_url) list.push({ value: info.public_url, label: `${info.public_url} (dirección pública: funciona desde cualquier red)` });
+    if (info?.mdns) list.push({ value: info.mdns, label: `${info.mdns} (${info.public_url ? 'solo red local' : 'recomendada: no cambia aunque cambie la IP'})` });
     (info?.ips || []).forEach((ip) => list.push({ value: ip, label: `${ip} (IP actual: si cambia, hay que reimprimir)` }));
     if (host && !list.some((h) => h.value === host)) list.push({ value: host, label: host });
     return list;

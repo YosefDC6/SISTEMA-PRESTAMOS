@@ -14,6 +14,7 @@
     "migrate": "npm run migrate --prefix backend",
     "migrate:images": "npm run migrate:images --prefix backend",
     "descifrar-respaldo": "npm run descifrar-respaldo --prefix backend --",
+    "firewall": "node scripts/firewall.mjs",
     "prueba:seguridad": "npm run prueba:seguridad --prefix backend --",
     "revisar-seguridad": "npm audit --prefix backend --omit=dev && npm audit --prefix frontend --omit=dev"
   },
