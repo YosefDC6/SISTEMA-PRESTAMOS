@@ -242,7 +242,7 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 
 ## Seguridad (https, confirmación, inactividad, respaldo cifrado)
 
-- **https para el personal** con certificado propio del laboratorio, creado sin programas extra
+- **https para el personal** (opcional, **apagado por defecto** con `HTTPS=no`) con certificado propio del laboratorio, creado sin programas extra
   (`utils/certs.js`): CA de 10 años limitada a `.local` e IPs privadas (Name Constraints) y certificado del
   servidor de 397 días que se rehace si cambia la IP o está por vencer. Servidor https en `HTTPS_PORT` (3443).
   `STAFF_HTTPS=obligatorio`: el login y la API del personal responden 403 `HTTPS_REQUIRED` por http salvo en la

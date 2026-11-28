@@ -83,7 +83,7 @@ test('copia de seguridad cifrada: solo se abre con la clave y detecta cambios', 
 test('https obligatorio para el personal salvo en la PC del servidor', async () => {
   const sec = await import('../src/utils/secure.js');
   assert.equal(sec.staffNeedsHttps({ ip: '192.168.1.40', secure: false }), false); // https aún apagado
-  sec.setHttpsActive({ ca: 'x', fingerprint: 'AA' });
+  sec.setHttpsActive({ ca: 'x', fingerprint: 'AA' }); // como si estuviera encendido
   assert.equal(sec.staffNeedsHttps({ ip: '192.168.1.40', secure: false }), true);
   assert.equal(sec.staffNeedsHttps({ ip: '192.168.1.40', secure: true }), false);
   assert.equal(sec.staffNeedsHttps({ ip: '127.0.0.1', secure: false }), false);

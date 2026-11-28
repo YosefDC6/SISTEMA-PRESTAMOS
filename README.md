@@ -88,7 +88,7 @@ Para que nadie se cuele a la administración:
   (desde ahí se aprueban los demás). Para apagarlo: `STAFF_DEVICES=off` en `backend/.env`.
 - **Bloqueo por intentos**: 8 contraseñas incorrectas seguidas bloquean esa cuenta 15 minutos y llega un
   aviso a la campana de los admins. El bloqueo se guarda en la base de datos: reiniciar el servidor no lo quita.
-- **Conexión segura (https) para el personal**: ver abajo.
+- **Conexión segura (https) para el personal**: opcional y apagada por defecto, ver abajo.
 - **Confirmar la contraseña en acciones delicadas**: crear, editar, desactivar o borrar cuentas del personal,
   restablecer contraseñas, borrar alumnos, aprobar o borrar equipos y descargar la copia de seguridad piden
   la contraseña otra vez (vale 5 minutos). Una sesión olvidada abierta no basta para hacer esos cambios.
@@ -99,9 +99,15 @@ Para que nadie se cuele a la administración:
 - Revisa de vez en cuando que nadie haya pegado otro QR encima del cartel: el cartel muestra la dirección
   exacta que debe abrir.
 
-## Conexión segura (https) para el personal
+## Conexión segura (https) para el personal (opcional, apagada)
 
-Sin https, todo viaja sin cifrar por el Wi-Fi: cualquiera en la misma red podría leer contraseñas. Por eso:
+**Está apagada por defecto** (`HTTPS=no`) para que nadie tenga que instalar nada: el sistema se usa igual que
+siempre. Sin https, lo que viaja por el Wi-Fi del laboratorio va sin cifrar; las demás protecciones (equipos
+autorizados, bloqueo por intentos, confirmar contraseña, cierre por inactividad) siguen activas.
+
+Cuando el sistema sea público, el https lo dará el hosting o un proxy con un certificado real (como se
+planea en Kozmok) y no habrá que instalar nada en los equipos. Si antes de eso se quiere cifrar dentro del
+laboratorio, se enciende con `HTTPS=si` en `backend/.env`:
 
 - Al arrancar, el servidor crea un **certificado propio del laboratorio** (carpeta `backend/certs/`, no se sube
   a git; la llave nunca sale de esa computadora) y abre `https://prestamos.local:3443`. Si cambia la IP, el
@@ -116,7 +122,7 @@ Sin https, todo viaja sin cifrar por el Wi-Fi: cualquiera en la misma red podrí
 - Los **alumnos** siguen entrando por http (no hay que instalarles nada). Se usa el puerto 3443 y no el 443 a
   propósito: así el celular que intenta https solo regresa a http sin mostrar advertencias.
 - Si borras `backend/certs/`, se crea un certificado nuevo y hay que instalarlo otra vez en cada equipo.
-- `HTTPS=no` lo apaga; `HTTPS_PORT` cambia el puerto.
+- `HTTPS_PORT` cambia el puerto.
 
 ## Seguridad de la dirección única
 

@@ -1,6 +1,9 @@
 // HTTPS para el personal dentro del laboratorio (ver utils/certs.js).
 //
-// • HTTPS=si (por defecto) abre https en HTTPS_PORT (3443). No se usa el 443
+// • APAGADO por defecto (HTTPS=no): dentro del laboratorio no se nota nada.
+//   Cuando el sistema sea público, lo normal es que el hosting o un proxy den
+//   el https con un certificado real (nadie instala nada); ahí no hace falta esto.
+// • HTTPS=si abre https en HTTPS_PORT (3443) con el certificado del laboratorio. No se usa el 443
 //   a propósito: si el celular de un alumno intenta https solo, el 443 cerrado
 //   lo regresa a http al instante en vez de mostrarle una advertencia.
 // • STAFF_HTTPS=obligatorio (por defecto): el panel del personal solo funciona
@@ -11,7 +14,7 @@ import { isLocalRequest } from './devices.js';
 
 const off = (v) => ['no', '0', 'false', 'off', 'apagado'].includes(String(v ?? '').trim().toLowerCase());
 
-export const HTTPS_WANTED = !off(process.env.HTTPS ?? 'si');
+export const HTTPS_WANTED = !off(process.env.HTTPS ?? 'no');
 export const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 3443;
 const STAFF_REQUIRED = String(process.env.STAFF_HTTPS ?? 'obligatorio').trim().toLowerCase() !== 'opcional';
 
