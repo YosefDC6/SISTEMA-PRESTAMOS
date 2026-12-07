@@ -162,7 +162,7 @@ export default function Dashboard() {
             ? <p className="dash-empty">No hay préstamos abiertos.</p>
             : <div className="dash-list">
                 {data?.active_loans?.map(l => (
-                  <div key={l.id} className="dash-loan-item" style={l.is_overdue ? { borderLeft: '3px solid var(--color-out-of-service)', paddingLeft: 8 } : undefined}>
+                  <div key={l.id} className="dash-loan-item" style={l.is_overdue ? { borderLeft: '3px solid var(--color-out-of-service)', paddingLeft: 17 } : undefined}>
                     <div className="dash-loan-student">
                       No. Control: <strong>{l.student_id}</strong>
                       {l.student_name && <span style={{ color: 'var(--color-text-muted)' }}> · {l.student_name}</span>}
