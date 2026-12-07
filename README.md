@@ -126,8 +126,8 @@ Para que nadie se cuele a la administración:
 
 - **Equipos autorizados**: el panel del personal solo abre en equipos aprobados por un admin
   (*Usuarios → Equipos del personal*). Si alguien entra con una contraseña correcta desde un equipo nuevo,
-  queda *pendiente* y llega un aviso a la campana. La computadora del servidor siempre puede entrar
-  (desde ahí se aprueban los demás). Para apagarlo: `STAFF_DEVICES=off` en `backend/.env`.
+  queda *pendiente* y llega un aviso a la campana. La computadora del servidor siempre puede entrar,
+  ya sea por `localhost`, por `prestamos.local` o por su IP (desde ahí se aprueban los demás). Para apagarlo: `STAFF_DEVICES=off` en `backend/.env`.
 - **Bloqueo por intentos**: 8 contraseñas incorrectas seguidas bloquean esa cuenta 15 minutos y llega un
   aviso a la campana de los admins. El bloqueo se guarda en la base de datos: reiniciar el servidor no lo quita.
 - **Conexión segura (https) para el personal**: opcional y apagada por defecto, ver abajo.

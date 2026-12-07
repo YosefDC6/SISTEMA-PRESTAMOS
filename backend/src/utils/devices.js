@@ -5,11 +5,12 @@
 // la contraseña: el equipo tiene que estar aprobado por un administrador.
 // Así, aunque un alumno consiga una contraseña, desde su celular no entra.
 //
-// • La computadora donde corre el servidor (127.0.0.1) siempre puede entrar:
-//   desde ahí se aprueban los demás equipos.
+// • La computadora donde corre el servidor siempre puede entrar (por localhost,
+//   por prestamos.local o por su propia IP): desde ahí se aprueban los demás.
 // • Mientras no haya ningún equipo aprobado, el primer administrador que entra
 //   aprueba el suyo (para que la actualización no deje a nadie fuera).
 // • STAFF_DEVICES=off en backend/.env apaga todo esto.
+import os from 'os';
 import crypto from 'crypto';
 
 export const DEVICE_COOKIE = 'lab_dev';
@@ -41,10 +42,27 @@ export function setDeviceCookie(res, secret) {
     `${DEVICE_COOKIE}=${secret}; Max-Age=${MAX_AGE_S}; Path=/api; HttpOnly; SameSite=Strict${res.req?.secure ? '; Secure' : ''}`);
 }
 
-/** ¿La petición viene de esta misma computadora? (req.ip ya respeta TRUST_PROXY) */
+// IPs de esta computadora (cambian si cambia la red: se releen cada 30 s)
+let ownIps = { at: 0, set: new Set() };
+function serverIps() {
+  if (Date.now() - ownIps.at > 30_000) {
+    const set = new Set();
+    for (const list of Object.values(os.networkInterfaces())) {
+      for (const i of list || []) set.add(i.address.toLowerCase());
+    }
+    ownIps = { at: Date.now(), set };
+  }
+  return ownIps.set;
+}
+
+/**
+ * ¿La petición viene de esta misma computadora? (req.ip ya respeta TRUST_PROXY)
+ * También cuenta si entró por prestamos.local o por su IP de la red: el origen es
+ * una IP propia del servidor, y nadie más puede abrir una conexión con ella.
+ */
 export function isLocalRequest(req) {
-  const ip = String(req.ip || req.socket?.remoteAddress || '');
-  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+  const ip = String(req.ip || req.socket?.remoteAddress || '').toLowerCase().replace(/^::ffff:/, '');
+  return ip === '127.0.0.1' || ip === '::1' || serverIps().has(ip);
 }
 
 /** Nombre legible del equipo a partir del navegador: "Chrome en Android". */

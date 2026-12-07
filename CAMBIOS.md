@@ -287,6 +287,11 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - La guía de Ponchito queda apagada por ahora (`GUIDE_ENABLED = false`): no aparece el botón **Guía** ni
   "Enséñame paso a paso". Las ayudas de cada sección siguen. El código se conserva para encenderla después.
 
+## La PC del servidor se reconoce por cualquier dirección
+
+- Antes solo contaba como "esta computadora" si se entraba por `localhost`; por `prestamos.local` o por su IP
+  pedía aprobar el equipo. Ahora cualquier IP propia del servidor cuenta como local (`isLocalRequest`).
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final
