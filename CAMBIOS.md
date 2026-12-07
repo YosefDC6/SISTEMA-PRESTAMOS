@@ -282,6 +282,11 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - `npm run firewall` (Windows, como administrador): abre los puertos del sistema y mDNS solo para la red local.
 - README: uso en la red del laboratorio, recomendaciones de Wi-Fi y cómo publicarlo.
 
+## Guía apagada
+
+- La guía de Ponchito queda apagada por ahora (`GUIDE_ENABLED = false`): no aparece el botón **Guía** ni
+  "Enséñame paso a paso". Las ayudas de cada sección siguen. El código se conserva para encenderla después.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

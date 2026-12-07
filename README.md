@@ -105,7 +105,8 @@ desde internet. La red local (`http://prestamos.local`) sigue funcionando igual.
 - Cada sección del panel tiene un bloque **"¿Para qué sirve esta sección y cómo se usa?"**. Su texto
   está todo en `frontend/src/utils/sectionHelp.js`: si cambias cómo funciona una pantalla, actualiza ahí
   su explicación (también es la descripción que sale al pasar el mouse en el menú).
-- **Guía con Ponchito**: en Inicio, el botón **Guía** abre un panel donde eliges la sección y Ponchito
+- **Guía con Ponchito** (*apagada por ahora*: se enciende con `GUIDE_ENABLED = true` en
+  `frontend/src/components/guide/GuideContext.jsx`): en Inicio, el botón **Guía** abre un panel donde eliges la sección y Ponchito
   (la mascota del laboratorio, primo de Tibu con casco de obra) te lleva ahí y te enseña paso a paso qué hace
   cada cosa. También se abre desde "Enséñame paso a paso" en la ayuda de cada sección. Los recorridos
   están en `frontend/src/components/guide/tours.js`; para que un botón se pueda señalar, ponle

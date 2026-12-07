@@ -6,6 +6,10 @@ import { TOURS } from './tours';
 import GuidePanel from './GuidePanel';
 import GuideOverlay from './GuideOverlay';
 
+// Guía de Ponchito APAGADA por ahora. Para volver a encenderla: true
+// (se muestran el botón "Guía" del Inicio y "Enséñame paso a paso" en las ayudas).
+export const GUIDE_ENABLED = false;
+
 const GuideContext = createContext(null);
 const DONE_KEY = 'lab.guide.done';
 const SEEN_KEY = 'lab.guide.opened';
@@ -13,6 +17,11 @@ const SEEN_KEY = 'lab.guide.opened';
 const readDone = () => { try { return JSON.parse(localStorage.getItem(DONE_KEY) || '[]'); } catch { return []; } };
 
 export function GuideProvider({ children }) {
+  if (!GUIDE_ENABLED) return children;
+  return <GuideProviderOn>{children}</GuideProviderOn>;
+}
+
+function GuideProviderOn({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [panelOpen, setPanelOpen] = useState(false);
