@@ -265,10 +265,10 @@ export const periodSummary = async (req, res, next) => {
       `SELECT COUNT(*)::int AS total FROM students s WHERE {RANGE}`, 's.created_at');
 
     const inventory = (await pool.query(
-      `SELECT (SELECT COUNT(*) FROM items WHERE active)::int AS loan_items,
-              (SELECT COALESCE(SUM(total_qty), 0) FROM items WHERE active)::int AS loan_units,
-              (SELECT COUNT(*) FROM lab_assets WHERE active)::int AS assets,
-              (SELECT COALESCE(SUM(quantity), 0) FROM lab_assets WHERE active)::int AS asset_units`
+      `SELECT (SELECT COUNT(*) FROM items WHERE active AND lendable)::int AS loan_items,
+              (SELECT COALESCE(SUM(total_qty), 0) FROM items WHERE active AND lendable)::int AS loan_units,
+              (SELECT COUNT(*) FROM items WHERE active)::int AS assets,
+              (SELECT COALESCE(SUM(total_qty), 0) FROM items WHERE active)::int AS asset_units`
     )).rows[0];
 
     const cond = Object.fromEntries(returnsByCondition.map((r) => [r.condition, r.units]));

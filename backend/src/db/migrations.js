@@ -327,4 +327,87 @@ export const migrations = [
       CREATE INDEX IF NOT EXISTS idx_security_events_created ON security_events (created_at DESC);
     `,
   },
+  {
+    // Un solo listado: todo queda en "items" con la casilla "Se presta" (lendable).
+    // Lo que estaba solo en el Inventario general pasa como "no se presta" y oculto a
+    // los alumnos; lo que ya estaba enlazado se une en un solo registro. La tabla
+    // lab_assets NO se borra (queda de respaldo, con merged_item_id).
+    id: '015_inventario_un_listado',
+    sql: `
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS lendable BOOLEAN NOT NULL DEFAULT TRUE;
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS brand VARCHAR(100);
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS serial_number VARCHAR(150);
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS inventory_number VARCHAR(100);
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS location VARCHAR(150);
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS responsible VARCHAR(150);
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS acquired_at DATE;
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS condition VARCHAR(20) NOT NULL DEFAULT 'good';
+      ALTER TABLE items ADD COLUMN IF NOT EXISTS general_code VARCHAR(100);
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'items_condition_check') THEN
+          ALTER TABLE items ADD CONSTRAINT items_condition_check CHECK (condition IN ('good', 'fair', 'damaged', 'retired'));
+        END IF;
+      END $$;
+      CREATE INDEX IF NOT EXISTS idx_items_lendable ON items(lendable);
+      ALTER TABLE lab_assets ADD COLUMN IF NOT EXISTS merged_item_id INTEGER REFERENCES items(id) ON DELETE SET NULL;
+
+      DO $$
+      DECLARE
+        a RECORD;
+        found INT;
+        new_code TEXT;
+        k INT;
+        target INT;
+      BEGIN
+        FOR a IN SELECT * FROM lab_assets WHERE active = TRUE AND merged_item_id IS NULL ORDER BY id LOOP
+          found := NULL;
+          IF a.loan_item_id IS NOT NULL THEN
+            SELECT id INTO found FROM items WHERE id = a.loan_item_id AND general_code IS NULL;
+          END IF;
+
+          IF found IS NOT NULL THEN
+            -- Ya estaba en préstamos: se completa con los datos del general
+            UPDATE items SET
+              lendable = TRUE, active = TRUE,
+              category_id = COALESCE(category_id, a.category_id),
+              model = COALESCE(NULLIF(model, ''), a.model),
+              brand = a.brand, serial_number = a.serial_number, inventory_number = a.inventory_number,
+              location = a.location, responsible = a.responsible, acquired_at = a.acquired_at,
+              condition = a.condition, general_code = a.code,
+              observations = CASE
+                WHEN NULLIF(a.observations, '') IS NULL OR a.observations LIKE 'Creado automáticamente%' THEN observations
+                WHEN NULLIF(observations, '') IS NULL THEN a.observations
+                WHEN position(a.observations IN observations) > 0 THEN observations
+                ELSE observations || E'\n' || a.observations END,
+              -- Ahora todas las piezas del artículo se prestan
+              total_qty = GREATEST(total_qty, a.quantity),
+              available_qty = available_qty + GREATEST(a.quantity - total_qty, 0)
+            WHERE id = found;
+            target := found;
+          ELSE
+            -- Solo estaba en el general: entra como "no se presta"
+            new_code := a.code; k := 1;
+            WHILE EXISTS (SELECT 1 FROM items WHERE code = new_code) LOOP
+              new_code := a.code || '-G' || CASE WHEN k > 1 THEN k::text ELSE '' END; k := k + 1;
+            END LOOP;
+            INSERT INTO items (code, name, category_id, model, total_qty, available_qty, observations,
+                               visible_to_students, lendable, brand, serial_number, inventory_number,
+                               location, responsible, acquired_at, condition, general_code)
+            VALUES (new_code, a.name, a.category_id, a.model, a.quantity, a.quantity, a.observations,
+                    FALSE, FALSE, a.brand, a.serial_number, a.inventory_number,
+                    a.location, a.responsible, a.acquired_at, a.condition, a.code)
+            RETURNING id INTO target;
+          END IF;
+          UPDATE lab_assets SET merged_item_id = target WHERE id = a.id;
+        END LOOP;
+
+        UPDATE items SET status = CASE
+            WHEN status IN ('review', 'out_of_service') THEN status
+            WHEN available_qty > 0 THEN 'available'
+            WHEN review_qty + damaged_qty >= total_qty AND total_qty > 0 THEN 'out_of_service'
+            ELSE 'loaned' END
+         WHERE active = TRUE;
+      END $$;
+    `,
+  },
 ];

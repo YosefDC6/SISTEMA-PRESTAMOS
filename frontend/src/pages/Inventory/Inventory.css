@@ -88,3 +88,68 @@
 .hist-stat--bad strong { color: var(--color-out-of-service); }
 .hist-returns { display: flex; flex-direction: column; gap: 6px; }
 .hist-return { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+
+/* ── Formulario: ¿se presta? y más datos ─────────────────────────── */
+.item-lend-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.item-lend-opt {
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  padding: 12px 14px; border-radius: var(--radius-md);
+  border: 2px solid var(--color-border); background: var(--color-surface);
+  color: var(--color-text-muted); cursor: pointer; font: inherit;
+  transition: border-color var(--transition), background var(--transition);
+}
+.item-lend-opt span { display: grid; gap: 2px; min-width: 0; }
+.item-lend-opt strong { color: var(--color-text); font-size: 0.95rem; }
+.item-lend-opt small { font-size: 0.78rem; }
+.item-lend-opt svg { flex-shrink: 0; }
+.item-lend-opt.on { border-color: var(--color-primary); background: var(--color-primary-bg); color: var(--color-primary); }
+.item-lend-opt:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.item-lend-box {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px; border-radius: var(--radius-md);
+  background: var(--color-surface-alt); border: 1px solid var(--color-border-light);
+}
+.item-check { display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; cursor: pointer; color: var(--color-text); }
+.item-check input { width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; accent-color: var(--color-primary); }
+.item-more-toggle {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  background: none; border: none; padding: 4px 0; cursor: pointer;
+  color: var(--color-primary); font: inherit; font-weight: 600; font-size: 0.88rem;
+}
+.item-more-toggle svg { transition: transform var(--transition); }
+.item-more-toggle svg.open { transform: rotate(180deg); }
+.item-more { display: flex; flex-direction: column; gap: 6px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+@media (max-width: 700px) {
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+  .item-lend-choice { grid-template-columns: 1fr; }
+}
+
+/* ── Tabla: interruptor «Se presta» y filtro ─────────────────────── */
+.inv-lend-filter { display: inline-flex; border: 1px solid var(--color-border); border-radius: 20px; overflow: hidden; }
+.inv-lend-filter button {
+  border: none; background: var(--color-surface); color: var(--color-text-muted);
+  padding: 7px 14px; font: inherit; font-size: 0.82rem; cursor: pointer;
+}
+.inv-lend-filter button + button { border-left: 1px solid var(--color-border); }
+.inv-lend-filter button.on { background: var(--color-primary); color: #fff; font-weight: 600; }
+.lend-switch {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  background: none; border: none; padding: 0; font: inherit; font-size: 0.82rem; color: var(--color-text);
+}
+.lend-switch:disabled { cursor: default; }
+.lend-switch-track {
+  width: 36px; height: 20px; border-radius: 20px; background: var(--color-border);
+  position: relative; flex-shrink: 0; transition: background var(--transition);
+}
+.lend-switch-track::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform var(--transition);
+}
+.lend-switch.on .lend-switch-track { background: var(--color-available); }
+.lend-switch.on .lend-switch-track::after { transform: translateX(16px); }
+.lend-switch:focus-visible .lend-switch-track { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.inv-meta { font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px; }
+.inv-cond { display: inline-block; margin-top: 4px; }
+.inv-filters .inv-search-wrap .inv-search { padding-left: 38px; }
+.inv-filters .inv-filter-sel { width: auto; flex: 0 1 230px; }

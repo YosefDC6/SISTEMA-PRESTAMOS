@@ -26,7 +26,7 @@ function buildText(d) {
     ? `En las devoluciones se reportaron ${plural(d.returns.damaged, 'pieza dañada', 'piezas dañadas')}, ${plural(d.returns.incomplete, 'pieza incompleta', 'piezas incompletas')} y ${d.returns.review} para revisión; ${plural(d.returns.functional, 'pieza regresó', 'piezas regresaron')} en buen estado.`
     : `Todo el material devuelto (${plural(d.returns.functional, 'pieza', 'piezas')}) regresó en buen estado.`);
   if (d.new_students) lines.push(`Se registraron ${plural(d.new_students, 'estudiante nuevo', 'estudiantes nuevos')} en el sistema.`);
-  lines.push(`Actualmente el inventario de préstamos cuenta con ${plural(d.inventory.loan_items, 'artículo', 'artículos')} (${plural(d.inventory.loan_units, 'unidad', 'unidades')}) y el inventario general del laboratorio con ${plural(d.inventory.assets, 'registro', 'registros')} (${plural(d.inventory.asset_units, 'unidad', 'unidades')}).`);
+  lines.push(`Actualmente el inventario del laboratorio cuenta con ${plural(d.inventory.assets, 'artículo', 'artículos')} (${plural(d.inventory.asset_units, 'unidad', 'unidades')}), de los cuales ${plural(d.inventory.loan_items, 'artículo se presta', 'artículos se prestan')} (${plural(d.inventory.loan_units, 'unidad', 'unidades')}).`);
   return lines.join('\n\n');
 }
 

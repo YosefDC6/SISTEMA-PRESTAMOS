@@ -16,7 +16,7 @@ import {
 import { loadImage, rotateCanvas, canvasData, imageDataToCanvas, cropCanvas, toJpeg } from '../../utils/imageTools';
 import { dayInput, fromLocalInput } from '../../utils/dates';
 import '../Inventory/Inventory.css';
-import '../LabInventory/LabInventory.css';
+import './PaperForm.css';
 import './PaperRequests.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
@@ -74,7 +74,7 @@ function MaterialsModal({ open, onClose, materials, items, onSaved, canEdit }) {
         {canEdit && <Button onClick={save} loading={busy}>Guardar</Button>}
       </>}>
       <p className="form-hint" style={{ marginTop: 0 }}>
-        Elige qué artículo del inventario de préstamos corresponde a cada material impreso en la solicitud.
+        Elige qué artículo del inventario corresponde a cada material impreso en la solicitud. Al guardar, esos artículos quedan marcados como «Se presta».
         {!canEdit && ' Solo un administrador puede cambiarlo.'}
       </p>
       <div className="paper-materials">
@@ -228,7 +228,7 @@ function SlipCard({ entry, mode, materials, items, onChange, onSave, onDiscard }
                 <select className="form-input form-select" value={o.item_id} disabled={disabled}
                   onChange={(e) => set({ others: form.others.map((x, j) => (j === i ? { ...x, item_id: e.target.value } : x)) })}>
                   <option value="">Elige el artículo que escribieron…</option>
-                  {items.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
+                  {items.filter((it) => it.lendable !== false || Number(it.id) === Number(o.item_id)).map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
                 </select>
                 <input type="number" min="0" className="form-input paper-qty" value={o.quantity} disabled={disabled}
                   onChange={(e) => set({ others: form.others.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)) })} />

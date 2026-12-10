@@ -7,6 +7,7 @@ export const inventoryAPI = {
   changeStatus: (id, status) => client.patch(`/items/${id}/status`, { status }).then(r => r.data),
   // Mover unidades: { from: 'review'|'damaged', to: 'available'|'review'|'damaged'|'discard', quantity }
   moveUnits: (id, data) => client.patch(`/items/${id}/units`, data).then(r => r.data),
+  setLendable: (id, lendable) => client.patch(`/items/${id}/lendable`, { lendable }).then(r => r.data),
   delete: (id) => client.delete(`/items/${id}`).then(r => r.data),
   history: (id) => client.get(`/items/${id}/history`).then(r => r.data),
   dashboard: () => client.get('/items/dashboard').then(r => r.data),

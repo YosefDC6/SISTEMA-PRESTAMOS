@@ -64,12 +64,12 @@ export const createOrder = async (req, res, next) => {
 
     for (const { item_id, quantity } of items) {
       const check = await client.query(
-        'SELECT name, active, visible_to_students, available_qty FROM items WHERE id = $1',
+        'SELECT name, active, visible_to_students, lendable, available_qty FROM items WHERE id = $1',
         [item_id]
       );
       const it = check.rows[0];
       if (!it || !it.active) throw badRequest(`Artículo ${item_id} no encontrado o inactivo.`);
-      if (it.visible_to_students === false) throw badRequest(`El artículo "${it.name}" no está disponible para estudiantes.`);
+      if (it.visible_to_students === false || it.lendable === false) throw badRequest(`El artículo "${it.name}" no está disponible para estudiantes.`);
       if (quantity > it.available_qty)
         throw badRequest(`Solo hay ${it.available_qty} unidad(es) disponibles de "${it.name}".`);
     }

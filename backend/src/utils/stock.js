@@ -27,11 +27,13 @@ export async function lockItemsForLoan(client, items) {
   const sorted = [...items].sort((a, b) => a.item_id - b.item_id);
   for (const { item_id, quantity } of sorted) {
     const r = await client.query(
-      'SELECT id, name, available_qty, status FROM items WHERE id = $1 AND active = TRUE FOR UPDATE',
+      'SELECT id, name, available_qty, status, lendable FROM items WHERE id = $1 AND active = TRUE FOR UPDATE',
       [item_id]
     );
     const it = r.rows[0];
     if (!it) throw badRequest(`Artículo ${item_id} no encontrado o inactivo.`);
+    if (it.lendable === false)
+      throw badRequest(`"${it.name}" no está marcado como «Se presta» en el inventario.`);
     if (it.status === 'out_of_service' || it.status === 'review')
       throw badRequest(`"${it.name}" está marcado como ${it.status === 'review' ? 'en revisión' : 'fuera de servicio'} y no se puede prestar.`);
     if (it.available_qty < quantity)

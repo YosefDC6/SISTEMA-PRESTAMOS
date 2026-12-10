@@ -19,7 +19,7 @@ export const listMaterials = async (req, res, next) => {
   try {
     const r = await pool.query(
       `SELECT f.position, f.label, f.item_id, i.code AS item_code, i.name AS item_name,
-              i.active AS item_active, i.available_qty
+              i.active AS item_active, i.lendable AS item_lendable, i.available_qty
        FROM form_materials f LEFT JOIN items i ON i.id = f.item_id
        ORDER BY f.position`
     );
@@ -42,6 +42,8 @@ export const saveMaterials = async (req, res, next) => {
       if (itemId) {
         const ok = await client.query('SELECT 1 FROM items WHERE id = $1 AND active = TRUE', [itemId]);
         if (!ok.rows.length) throw badRequest('Uno de los artículos elegidos no existe o está dado de baja.');
+        // Lo que viene en la hoja de solicitud se presta
+        await client.query('UPDATE items SET lendable = TRUE WHERE id = $1', [itemId]);
       }
       await client.query('UPDATE form_materials SET item_id = $1 WHERE position = $2', [itemId, position]);
     }

@@ -63,14 +63,25 @@ CREATE TABLE IF NOT EXISTS items (
   min_stock INTEGER NOT NULL DEFAULT 0,
   observations TEXT,
   visible_to_students BOOLEAN DEFAULT TRUE,
+  -- "Se presta": si es FALSE el artículo solo es inventario (no se presta ni lo ven los alumnos)
+  lendable BOOLEAN NOT NULL DEFAULT TRUE,
+  brand VARCHAR(100),
+  serial_number VARCHAR(150),
+  inventory_number VARCHAR(100),
+  location VARCHAR(150),
+  responsible VARCHAR(150),
+  acquired_at DATE,
+  condition VARCHAR(20) NOT NULL DEFAULT 'good',
+  general_code VARCHAR(100),           -- código que tenía en el antiguo Inventario general
   active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  CONSTRAINT items_condition_check CHECK (condition IN ('good', 'fair', 'damaged', 'retired')),
   CONSTRAINT items_review_qty_check CHECK (review_qty >= 0),
   CONSTRAINT items_damaged_qty_check CHECK (damaged_qty >= 0)
 );
 
--- Inventario general del laboratorio: todo lo que hay (equipo, mobiliario,
--- consumibles). No se presta y los estudiantes no lo ven.
+-- Antiguo inventario general. Desde la migración 015 todo vive en "items"
+-- (con la casilla "Se presta"); esta tabla queda solo como respaldo.
 CREATE TABLE IF NOT EXISTS lab_assets (
   id SERIAL PRIMARY KEY,
   code VARCHAR(100) NOT NULL UNIQUE,
@@ -88,6 +99,7 @@ CREATE TABLE IF NOT EXISTS lab_assets (
   acquired_at DATE,
   observations TEXT,
   loan_item_id INTEGER REFERENCES items(id) ON DELETE SET NULL,
+  merged_item_id INTEGER REFERENCES items(id) ON DELETE SET NULL,
   active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -263,6 +275,7 @@ CREATE INDEX IF NOT EXISTS idx_assets_category ON lab_assets(category_id);
 CREATE INDEX IF NOT EXISTS idx_assets_active ON lab_assets(active);
 CREATE INDEX IF NOT EXISTS idx_assets_loan_item ON lab_assets(loan_item_id);
 CREATE INDEX IF NOT EXISTS idx_loans_student ON loans(student_id);
+CREATE INDEX IF NOT EXISTS idx_items_lendable ON items(lendable);
 CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status);
 CREATE INDEX IF NOT EXISTS idx_loans_due ON loans(due_date) WHERE status <> 'returned';
 CREATE INDEX IF NOT EXISTS idx_loans_student_db ON loans(student_db_id);

@@ -1,7 +1,7 @@
 // Secciones del panel, agrupadas como en el menú lateral. Las usan el menú y
 // la guía de Ponchito (para elegir sobre qué sección quieres ayuda).
 import {
-  LayoutDashboard, Package, ArrowLeftRight, RotateCcw, Users, History, Tag, Database, Warehouse, ScanLine, QrCode, FileSpreadsheet, ClipboardList, ShieldAlert,
+  LayoutDashboard, Package, ArrowLeftRight, RotateCcw, Users, History, Tag, Database, ScanLine, QrCode, FileSpreadsheet, ClipboardList, ShieldAlert,
 } from 'lucide-react';
 
 // Menú agrupado por tipo de tarea. La descripción de cada sección (lo que sale
@@ -17,8 +17,7 @@ export const navGroups = [
     { to: '/returns', icon: RotateCcw, label: 'Devoluciones' },
   ] },
   { title: 'Inventario', items: [
-    { to: '/lab-inventory', icon: Warehouse, label: 'Inventario general' },
-    { to: '/inventory', icon: Package, label: 'Inventario préstamos' },
+    { to: '/inventory', icon: Package, label: 'Inventario' },
     { to: '/categories', icon: Tag, label: 'Categorías', adminOnly: true },
   ] },
   { title: 'Consultas', items: [

@@ -136,7 +136,7 @@ function LoanCart({ open, onClose, onCreated }) {
 
   useEffect(() => {
     if (open) {
-      inventoryAPI.list({ status: 'available' }).then(setItems).catch(console.error);
+      inventoryAPI.list({ status: 'available', lendable: 'true' }).then(setItems).catch(console.error);
       setCartItems([]); setSearch(''); setError(''); setScanMsg('');
       setForm(emptyForm());
       setTimeout(() => searchRef.current?.focus(), 100);

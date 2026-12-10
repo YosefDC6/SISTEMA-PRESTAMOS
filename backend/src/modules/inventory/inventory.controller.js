@@ -7,11 +7,29 @@ import { refreshItemStatus, overdueExpr } from '../../utils/stock.js';
 import { storeImage, deleteStoredImage } from '../../utils/images.js';
 import {
   readImportRequest, activeCategoryIds, rowNumber, parseYesNo, parseQty, checkCategory,
-  nextCodeNumber, formatCode,
+  nextCodeNumber, formatCode, parseCondition, parseDateOnly,
   hasValue,
 } from '../../utils/importer.js';
 
 const ITEM_STATUSES = ['available', 'loaned', 'review', 'out_of_service'];
+
+// Datos de inventario (marca, serie, ubicación…). Se guardan igual en el alta,
+// la edición y la importación.
+const EXTRA_FIELDS = ['brand', 'serial_number', 'inventory_number', 'location', 'responsible', 'acquired_at', 'condition'];
+
+function readExtra(body) {
+  const condition = hasValue(body.condition) ? parseCondition(body.condition) : 'good';
+  if (!condition) throw badRequest('Estado físico no reconocido (usa Bueno, Regular, Dañado o De baja).');
+  return {
+    brand: cleanText(body.brand, 100),
+    serial_number: cleanText(body.serial_number, 150),
+    inventory_number: cleanText(body.inventory_number, 100),
+    location: cleanText(body.location, 150),
+    responsible: cleanText(body.responsible, 150),
+    acquired_at: parseDateOnly(body.acquired_at),
+    condition,
+  };
+}
 
 // Unidades prestadas en este momento (préstamos abiertos)
 const LOANED_SUBQUERY = `(
@@ -22,20 +40,24 @@ const LOANED_SUBQUERY = `(
 
 export const listItems = async (req, res, next) => {
   try {
-    const { search, category, status, lowStock } = req.query;
+    const { search, category, status, lowStock, lendable } = req.query;
     const conditions = ['i.active = TRUE'];
     const params = [];
     let idx = 1;
 
     if (search) {
-      conditions.push(`(i.name ILIKE $${idx} OR i.code ILIKE $${idx})`);
-      params.push(`%${search}%`); idx++;
+      conditions.push(`(i.name ILIKE $${idx} OR i.code ILIKE $${idx} OR i.brand ILIKE $${idx} OR i.model ILIKE $${idx}
+        OR i.serial_number ILIKE $${idx} OR i.inventory_number ILIKE $${idx} OR i.general_code ILIKE $${idx}
+        OR i.location ILIKE $${idx})`);
+      params.push(`%${String(search).slice(0, 100)}%`); idx++;
     }
     if (category) {
       const c = toPositiveInt(category);
       if (!c) throw badRequest('Categoría inválida.');
       conditions.push(`i.category_id = $${idx}`); params.push(c); idx++;
     }
+    if (lendable === 'true') conditions.push('i.lendable = TRUE');
+    if (lendable === 'false') conditions.push('i.lendable = FALSE');
     if (status) {
       if (!ITEM_STATUSES.includes(status)) throw badRequest('Estado inválido.');
       conditions.push(`i.status = $${idx}`); params.push(status); idx++;
@@ -43,12 +65,9 @@ export const listItems = async (req, res, next) => {
     if (lowStock === 'true') conditions.push(`i.min_stock > 0 AND i.available_qty <= i.min_stock`);
 
     const result = await pool.query(
-      `SELECT i.*, c.name AS category_name, ${LOANED_SUBQUERY} AS loaned_qty,
-              g.id AS asset_id, g.code AS asset_code, g.quantity AS asset_qty
+      `SELECT i.*, c.name AS category_name, ${LOANED_SUBQUERY} AS loaned_qty
        FROM items i
        LEFT JOIN categories c ON i.category_id = c.id
-       LEFT JOIN LATERAL (SELECT id, code, quantity FROM lab_assets
-                          WHERE loan_item_id = i.id AND active = TRUE ORDER BY id LIMIT 1) g ON TRUE
        WHERE ${conditions.join(' AND ')}
        ORDER BY i.name ASC`,
       params
@@ -166,15 +185,64 @@ function readItemBody(body) {
     model: cleanText(body.model, 100),
     observations: cleanText(body.observations, 2000),
     visible_to_students: body.visible_to_students !== false,
+    lendable: body.lendable !== false,
+    ...readExtra(body),
   };
 }
 
-/** Los artículos de préstamo nacen en el inventario general (así no se duplican). */
-const FROM_GENERAL = () => new HttpError(409,
-  'Los artículos de préstamo se agregan desde el Inventario general: regístralo ahí y usa "Habilitar para préstamo" (o "Agregar desde inventario general" en Inventario préstamos).');
+const COLS = ['name', 'category_id', 'description', 'model', 'min_stock', 'observations', 'visible_to_students', 'lendable', ...EXTRA_FIELDS];
 
-/** Crear artículos sueltos ya no se permite: nacen en el inventario general. */
-export const createItem = (req, res, next) => next(FROM_GENERAL());
+export const createItem = async (req, res, next) => {
+  try {
+    const d = readItemBody(req.body);
+    const image_url = await storeImage(req.body.image_url, 'items');
+    const vals = COLS.map((c) => d[c]);
+
+    const dup = await pool.query('SELECT id, active, image_url FROM items WHERE code = $1', [d.code]);
+    if (dup.rows.length > 0) {
+      if (dup.rows[0].active) {
+        await deleteStoredImage(image_url);
+        throw new HttpError(409, `El código "${d.code}" ya está en uso. Por favor elige otro.`);
+      }
+      // Estaba dado de baja: se reactiva con los datos nuevos
+      const existingId = dup.rows[0].id;
+      const result = await pool.query(
+        `UPDATE items SET ${COLS.map((c, k) => `${c}=$${k + 1}`).join(', ')}, active = TRUE, image_url = $${COLS.length + 1},
+                total_qty = $${COLS.length + 2}, available_qty = $${COLS.length + 2}, review_qty = 0, damaged_qty = 0, status = 'available'
+         WHERE id = $${COLS.length + 3} RETURNING *`,
+        [...vals, image_url, d.total_qty, existingId]
+      );
+      if (dup.rows[0].image_url !== image_url) await deleteStoredImage(dup.rows[0].image_url);
+      await logAudit(req.user.id, 'reactivate_item', 'item', existingId, { code: d.code, name: d.name, total_qty: d.total_qty });
+      return res.status(201).json(result.rows[0]);
+    }
+
+    const result = await pool.query(
+      `INSERT INTO items (code, image_url, total_qty, available_qty, ${COLS.join(', ')})
+       VALUES ($1, $2, $3, $3, ${COLS.map((_, k) => `$${k + 4}`).join(', ')}) RETURNING *`,
+      [d.code, image_url, d.total_qty, ...vals]
+    );
+    await logAudit(req.user.id, 'create_item', 'item', result.rows[0].id, { code: d.code, name: d.name, total_qty: d.total_qty, lendable: d.lendable });
+    res.status(201).json(result.rows[0]);
+  } catch (err) { next(err); }
+};
+
+/** Marca o desmarca "Se presta". Al marcarlo, el artículo aparece en el catálogo de los alumnos. */
+export const setLendable = async (req, res, next) => {
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) throw notFound('Artículo no encontrado.');
+    if (typeof req.body?.lendable !== 'boolean') throw badRequest('Indica si se presta (sí o no).');
+    const on = req.body.lendable;
+    const r = await pool.query(
+      `UPDATE items SET lendable = $2::boolean,
+              visible_to_students = CASE WHEN $2::boolean THEN TRUE ELSE visible_to_students END
+        WHERE id = $1 AND active = TRUE RETURNING id, name, lendable`, [id, on]);
+    if (!r.rows.length) throw notFound('Artículo no encontrado.');
+    await logAudit(req.user.id, on ? 'item_lendable_on' : 'item_lendable_off', 'item', id, { name: r.rows[0].name });
+    res.json(r.rows[0]);
+  } catch (err) { next(err); }
+};
 
 export const updateItem = async (req, res, next) => {
   let client;
@@ -198,12 +266,6 @@ export const updateItem = async (req, res, next) => {
       }
     }
 
-    // El inventario general manda: no puede haber más en préstamos que piezas registradas.
-    const general = (await client.query(
-      'SELECT code, quantity FROM lab_assets WHERE loan_item_id = $1 AND active = TRUE LIMIT 1', [id])).rows[0];
-    if (general && d.total_qty > general.quantity)
-      throw badRequest(`En el inventario general (${general.code}) solo hay ${general.quantity} pieza(s). Si llegaron más, primero súbelas ahí.`);
-
     // Unidades fuera del almacén: prestadas + en revisión + dañadas.
     const outOfStock = cur.total_qty - cur.available_qty;
     if (d.total_qty < outOfStock)
@@ -217,11 +279,10 @@ export const updateItem = async (req, res, next) => {
     }
 
     const result = await client.query(
-      `UPDATE items SET code=$1, name=$2, category_id=$3, description=$4, model=$5, image_url=$6,
-       total_qty=$7, available_qty=$8, min_stock=$9, observations=$10, visible_to_students=$11
-       WHERE id=$12 RETURNING *`,
-      [d.code, d.name, d.category_id, d.description, d.model, image_url,
-       d.total_qty, newAvailable, d.min_stock, d.observations, d.visible_to_students, id]
+      `UPDATE items SET code=$1, image_url=$2, total_qty=$3, available_qty=$4,
+              ${COLS.map((c, k) => `${c}=$${k + 5}`).join(', ')}
+       WHERE id=$${COLS.length + 5} RETURNING *`,
+      [d.code, image_url, d.total_qty, newAvailable, ...COLS.map((c) => d[c]), id]
     );
     await refreshItemStatus(client, id);
     await client.query('COMMIT');
@@ -432,7 +493,7 @@ export const getDashboardStats = async (req, res, next) => {
 export const getCatalog = async (req, res, next) => {
   try {
     const { search, category } = req.query;
-    const conditions = ['i.active = TRUE', 'i.visible_to_students = TRUE'];
+    const conditions = ['i.active = TRUE', 'i.lendable = TRUE', 'i.visible_to_students = TRUE'];
     const params = [];
     let idx = 1;
 
@@ -459,5 +520,106 @@ export const getCatalog = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-/** La importación se hace en el inventario general (columna "Unidades para préstamo"). */
-export const importItems = (req, res, next) => next(FROM_GENERAL());
+/**
+ * Importación desde Excel/CSV (el navegador manda las filas ya revisadas).
+ * "Se presta" vacío = no (en "Actualizar", vacío conserva lo que tenía).
+ */
+export const importItems = async (req, res, next) => {
+  let client;
+  try {
+    const { rows, mode } = readImportRequest(req.body);
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const catIds = await activeCategoryIds(client);
+    let nextNum = await nextCodeNumber(client, 'items', 'ITEM');
+    const seen = new Set();
+    const result = { created: 0, updated: 0, reactivated: 0, skipped: 0, lendable: 0, errors: [] };
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i] || {};
+      const row = rowNumber(r, i);
+      try {
+        const name = cleanText(r.name, 255);
+        if (!name) throw badRequest('Falta el nombre.');
+        const d = {
+          name,
+          category_id: checkCategory(r.category_id, catIds, false),
+          description: cleanText(r.description, 2000),
+          model: cleanText(r.model, 100),
+          min_stock: parseQty(r.min_stock, 'El stock mínimo', 0),
+          observations: cleanText(r.observations, 2000),
+          lendable: parseYesNo(r.lendable, false),
+          ...readExtra(r),
+        };
+        d.visible_to_students = hasValue(r.visible_to_students) ? parseYesNo(r.visible_to_students, true) : d.lendable;
+        const total_qty = parseQty(r.total_qty, 'La cantidad', 1);
+        let code = cleanText(r.code, 100);
+        if (!code) code = formatCode('ITEM', nextNum++);
+        const key = code.toUpperCase();
+        if (seen.has(key)) throw badRequest(`El código "${code}" está repetido en el archivo.`);
+        seen.add(key);
+
+        await client.query('SAVEPOINT fila');
+        try {
+          const cur = (await client.query('SELECT * FROM items WHERE code = $1 FOR UPDATE', [code])).rows[0];
+          if (!cur) {
+            await client.query(
+              `INSERT INTO items (code, total_qty, available_qty, ${COLS.join(', ')})
+               VALUES ($1, $2, $2, ${COLS.map((_, k) => `$${k + 3}`).join(', ')})`,
+              [code, total_qty, ...COLS.map((c) => d[c])]
+            );
+            result.created++;
+            if (d.lendable) result.lendable++;
+          } else if (!cur.active) {
+            await client.query(
+              `UPDATE items SET ${COLS.map((c, k) => `${c}=$${k + 1}`).join(', ')}, active = TRUE,
+                      total_qty = $${COLS.length + 1}, available_qty = $${COLS.length + 1}, review_qty = 0, damaged_qty = 0, status = 'available'
+               WHERE id = $${COLS.length + 2}`,
+              [...COLS.map((c) => d[c]), total_qty, cur.id]
+            );
+            result.reactivated++;
+            if (d.lendable) result.lendable++;
+          } else if (mode === 'update') {
+            // Celdas vacías conservan lo que ya estaba
+            for (const c of COLS) {
+              if (!hasValue(r[c]) && !(c === 'visible_to_students' && hasValue(r.lendable))) d[c] = cur[c];
+            }
+            const qty = hasValue(r.total_qty) ? total_qty : cur.total_qty;
+            const outOfStock = cur.total_qty - cur.available_qty;
+            if (qty < outOfStock)
+              throw badRequest(`"${code}": la cantidad no puede ser menor a ${outOfStock} (unidades prestadas, en revisión o dañadas).`);
+            await client.query(
+              `UPDATE items SET ${COLS.map((c, k) => `${c}=$${k + 1}`).join(', ')},
+                      total_qty = $${COLS.length + 1}, available_qty = $${COLS.length + 2}
+               WHERE id = $${COLS.length + 3}`,
+              [...COLS.map((c) => d[c]), qty, qty - outOfStock, cur.id]
+            );
+            await refreshItemStatus(client, cur.id);
+            result.updated++;
+          } else {
+            result.skipped++;
+          }
+          await client.query('RELEASE SAVEPOINT fila');
+        } catch (e) {
+          await client.query('ROLLBACK TO SAVEPOINT fila');
+          throw e;
+        }
+      } catch (e) {
+        if (!(e instanceof HttpError) && !/^[0-9A-Z]{5}$/.test(e.code || '')) throw e; // solo errores de datos (SQLSTATE)
+        result.errors.push({ row, error: e instanceof HttpError ? e.message : 'Dato inválido para la base de datos.' });
+      }
+    }
+
+    await client.query('COMMIT');
+    await logAudit(req.user.id, 'import_items', 'item', null, {
+      created: result.created, updated: result.updated, reactivated: result.reactivated,
+      skipped: result.skipped, errors: result.errors.length,
+    });
+    res.json(result);
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    if (client) client.release();
+  }
+};

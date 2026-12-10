@@ -62,25 +62,16 @@ export const SECTION_HELP = {
     tips: ['Las piezas dañadas o incompletas aparecen en el reporte "Daños y faltantes".'],
   },
   '/inventory': {
-    menu: 'Material que los alumnos pueden pedir',
-    what: 'La parte del inventario general que se presta: lo que los alumnos ven en el portal y pueden pedir. Nada se registra aquí directo; todo viene del Inventario general, así no se duplica.',
+    menu: 'Todo lo del laboratorio y qué se presta',
+    what: 'Una sola lista con todo lo que hay en el laboratorio. La casilla «Se presta» decide qué pueden pedir los alumnos y qué se puede prestar en ventanilla.',
     steps: [
-      'Con "Agregar desde inventario general" buscas el registro y eliges cuántas de sus piezas se prestan.',
-      'Pon un "stock mínimo" para que el sistema te avise cuando queden pocas.',
+      'Agrega artículos con "Nuevo artículo" o sube tu lista con "Importar Excel".',
+      'Activa «Se presta» en lo que se puede prestar: aparece en el catálogo de los alumnos y en los préstamos.',
+      'Usa el filtro "Se presta / No se presta" para ver solo una parte.',
+      'Pon un "stock mínimo" para que el sistema te avise cuando queden pocas piezas.',
       'Selecciona artículos y dale "Etiquetas" para imprimir sus códigos de barras.',
-      'En las acciones de cada artículo puedes revisar piezas en revisión o dañadas y cambiar su estado.',
     ],
-    tips: ['"Dar de baja" lo oculta del catálogo sin borrar su historial.', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.', '¿Llegó material nuevo? Primero regístralo (o impórtalo) en el Inventario general y luego agrégalo aquí.'],
-  },
-  '/lab-inventory': {
-    menu: 'Todo lo que hay en el laboratorio (solo personal)',
-    what: 'El inventario completo del laboratorio y el punto de partida de todo: equipo, mobiliario y material, se preste o no. Los alumnos no lo ven.',
-    steps: [
-      'Agrega registros uno por uno con "Nuevo registro", o sube tu lista con "Importar CSV / Excel".',
-      'Filtra por categoría, ubicación o estado para encontrar algo.',
-      'Si algo se puede prestar, usa "Habilitar para préstamo" en sus acciones y elige cuántas piezas; aparecerá en Inventario préstamos.',
-    ],
-    tips: ['Al importar puedes llenar la columna "Unidades para préstamo" y esas piezas quedan listas para prestar de una vez.', 'Un registro no puede quedar con menos piezas de las que tiene en préstamos.', '"Descargar para Excel" baja toda la lista para revisarla o imprimirla.', 'Solo un administrador puede agregar, importar o cambiar registros.'],
+    tips: ['Lo que no se presta (mobiliario, equipo fijo) se queda aquí solo como inventario.', '"Dar de baja" lo oculta sin borrar su historial.', 'Los materiales de la hoja "Solicitud de material" quedan marcados como «Se presta».', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.'],
   },
   '/reports': {
     menu: 'Descargar información para Excel y reportes bimestrales',

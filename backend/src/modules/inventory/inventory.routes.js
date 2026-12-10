@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   listItems, getItem, getItemHistory, createItem, updateItem, changeItemStatus, moveUnits, deleteItem,
-  getDashboardStats, getNextCode, checkCode, getCatalog, importItems,
+  getDashboardStats, getNextCode, checkCode, getCatalog, importItems, setLendable,
 } from './inventory.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
@@ -24,5 +24,6 @@ router.post('/import', authorize('admin'), importItems);
 router.put('/:id', authorize('admin'), updateItem);
 router.patch('/:id/status', authorize('admin'), changeItemStatus);
 router.patch('/:id/units', authorize('admin'), moveUnits);
+router.patch('/:id/lendable', authorize('admin'), setLendable);
 router.delete('/:id', authorize('admin'), deleteItem);
 export default router;

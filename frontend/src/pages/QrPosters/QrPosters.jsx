@@ -53,9 +53,11 @@ function Poster({ url, salon, wifi }) {
       {salon && <div className="qr-poster-salon">{label}</div>}
       <QrSvg text={url} className="qr-poster-code" />
       <ol className="qr-poster-steps">
-        <li><Wifi size={18} /> Conéctate a la red del laboratorio{wifi ? <>: <b>{wifi}</b></> : ''}</li>
-        <li><ScanLine size={18} /> Escanea el código con la cámara</li>
-        <li><LogIn size={18} /> Entra con tu número de control y haz tu pedido</li>
+        <li><Wifi size={18} />
+          <span>Conéctate a la red del laboratorio{wifi && <b className="qr-poster-wifi">{wifi}</b>}</span>
+        </li>
+        <li><ScanLine size={18} /><span>Escanea el código con la cámara</span></li>
+        <li><LogIn size={18} /><span>Entra con tu número de control y haz tu pedido</span></li>
       </ol>
       <p className="qr-poster-url">{url}</p>
       <p className="qr-poster-note">

@@ -120,8 +120,12 @@
   list-style: none; padding: 0; margin: 0 0 4%;
   display: grid; gap: 8px;
   text-align: left; font-size: 0.92rem;
+  max-width: 100%;
 }
-.qr-poster-steps li { display: flex; align-items: center; gap: 10px; counter-increment: paso; }
+.qr-poster-steps li { display: flex; align-items: center; gap: 10px; counter-increment: paso; min-width: 0; }
+.qr-poster-steps li > span { min-width: 0; overflow-wrap: anywhere; }
+/* El nombre del Wi-Fi va en su propio renglón para que no descuadre el cartel */
+.qr-poster-wifi { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 1.05em; overflow-wrap: anywhere; }
 .qr-poster-steps li::before {
   content: counter(paso);
   width: 22px; height: 22px; border-radius: 50%;

@@ -132,7 +132,7 @@ export default function LoanDetail({ loanId, onClose }) {
     const editItem = editItems.find(ei => ei.item_id === i.id);
     const max = editItem ? editItem.max : i.available_qty;
     const currentQty = editItem ? editItem.quantity : 0;
-    return matchesSearch && (max - currentQty > 0);
+    return matchesSearch && (i.lendable !== false || editItem) && (max - currentQty > 0);
   };
   const availableFiltered = availableItems.filter(filterAvailable);
 

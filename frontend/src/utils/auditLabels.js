@@ -16,7 +16,7 @@ export const ACTION_LABELS = {
   admin_reset_own_password: 'Contraseña propia restablecida',
   import_items: 'Inventario de préstamos importado', create_asset: 'Registro agregado al inventario general',
   update_asset: 'Registro del inventario general editado', delete_asset: 'Registro del inventario general eliminado',
-  import_assets: 'Inventario general importado', asset_to_loan: 'Habilitado para préstamo desde el inventario general',
+  import_assets: 'Inventario general importado', item_lendable_on: 'Marcado como «Se presta»', item_lendable_off: 'Marcado como «No se presta»', asset_to_loan: 'Habilitado para préstamo desde el inventario general',
   create_loan_paper: 'Préstamo capturado de solicitud en papel', attach_request_image: 'Foto de solicitud adjuntada',
   update_form_materials: 'Materiales del formato actualizados',
   device_request: 'Equipo nuevo pidió acceso', device_approve: 'Equipo autorizado', device_revoke: 'Equipo bloqueado',

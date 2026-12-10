@@ -4,6 +4,10 @@ dotenv.config();
 
 const { Pool } = pg;
 
+// Las columnas DATE (sin hora) se leen como texto "AAAA-MM-DD" para que la
+// zona horaria no las corra un día.
+pg.types.setTypeParser(1082, (v) => v);
+
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
   port: parseInt(process.env.DB_PORT) || 5432,

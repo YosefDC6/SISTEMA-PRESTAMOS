@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Plus, Search, Edit2, Trash2, ToggleLeft, Package, Download, Tag, Wrench, History } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ToggleLeft, Package, Download, Tag, Wrench, History, Upload, MapPin } from 'lucide-react';
 import { inventoryAPI } from '../../api/inventory';
 import { categoriesAPI } from '../../api/categories';
 import { useAuth } from '../../context/AuthContext';
@@ -12,12 +12,39 @@ import Modal from '../../components/ui/Modal';
 import ItemModal from './ItemModal';
 import UnitsModal from './UnitsModal';
 import LabelsModal from './LabelsModal';
-import FromGeneralModal from './FromGeneralModal';
+import ImportModal from '../../components/ImportModal';
+import { conditionOf } from './conditions';
 import ItemHistoryModal from './ItemHistoryModal';
 
 import './Inventory.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+// Columnas que entiende "Importar Excel" (aliases = otros nombres con los que suelen venir)
+const IMPORT_FIELDS = [
+  { key: 'code', label: 'Código', aliases: ['clave', 'id', 'codigo interno'], hint: 'Vacío = código automático' },
+  { key: 'name', label: 'Nombre', required: true, aliases: ['articulo', 'equipo', 'descripcion', 'bien', 'producto', 'material'], example: 'Cable de consola' },
+  { key: 'category_id', label: 'Categoría', type: 'category', aliases: ['categoria', 'tipo', 'clasificacion', 'grupo'] },
+  { key: 'total_qty', label: 'Cantidad', type: 'number', aliases: ['cant', 'piezas', 'unidades', 'existencia', 'total'], example: '1', hint: 'Vacío = 1' },
+  { key: 'lendable', label: 'Se presta', type: 'yesno', aliases: ['prestamo', 'para prestamo', 'prestable', 'se presta'], example: 'Sí', hint: 'Sí o No. Vacío = No' },
+  { key: 'brand', label: 'Marca', aliases: ['fabricante'], example: 'Cisco' },
+  { key: 'model', label: 'Modelo', aliases: ['no parte', 'numero de parte'], example: 'WS-C2960' },
+  { key: 'serial_number', label: 'Número de serie', aliases: ['serie', 'no serie', 'num serie', 'serial', 's n', 'sn'] },
+  { key: 'inventory_number', label: 'No. de inventario', aliases: ['numero de inventario', 'inventario', 'no inventario', 'folio', 'activo fijo'] },
+  { key: 'location', label: 'Ubicación', aliases: ['lugar', 'area', 'rack', 'gabinete', 'ubicacion fisica'], example: 'Rack 1' },
+  { key: 'condition', label: 'Estado físico', type: 'choice', options: ['Bueno', 'Regular', 'Dañado', 'De baja'], aliases: ['estado', 'condicion', 'estado fisico'], example: 'Bueno', hint: 'Bueno, Regular, Dañado o De baja' },
+  { key: 'responsible', label: 'Responsable', aliases: ['resguardo', 'resguardante', 'encargado'] },
+  { key: 'acquired_at', label: 'Fecha de adquisición', type: 'date', aliases: ['fecha', 'fecha alta', 'fecha de compra', 'adquisicion'], example: '2024-01-15' },
+  { key: 'description', label: 'Descripción para alumnos', aliases: ['detalle', 'uso'] },
+  { key: 'min_stock', label: 'Stock mínimo', type: 'number', aliases: ['minimo', 'stock minimo'] },
+  { key: 'observations', label: 'Observaciones', aliases: ['notas', 'comentarios', 'nota'] },
+];
+
+const LEND_FILTERS = [
+  { value: '', label: 'Todo' },
+  { value: 'true', label: 'Se presta' },
+  { value: 'false', label: 'No se presta' },
+];
+
 const STATUS_OPTIONS = [
   { value: '', label: 'Todos los estados' },
   { value: 'available', label: 'Disponible' },
@@ -37,6 +64,8 @@ export default function Inventory() {
   const [filterStatus, setFilterStatus] = useState(location.state?.status || '');
   const [onlyUnits, setOnlyUnits] = useState(!!location.state?.units);
   const [onlyLow, setOnlyLow] = useState(!!location.state?.low);
+  const [filterLend, setFilterLend] = useState(location.state?.lendable ?? '');
+  const [lendBusy, setLendBusy] = useState(null);
   const [sortBy, setSortBy] = useState('name_asc');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -75,7 +104,7 @@ export default function Inventory() {
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
-      doc.text('INVENTARIO DE PRÉSTAMOS', 282, 12, { align: 'right' });
+      doc.text('INVENTARIO DEL LABORATORIO', 282, 12, { align: 'right' });
 
       doc.setTextColor(80, 80, 80);
       doc.setFont('helvetica', 'normal');
@@ -107,7 +136,8 @@ export default function Inventory() {
         { header: 'Artículo', dataKey: 'name' },
         { header: 'Categoría', dataKey: 'category' },
         { header: 'Modelo', dataKey: 'model' },
-        { header: 'Descripción', dataKey: 'description' },
+        { header: 'Ubicación', dataKey: 'location' },
+        { header: 'Se presta', dataKey: 'lendable' },
         { header: 'Disp.', dataKey: 'available_qty' },
         { header: 'Prest.', dataKey: 'loaned_qty' },
         { header: 'Rev./Dañ.', dataKey: 'out_qty' },
@@ -127,7 +157,8 @@ export default function Inventory() {
         name: item.name || '—',
         category: item.category_name || '—',
         model: item.model || '—',
-        description: item.description || '—',
+        location: item.location || '—',
+        lendable: item.lendable !== false ? 'Sí' : 'No',
         available_qty: String(item.available_qty),
         loaned_qty: String(item.loaned_qty ?? 0),
         out_qty: `${item.review_qty || 0} / ${item.damaged_qty || 0}`,
@@ -148,7 +179,8 @@ export default function Inventory() {
           name: { cellWidth: 42 },
           category: { cellWidth: 28 },
           model: { cellWidth: 26 },
-          description: { cellWidth: 56 },
+          location: { cellWidth: 38 },
+          lendable: { cellWidth: 18, halign: 'center' },
           available_qty: { cellWidth: 14, halign: 'center' },
           loaned_qty: { cellWidth: 14, halign: 'center' },
           out_qty: { cellWidth: 18, halign: 'center' },
@@ -167,7 +199,7 @@ export default function Inventory() {
       });
 
       const formattedDate = new Date().toISOString().slice(0, 10);
-      doc.save(`inventario_prestamos_${formattedDate}.pdf`);
+      doc.save(`inventario_${formattedDate}.pdf`);
     } catch (err) {
       console.error(err);
       setError('Error al generar el PDF del inventario');
@@ -185,13 +217,22 @@ export default function Inventory() {
   const load = useCallback(() => {
     setLoading(true);
     Promise.all([
-      inventoryAPI.list({ search, category: filterCat, status: filterStatus, lowStock: onlyLow ? 'true' : undefined }),
+      inventoryAPI.list({ search, category: filterCat, status: filterStatus, lowStock: onlyLow ? 'true' : undefined, lendable: filterLend || undefined }),
       categoriesAPI.list()
     ])
       .then(([its, cats]) => { setItems(its); setCategories(cats); })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [search, filterCat, filterStatus, onlyLow]);
+  }, [search, filterCat, filterStatus, onlyLow, filterLend]);
+
+  const toggleLendable = async (item) => {
+    setLendBusy(item.id); setError('');
+    try {
+      const r = await inventoryAPI.setLendable(item.id, !item.lendable);
+      setItems((list) => list.map((i) => (i.id === item.id ? { ...i, lendable: r.lendable, visible_to_students: r.lendable ? true : i.visible_to_students } : i)));
+    } catch (e) { setError(e?.error || 'No se pudo cambiar.'); }
+    finally { setLendBusy(null); }
+  };
 
   useEffect(() => {
     const t = setTimeout(load, 250);
@@ -248,8 +289,8 @@ export default function Inventory() {
     <div className="animate-fade-in">
       <div className="flex-between" style={{ marginBottom: 24 }}>
         <div>
-          <h1 className="page-title">Inventario de préstamos</h1>
-          <p className="page-subtitle">Material que los estudiantes pueden pedir · {sortedItems.length} artículo(s)</p>
+          <h1 className="page-title">Inventario</h1>
+          <p className="page-subtitle">Todo lo del laboratorio · {sortedItems.length} artículo(s){filterLend === '' ? ` · ${items.filter(i => i.lendable !== false).length} se prestan` : ''}</p>
         </div>
         <div className="flex-gap" style={{ flexWrap: 'wrap' }}>
           <Button
@@ -266,8 +307,13 @@ export default function Inventory() {
             Descargar PDF
           </Button>
           {isAdmin && (
-            <Button data-guide="inv-new" icon={<Plus size={16} />} onClick={() => setImportOpen(true)}>
-              Agregar desde inventario general
+            <Button variant="secondary" icon={<Upload size={16} />} onClick={() => setImportOpen(true)}>
+              Importar Excel
+            </Button>
+          )}
+          {isAdmin && (
+            <Button data-guide="inv-new" icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>
+              Nuevo artículo
             </Button>
           )}
         </div>
@@ -275,11 +321,17 @@ export default function Inventory() {
       <SectionHelp section="/inventory" />
 
       <div className="inv-filters">
+        <div className="inv-lend-filter" role="group" aria-label="¿Se presta?">
+          {LEND_FILTERS.map(f => (
+            <button key={f.value} type="button" className={filterLend === f.value ? 'on' : ''} aria-pressed={filterLend === f.value}
+              onClick={() => setFilterLend(f.value)}>{f.label}</button>
+          ))}
+        </div>
         <div className="inv-search-wrap">
           <Search size={16} className="inv-search-icon" />
           <input
             className="form-input inv-search"
-            placeholder="Buscar por nombre o código..."
+            placeholder="Buscar por nombre, código, marca, serie o ubicación..."
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -326,7 +378,7 @@ export default function Inventory() {
                   <input type="checkbox" className="inv-check" checked={allSelected} onChange={toggleAll} title="Seleccionar todos (para etiquetas)" />
                 </th>
                 <th>Código</th><th>Nombre</th><th>Categoría</th>
-                <th>Disponible</th><th>Total</th><th>Visibilidad</th><th>Estado</th>
+                <th>Se presta</th><th>Disponible</th><th>Estado</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -340,10 +392,23 @@ export default function Inventory() {
                     <td><code className="inv-code">{item.code}</code></td>
                     <td>
                       <div className="inv-name">{item.name}</div>
-                      {item.model && <div className="inv-desc" style={{ color: '#64748b', fontSize: '0.85em' }}>Mod: {item.model}</div>}
-                      {item.description && <div className="inv-desc">{item.description}</div>}
+                      {(item.brand || item.model) && <div className="inv-meta">{[item.brand, item.model].filter(Boolean).join(' · ')}</div>}
+                      {item.location && <div className="inv-meta"><MapPin size={11} style={{ verticalAlign: '-1px' }} /> {item.location}</div>}
+                      {item.condition && item.condition !== 'good' && (
+                        <Badge value={conditionOf(item.condition).badge} className="inv-cond">{conditionOf(item.condition).label}</Badge>
+                      )}
                     </td>
                     <td><span className="inv-cat">{item.category_name || '—'}</span></td>
+                    <td>
+                      <button type="button" className={`lend-switch${item.lendable !== false ? ' on' : ''}`} role="switch"
+                        aria-checked={item.lendable !== false} disabled={!isAdmin || lendBusy === item.id}
+                        title={isAdmin ? '' : 'Solo un administrador puede cambiarlo'}
+                        onClick={() => toggleLendable(item)}>
+                        <span className="lend-switch-track" />
+                        {item.lendable !== false ? 'Sí' : 'No'}
+                      </button>
+                      {item.lendable !== false && item.visible_to_students === false && <div className="inv-meta">Solo ventanilla</div>}
+                    </td>
                     <td>
                       <span className="inv-qty" style={low ? { color: 'var(--color-out-of-service)', fontWeight: 700 } : undefined}
                         title={low ? `Por debajo del mínimo (${item.min_stock})` : undefined}>
@@ -357,12 +422,6 @@ export default function Inventory() {
                           {item.damaged_qty > 0 && <span className="units-chip units-chip--damaged">{item.damaged_qty} dañada(s)</span>}
                         </div>
                       )}
-                    </td>
-                    <td>{item.total_qty}</td>
-                    <td>
-                      <Badge value={item.visible_to_students !== false ? 'available' : 'out_of_service'}>
-                        {item.visible_to_students !== false ? 'Visible' : 'Oculto'}
-                      </Badge>
                     </td>
                     <td><Badge value={item.status} /></td>
                     <td>
@@ -415,7 +474,11 @@ export default function Inventory() {
       {labelsOpen && <LabelsModal items={labelItems} onClose={() => setLabelsOpen(false)} />}
 
       {isAdmin && (
-        <FromGeneralModal open={importOpen} categories={categories} onClose={() => setImportOpen(false)} onDone={load} />
+        <ImportModal open={importOpen} onClose={() => setImportOpen(false)} onDone={load}
+          title="Importar inventario desde Excel" targetLabel="inventario" noun="artículo"
+          fields={IMPORT_FIELDS} categories={categories} templateName="plantilla-inventario.csv"
+          onImport={inventoryAPI.importRows}
+          updateNote="La cantidad no puede quedar por debajo de las piezas que están prestadas." />
       )}
 
       <Modal open={!!statusModal} onClose={() => setStatusModal(null)} title="Cambiar estado"

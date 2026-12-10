@@ -85,24 +85,13 @@ export const TOURS = {
   },
 
   '/inventory': {
-    title: 'Inventario préstamos',
+    title: 'Inventario',
     steps: [
       ayuda,
-      { target: '[data-guide="inv-new"]', title: 'Agregar desde el general', text: 'Aquí no se registra nada suelto: buscas el registro en el Inventario general y eliges cuántas de sus piezas se prestan. Así cada cosa existe una sola vez.', optional: true },
-      { target: '[data-guide="inv-labels"]', title: 'Etiquetas', text: 'Palomea artículos en la tabla y dale aquí para imprimir sus etiquetas con código de barras. Al escanearlas, el préstamo se arma solo.', optional: true },
-      { target: '.inv-filters', title: 'Busca y filtra', text: 'Por nombre, código, categoría o estado.' },
-      { target: '.inv-table-wrap, .empty-state', title: 'La tabla', text: 'Cuántas piezas hay y cuántas están disponibles. En rojo, lo que está en su stock mínimo. A la derecha, las acciones de cada artículo: editar, ver su historial de préstamos, revisar piezas en revisión o dañadas y cambiar su estado.' },
-    ],
-  },
-
-  '/lab-inventory': {
-    title: 'Inventario general',
-    steps: [
-      ayuda,
-      { target: '.lab-stats', title: 'El resumen', text: 'Cuántos registros y piezas hay en total, y cuántos están dañados o dados de baja.' },
-      { target: '[data-guide="lab-import"]', title: 'Subir tu lista', text: 'Todo empieza aquí. Sube el inventario completo desde Excel; si llenas la columna "Unidades para préstamo", esas piezas quedan listas para prestar.', optional: true },
-      { target: '[data-guide="lab-export"]', title: 'Descargar para Excel', text: 'Baja toda la lista para revisarla, imprimirla o entregarla.' },
-      { target: '.inv-filters', title: 'Filtra', text: 'Por categoría, ubicación (rack, bodega, mesa) o estado.' },
+      { target: '[data-guide="inv-new"]', title: 'Agregar', text: 'Registra un artículo nuevo, o sube tu lista completa con "Importar Excel".', optional: true },
+      { target: '.inv-lend-filter', title: '¿Se presta?', text: 'Todo el laboratorio está en esta lista. Filtra para ver solo lo que se presta o solo lo que no.' },
+      { target: '[data-guide="inv-labels"]', title: 'Etiquetas', text: 'Palomea artículos en la tabla y dale aquí para imprimir sus etiquetas con código de barras.', optional: true },
+      { target: '.inv-table-wrap, .empty-state', title: 'La tabla', text: 'Con el interruptor «Se presta» decides qué pueden pedir los alumnos. También ves cuántas piezas hay y cuántas están disponibles.' },
     ],
   },
 
