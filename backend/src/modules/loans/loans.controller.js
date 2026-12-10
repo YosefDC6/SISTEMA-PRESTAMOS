@@ -40,16 +40,21 @@ export const listLoans = async (req, res, next) => {
 
     const result = await pool.query(
       `SELECT l.*, u.full_name AS user_name, COALESCE(s.full_name, l.requester_name) AS student_name,
+              COALESCE(s.career, l.requester_career) AS career,
               ${overdueExpr('l')} AS is_overdue,
               COUNT(li.id)::int AS item_count,
               COALESCE(SUM(li.quantity), 0)::int AS total_items,
-              COALESCE(SUM(li.quantity - li.returned_qty), 0)::int AS pending_items
+              COALESCE(SUM(li.quantity - li.returned_qty), 0)::int AS pending_items,
+              COALESCE(json_agg(json_build_object('name', i.name, 'quantity', li.quantity,
+                                                  'pending', li.quantity - li.returned_qty) ORDER BY i.name)
+                       FILTER (WHERE li.id IS NOT NULL), '[]') AS items
        FROM loans l
        LEFT JOIN users u ON l.user_id = u.id
        LEFT JOIN students s ON l.student_db_id = s.id
        LEFT JOIN loan_items li ON l.id = li.loan_id
+       LEFT JOIN items i ON i.id = li.item_id
        ${where}
-       GROUP BY l.id, u.full_name, s.full_name
+       GROUP BY l.id, u.full_name, s.full_name, s.career
        ORDER BY l.created_at DESC
        ${pageSql}`,
       params

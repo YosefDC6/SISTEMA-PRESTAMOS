@@ -1,0 +1,89 @@
+/* Tarjeta digital del préstamo (panel del personal y portal del alumno) */
+.loan-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.loan-card {
+  --lc-surface: var(--color-surface, var(--c-white, #fff));
+  --lc-text: var(--color-text, var(--c-1e293b, #1e293b));
+  --lc-muted: var(--color-text-muted, var(--c-64748b, #64748b));
+  --lc-line: var(--color-border, var(--c-e2e8f0, #e2e8f0));
+  --lc-tone: #2f7d5b;
+  --lc-tone-bg: #e6f5ee;
+  display: flex; flex-direction: column; gap: 10px;
+  width: 100%; min-width: 0; text-align: left;
+  padding: 14px 16px 12px;
+  background: var(--lc-surface); color: var(--lc-text);
+  border: 1px solid var(--lc-line); border-left: 5px solid var(--lc-tone);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  font: inherit;
+}
+button.loan-card { cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+button.loan-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1); }
+button.loan-card:focus-visible { outline: 2px solid var(--lc-tone); outline-offset: 2px; }
+
+.loan-card--soon, .loan-card--partial { --lc-tone: #b7791f; --lc-tone-bg: #fdf3dc; }
+.loan-card--overdue { --lc-tone: #c53030; --lc-tone-bg: #fde8e8; }
+.loan-card--returned { --lc-tone: #718096; --lc-tone-bg: #edf2f7; }
+
+.loan-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.loan-card-title {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--lc-muted);
+}
+.loan-card-folio { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 0.95rem; }
+
+.loan-card-status {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; flex-wrap: wrap;
+  padding: 3px 10px; border-radius: 20px;
+  background: var(--lc-tone-bg); color: var(--lc-tone);
+  font-size: 0.8rem; font-weight: 700;
+}
+.loan-card-paper {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-weight: 500; font-size: 0.72rem; opacity: 0.85;
+}
+
+.loan-card-student { display: flex; gap: 10px; align-items: flex-start; }
+.loan-card-student svg { flex-shrink: 0; margin-top: 2px; color: var(--lc-muted); }
+.loan-card-student div { display: grid; min-width: 0; }
+.loan-card-student strong { font-size: 0.98rem; overflow-wrap: anywhere; }
+.loan-card-student small { color: var(--lc-muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+
+.loan-card-items {
+  list-style: none; margin: 0; padding: 8px 10px;
+  display: grid; gap: 5px;
+  border: 1px dashed var(--lc-line); border-radius: 10px;
+}
+.loan-card-items li { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; min-width: 0; }
+.loan-card-qty {
+  min-width: 26px; height: 22px; padding: 0 6px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: var(--lc-tone-bg); color: var(--lc-tone); font-weight: 700; font-size: 0.8rem;
+}
+.loan-card-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.loan-card-items small { color: #b7791f; font-weight: 600; font-size: 0.74rem; white-space: nowrap; }
+.loan-card-items li.done { color: var(--lc-muted); }
+.loan-card-items li.done .loan-card-name { text-decoration: line-through; }
+.loan-card-items li.done svg { color: #2f7d5b; flex-shrink: 0; }
+.loan-card-empty, .loan-card-more { color: var(--lc-muted); font-size: 0.8rem !important; }
+
+.loan-card-foot {
+  display: flex; flex-wrap: wrap; gap: 4px 14px;
+  font-size: 0.78rem; color: var(--lc-muted);
+}
+.loan-card-foot span { display: inline-flex; align-items: center; gap: 4px; }
+.loan-card--overdue .loan-card-foot span:nth-child(2) { color: var(--lc-tone); font-weight: 600; }
+.loan-card-by { margin-left: auto; }
+
+/* Selector Tarjetas / Tabla */
+.view-switch { display: inline-flex; border: 1px solid var(--color-border); border-radius: 20px; overflow: hidden; }
+.view-switch button {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: none; background: var(--color-surface); color: var(--color-text-muted);
+  padding: 7px 12px; font: inherit; font-size: 0.82rem; cursor: pointer;
+}
+.view-switch button + button { border-left: 1px solid var(--color-border); }
+.view-switch button.on { background: var(--color-primary); color: #fff; font-weight: 600; }

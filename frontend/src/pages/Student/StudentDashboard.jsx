@@ -7,7 +7,8 @@ import {
   CheckCircle, XCircle, Package, ArrowRight, AlertTriangle, Truck
 } from 'lucide-react';
 import { formatDateTime, dueLabel } from '../../utils/dates';
-import { useMyLoans, dueText } from '../../components/StudentDueBanner';
+import { useMyLoans } from '../../components/StudentDueBanner';
+import LoanCard, { LoanCardGrid } from '../../components/LoanCard';
 import './StudentDashboard.css';
 
 const statusConfig = {
@@ -58,35 +59,9 @@ export default function StudentDashboard() {
           <div className="sdash-section-header">
             <h2 className="sdash-section-title"><Truck size={17} style={{ verticalAlign: '-3px', marginRight: 6 }} />Material en tu poder</h2>
           </div>
-          <div className="sdash-orders-list">
-            {openLoans.map(l => {
-              const soon = !l.is_overdue && l.due_date && new Date(l.due_date).getTime() - Date.now() < 24 * 3600 * 1000;
-              return (
-                <div key={l.id} className="sdash-order-item">
-                  <div className="sdash-order-left">
-                    <span className="sdash-order-id">Préstamo #{l.id}</span>
-                    <span className="sdash-order-items">
-                      {(l.items || []).map(i => `${i.name} ×${i.pending}${i.pending < i.quantity ? ` (de ${i.quantity})` : ''}`).join(', ')}
-                    </span>
-                    <span className="sdash-order-date" style={l.is_overdue ? { color: '#dc2626', fontWeight: 600 } : soon ? { color: '#b45309', fontWeight: 600 } : undefined}>
-                      {l.due_date
-                        ? `Devolver ${dueText(l.due_date)} · ${dueLabel(l.due_date, l.status)}`
-                        : 'Sin fecha límite'}
-                    </span>
-                  </div>
-                  {l.is_overdue ? (
-                    <span className="sdash-order-badge" style={{ color: '#dc2626', background: '#fee2e2' }}>
-                      <AlertTriangle size={13} /> Vencido
-                    </span>
-                  ) : soon ? (
-                    <span className="sdash-order-badge" style={{ color: '#b45309', background: '#fef3c7' }}>
-                      <Clock size={13} /> Pronto
-                    </span>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
+          <LoanCardGrid>
+            {openLoans.map(l => <LoanCard key={l.id} loan={l} showStudent={false} />)}
+          </LoanCardGrid>
         </div>
       )}
 

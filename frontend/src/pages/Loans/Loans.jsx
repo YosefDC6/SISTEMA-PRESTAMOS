@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Plus, Search, ShoppingCart, Trash2, Eye, ScanLine, FileText } from 'lucide-react';
+import { Plus, Search, ShoppingCart, Trash2, Eye, ScanLine, FileText, LayoutGrid, List } from 'lucide-react';
+import LoanCard, { LoanCardGrid } from '../../components/LoanCard';
 import { loansAPI } from '../../api/loans';
 import { inventoryAPI } from '../../api/inventory';
 import Badge from '../../components/ui/Badge';
@@ -12,6 +13,13 @@ import { defaultDueInput, fromLocalInput, formatDateTime } from '../../utils/dat
 import './Loans.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+// En tarjetas, primero lo vencido y lo que vence antes; lo devuelto al final
+const byUrgency = (a, b) => {
+  const rank = (l) => (l.status === 'returned' ? 2 : l.is_overdue ? 0 : 1);
+  const due = (l) => (l.due_date ? new Date(l.due_date).getTime() : Infinity);
+  return rank(a) - rank(b) || (rank(a) === 2 ? new Date(b.created_at) - new Date(a.created_at) : due(a) - due(b));
+};
+
 export default function Loans() {
   const [loans, setLoans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -22,6 +30,8 @@ export default function Loans() {
   const [search, setSearch] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const [detailLoan, setDetailLoan] = useState(null);
+  const [view, setView] = useState(() => { try { return localStorage.getItem('lab.loans.view') || 'cards'; } catch { return 'cards'; } });
+  const pickView = (v) => { setView(v); try { localStorage.setItem('lab.loans.view', v); } catch { /* nada */ } };
 
   const load = useCallback(() => {
     setLoading(true);
@@ -67,12 +77,20 @@ export default function Loans() {
           <option value="returned">Devueltos</option>
           <option value="">Todos</option>
         </select>
+        <div className="view-switch" role="group" aria-label="Vista">
+          <button type="button" className={view === 'cards' ? 'on' : ''} aria-pressed={view === 'cards'} onClick={() => pickView('cards')}><LayoutGrid size={14} /> Tarjetas</button>
+          <button type="button" className={view === 'table' ? 'on' : ''} aria-pressed={view === 'table'} onClick={() => pickView('table')}><List size={14} /> Tabla</button>
+        </div>
       </div>
 
       {loading ? (
         <div className="flex-center" style={{ padding: 60 }}><span className="spinner spinner-lg" /></div>
       ) : loans.length === 0 ? (
         <div className="empty-state"><ShoppingCart size={48} /><p>No se encontraron préstamos</p></div>
+      ) : view === 'cards' ? (
+        <LoanCardGrid>
+          {[...loans].sort(byUrgency).map(l => <LoanCard key={l.id} loan={l} onOpen={setDetailLoan} />)}
+        </LoanCardGrid>
       ) : (
         <div className="inv-table-wrap">
           <table className="inv-table">
