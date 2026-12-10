@@ -52,8 +52,17 @@ impresoras y Bonjour), apuntando a la IP que tenga la computadora en ese momento
   con la IP cambiante se perdían cada vez).
 - Ya no hay dos puertos (5173 y 3001): todo sale del 3001.
 
-Lo abren sin instalar nada Windows 10/11, macOS, iPhone/iPad, Linux con Avahi y la mayoría de
-Android recientes. Si algún equipo no lo resuelve, usa la dirección con IP que muestra la consola.
+Funciona solo si el equipo está en la **misma red** que el servidor y el Wi-Fi deja pasar mDNS. Muchas redes
+escolares no lo permiten (Wi-Fi y servidor en redes/VLAN distintas, o aislamiento de clientes); en ese caso
+ningún celular abre el nombre aunque la IP sí funcione. Primero corre `npm run firewall`; si sigue igual, elige la
+IP en **QR para salones**.
+
+Para tener un nombre que abra en todos los equipos:
+
+1. Pon una **IP fija** al servidor.
+2. Pide a quien administra la red un registro DNS tipo **A** hacia esa IP (por ejemplo `prestamos.escuela.edu.mx`).
+3. En `backend/.env` pon `PUBLIC_URL=http://prestamos.escuela.edu.mx`, reinicia y vuelve a imprimir los QR.
+
 Para cambiar el nombre usa `MDNS_NOMBRE=otro` en `backend/.env`; para apagarlo, `MDNS_NOMBRE=no`.
 
 > Si Windows pregunta por el firewall al arrancar, permite el acceso en **redes privadas**
@@ -225,7 +234,7 @@ Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de 
   `https://`. Usa la dirección **sin `:3001`** (`http://prestamos.local/student/login`); el servidor también
   escucha en el puerto 80 para eso. Si la consola dice que no pudo abrir el puerto 80, otro programa lo
   usa (por ejemplo IIS o Skype): ciérralo o usa el QR, que siempre funciona.
-- **`prestamos.local` no abre en un equipo**: usa la dirección con IP de la consola; revisa que el firewall permita redes privadas.
+- **`prestamos.local` no abre, pero la IP sí**: corre `npm run firewall` como administrador. Si sigue igual, la red bloquea mDNS: usa la IP o un nombre en el DNS (ver *Dirección fija*).
 - **`npm install` falla en `bcrypt`**: en Windows instala las "Herramientas de compilación de C++" o cambia a Node 20 LTS.
 
 ## Solicitudes en papel

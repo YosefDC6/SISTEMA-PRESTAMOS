@@ -128,3 +128,6 @@ export function validatePassword(pwd, context = {}) {
   const problem = passwordProblem(pwd, context);
   if (problem) throw badRequest(problem);
 }
+
+/** ¿Parece un nombre de persona? (con letras y sin números: no es un número de control) */
+export const isPersonName = (v) => /\p{L}{2,}/u.test(String(v || '')) && !/\d/.test(String(v));

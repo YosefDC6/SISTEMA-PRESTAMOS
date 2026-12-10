@@ -55,13 +55,13 @@ function UserModal({ open, onClose, onSaved, user }) {
       </>}>
       <form id="user-form" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="form-group"><label className="form-label">Nombre completo *</label>
-          <input className="form-input" value={form.full_name} onChange={e => set('full_name', e.target.value)} required placeholder="Nombre Apellido" /></div>
+          <input className="form-input" autoComplete="off" value={form.full_name} onChange={e => set('full_name', e.target.value)} required placeholder="Nombre Apellido" /></div>
         <div className="form-group"><label className="form-label">Usuario *</label>
-          <input className="form-input" value={form.username} onChange={e => set('username', e.target.value)} required placeholder="nombre_usuario" />
+          <input className="form-input" autoComplete="off" value={form.username} onChange={e => set('username', e.target.value)} required placeholder="nombre_usuario" />
           <span className="form-hint">Con esto inicia sesión, por ejemplo <code>juan.perez</code>. Mejor sin espacios ni acentos.</span></div>
         {!user && (
           <div className="form-group"><label className="form-label">Contraseña *</label>
-            <input className="form-input" type="password" value={form.password} onChange={e => set('password', e.target.value)} required placeholder="Contraseña" />
+            <input className="form-input" type="password" autoComplete="new-password" value={form.password} onChange={e => set('password', e.target.value)} required placeholder="Contraseña" />
             <PasswordRules value={form.password} /></div>
         )}
         <div className="form-group"><label className="form-label">Rol *</label>
@@ -109,7 +109,7 @@ function ResetPwdModal({ open, onClose, user, isStudent }) {
       {success ? <p style={{ color: 'var(--color-available)' }}>{success}</p>
         : <form id="reset-form" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="form-group"><label className="form-label">Nueva contraseña *</label>
-              <input className="form-input" type="password" value={pwd} onChange={e => setPwd(e.target.value)} required placeholder="Nueva contraseña" />
+              <input className="form-input" type="password" autoComplete="new-password" value={pwd} onChange={e => setPwd(e.target.value)} required placeholder="Nueva contraseña" />
               <PasswordRules value={pwd} /></div>
             {error && <div className="error-text">{error}</div>}
           </form>

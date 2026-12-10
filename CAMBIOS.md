@@ -292,6 +292,23 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Antes solo contaba como "esta computadora" si se entraba por `localhost`; por `prestamos.local` o por su IP
   pedía aprobar el equipo. Ahora cualquier IP propia del servidor cuenta como local (`isLocalRequest`).
 
+## El nombre `.local` no abría en los celulares
+
+- Era el firewall del servidor: se corrige una vez con `npm run firewall`. La página de QR avisa que se pruebe antes
+  de imprimir y deja elegir la IP como respaldo.
+- `utils/mdns.js`: responde por la tarjeta de red correcta cuando el servidor tiene varias, se anuncia al arrancar
+  y al cambiar de red, y contesta las preguntas de IPv6 para que el celular no se quede esperando.
+- README: cómo tener un nombre que abra en todos los equipos (registro DNS + `PUBLIC_URL=http://...`).
+
+## Registro: el nombre quedaba con el número de control
+
+- El navegador confundía los campos al guardar o rellenar cuentas. Ahora cada campo indica qué es (`autoComplete`).
+- El registro rechaza un nombre con números o sin letras (en la página y en el servidor).
+
+## Autorizar o bloquear equipos daba "Error interno del servidor"
+
+- PostgreSQL no podía deducir el tipo de `$2` en `devices.controller.js`; ahora se indica (`$2::varchar`).
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

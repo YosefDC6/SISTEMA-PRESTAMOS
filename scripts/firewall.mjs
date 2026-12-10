@@ -46,7 +46,8 @@ if (r.status !== 0) {
 }
 // prestamos.local (mDNS, 5353/UDP), también solo desde la red local
 if (!/^(no|0|false|apagado)$/i.test(val('MDNS_NOMBRE', 'prestamos'))) {
-  netsh('add', 'rule', `name=${NOMBRE_MDNS}`, 'dir=in', 'action=allow', 'protocol=UDP', 'localport=5353', 'remoteip=localsubnet', 'profile=any');
+  const m = netsh('add', 'rule', `name=${NOMBRE_MDNS}`, 'dir=in', 'action=allow', 'protocol=UDP', 'localport=5353', 'remoteip=localsubnet', 'profile=any');
+  if (m.status !== 0) console.error('⚠️  No se pudo abrir 5353/UDP: el nombre .local no funcionará, usa la IP.');
 }
 console.log(`Listo: el firewall deja entrar a los puertos ${[...new Set(ports)].join(', ')} solo desde la red local.`);
 console.log('Si Windows ya había creado reglas para "Node.js" que permiten "Cualquiera", puedes desactivarlas en');

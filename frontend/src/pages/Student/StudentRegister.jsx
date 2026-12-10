@@ -6,6 +6,9 @@ import './StudentAuth.css';
 import PasswordRules from '../../components/ui/PasswordRules';
 import { passwordProblem } from '../../utils/passwordRules';
 
+// El navegador a veces rellena el nombre con el número de control guardado
+const isPersonName = (v) => /\p{L}{2,}/u.test(v) && !/\d/.test(v);
+
 export default function StudentRegister() {
   const [form, setForm] = useState({
     control_number: '', full_name: '', password: '', confirmPassword: '',
@@ -27,6 +30,8 @@ export default function StudentRegister() {
       return setError('El número de control debe tener al menos 3 caracteres.');
     if (form.full_name.trim().length < 3)
       return setError('Ingresa tu nombre completo.');
+    if (!isPersonName(form.full_name))
+      return setError('En "Nombre completo" escribe tu nombre, no tu número de control.');
     const problem = passwordProblem(form.password, { username: form.control_number, name: form.full_name });
     if (problem) return setError(problem);
     if (form.password !== form.confirmPassword)
@@ -101,6 +106,9 @@ export default function StudentRegister() {
                 className="sauth-input"
                 type="text"
                 placeholder="Ej. 20400123"
+                id="control_number"
+                name="username"
+                autoComplete="username"
                 value={form.control_number}
                 onChange={e => set('control_number', e.target.value)}
                 required
@@ -113,6 +121,9 @@ export default function StudentRegister() {
                 className="sauth-input"
                 type="text"
                 placeholder="Tu nombre completo"
+                id="full_name"
+                name="name"
+                autoComplete="name"
                 value={form.full_name}
                 onChange={e => set('full_name', e.target.value)}
                 required
@@ -128,6 +139,8 @@ export default function StudentRegister() {
                   className="sauth-input"
                   type={showPwd ? 'text' : 'password'}
                   placeholder="••••••••"
+                  name="new-password"
+                  autoComplete="new-password"
                   value={form.password}
                   onChange={e => set('password', e.target.value)}
                   required
@@ -144,6 +157,8 @@ export default function StudentRegister() {
                 className="sauth-input"
                 type={showPwd ? 'text' : 'password'}
                 placeholder="••••••••"
+                name="confirm-password"
+                autoComplete="new-password"
                 value={form.confirmPassword}
                 onChange={e => set('confirmPassword', e.target.value)}
                 required

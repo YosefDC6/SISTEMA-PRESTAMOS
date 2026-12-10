@@ -39,9 +39,9 @@ const setStatus = (status, action) => async (req, res, next) => {
     if (status === 'revoked' && (await currentDeviceId(req)) === id)
       throw badRequest('No puedes bloquear el equipo que estás usando.');
     const r = await pool.query(
-      `UPDATE staff_devices SET status = $2,
-              approved_by = CASE WHEN $2 = 'approved' THEN $3::int ELSE approved_by END,
-              approved_at = CASE WHEN $2 = 'approved' THEN NOW() ELSE approved_at END
+      `UPDATE staff_devices SET status = $2::varchar,
+              approved_by = CASE WHEN $2::varchar = 'approved' THEN $3::int ELSE approved_by END,
+              approved_at = CASE WHEN $2::varchar = 'approved' THEN NOW() ELSE approved_at END
         WHERE id = $1 RETURNING id, name`, [id, status, req.user.id]);
     if (!r.rows.length) return res.status(404).json({ error: 'Equipo no encontrado.' });
     await logAudit(req.user.id, action, 'device', id, { name: r.rows[0].name });

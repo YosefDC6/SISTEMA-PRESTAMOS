@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import {
-  badRequest, notFound, cleanText, parsePagination, toPositiveInt, validatePassword,
+  badRequest, notFound, cleanText, isPersonName, parsePagination, toPositiveInt, validatePassword,
 } from '../../utils/http.js';
 import { wantsRemember } from '../../utils/tokens.js';
 import { overdueExpr } from '../../utils/stock.js';
@@ -37,6 +37,8 @@ export const register = async (req, res, next) => {
       throw badRequest('Número de control, nombre y contraseña son requeridos.');
     if (control_number.length < 3)
       throw badRequest('El número de control debe tener al menos 3 caracteres.');
+    if (!isPersonName(full_name))
+      throw badRequest('En "Nombre completo" escribe tu nombre, no tu número de control.');
     const pattern = controlNumberPattern();
     if (pattern && !pattern.test(control_number))
       throw badRequest('El número de control no tiene el formato esperado.');

@@ -25,6 +25,9 @@ const buildUrl = (host, port, salon) => {
   return `http://${host}${p}${path}`;
 };
 
+// Dirección configurada, si no el nombre .local y, de respaldo, la IP.
+const defaultHost = (d) => d.public_url || d.mdns || d.ips[0] || window.location.hostname;
+
 function QrSvg({ text, className }) {
   const { d, viewBox } = useMemo(() => qrToSvgPath(makeQR(text, 'M')), [text]);
   return (
@@ -73,7 +76,7 @@ export default function QrPosters() {
 
   useEffect(() => {
     devicesAPI.addresses()
-      .then((d) => { setInfo(d); setHost(d.public_url || d.mdns || d.ips[0] || window.location.hostname); })
+      .then((d) => { setInfo(d); setHost(defaultHost(d)); })
       .catch((e) => { setError(e?.error || 'No se pudieron leer las direcciones del servidor.'); setHost(window.location.hostname); });
   }, []);
   useEffect(() => { try { localStorage.setItem('lab.qr.wifi', wifi); } catch { /* nada */ } }, [wifi]);
@@ -81,9 +84,9 @@ export default function QrPosters() {
   const port = info?.port || window.location.port || 80;
   const hosts = useMemo(() => {
     const list = [];
-    if (info?.public_url) list.push({ value: info.public_url, label: `${info.public_url} (dirección pública: funciona desde cualquier red)` });
-    if (info?.mdns) list.push({ value: info.mdns, label: `${info.mdns} (${info.public_url ? 'solo red local' : 'recomendada: no cambia aunque cambie la IP'})` });
-    (info?.ips || []).forEach((ip) => list.push({ value: ip, label: `${ip} (IP actual: si cambia, hay que reimprimir)` }));
+    if (info?.public_url) list.push({ value: info.public_url, label: `${info.public_url} (dirección configurada)` });
+    (info?.ips || []).forEach((ip) => list.push({ value: ip, label: `${ip} (IP del servidor: úsala si el nombre no abre)` }));
+    if (info?.mdns) list.push({ value: info.mdns, label: `${info.mdns} (recomendada: no cambia aunque cambie la IP)` });
     if (host && !list.some((h) => h.value === host)) list.push({ value: host, label: host });
     return list;
   }, [info, host]);
@@ -143,7 +146,10 @@ export default function QrPosters() {
               <p className="qr-warn"><AlertTriangle size={14} /> El servidor está cerrado a la red (HOST=127.0.0.1): los celulares no podrán entrar.</p>
             )}
             {info?.mdns && host === info.mdns && (
-              <p className="qr-hint">Si algún celular Android no abre «{info.mdns}», imprime también un cartel con la IP.</p>
+              <p className="qr-hint">Antes de imprimir, escanéalo con un celular conectado al Wi-Fi de los alumnos. Si no abre, elige la IP.</p>
+            )}
+            {info?.ips.includes(host) && (
+              <p className="qr-hint">Deja fija esta IP en el servidor: si cambia, hay que volver a imprimir los carteles.</p>
             )}
           </div>
 

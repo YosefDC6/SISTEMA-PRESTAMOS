@@ -5,10 +5,15 @@
 // conserva lo que guarda por dirección: sesión iniciada, contraseñas
 // guardadas, etc.
 //
-// Sin dependencias (dgram de Node). Responde solo preguntas de tipo A (IPv4)
-// por ese nombre, con la IP de la red de quien pregunta. Si el puerto 5353
-// está ocupado o la red no deja usar multicast, solo avisa y el sistema sigue
-// funcionando por IP.
+// Sin dependencias (dgram de Node). Responde por ese nombre con la IP de la red
+// de quien pregunta, y avisa "no hay IPv6" para que el celular no se quede
+// esperando. Cada tarjeta de red tiene su propio socket de salida: sin eso, en
+// un servidor con varias (Hyper-V, VirtualBox, dos cables) la respuesta sale
+// por una sola y puede no ser la de los celulares.
+//
+// Límite de mDNS: no cruza routers ni VLAN, y muchos Wi-Fi escolares lo
+// bloquean. Ahí se usa la IP fija o un nombre en el DNS de la red (README).
+// Si el puerto 5353 está ocupado, solo avisa y el sistema sigue por IP.
 import dgram from 'dgram';
 import os from 'os';
 
@@ -59,69 +64,111 @@ function codificarNombre(nombre) {
   return Buffer.concat([...partes, Buffer.from([0])]);
 }
 
-function respuesta({ id, nombre, ips, conPregunta }) {
+// A = la IP. NSEC = "este nombre solo tiene IPv4".
+export function respuesta({ id = 0, nombre, ips, conPregunta = false, tipo = 1 }) {
   const nom = codificarNombre(nombre);
+  const clase = conPregunta ? 1 : 0x8001; // IN (+ cache-flush en multicast)
+  const registro = (t, datos) => {
+    const r = Buffer.alloc(10);
+    r.writeUInt16BE(t, 0);
+    r.writeUInt16BE(clase, 2);
+    r.writeUInt32BE(60, 4); // TTL corto: la IP puede cambiar
+    r.writeUInt16BE(datos.length, 8);
+    return Buffer.concat([nom, r, datos]);
+  };
+  const direcciones = ips.map((ip) => registro(1, Buffer.from(ip.split('.').map(Number))));
+  const soloIpv4 = registro(47, Buffer.concat([nom, Buffer.from([0, 1, 0x40])]));
+  const quiereA = tipo !== 28;
   const cab = Buffer.alloc(12);
   cab.writeUInt16BE(id, 0);
   cab.writeUInt16BE(0x8400, 2); // respuesta con autoridad
   cab.writeUInt16BE(conPregunta ? 1 : 0, 4);
-  cab.writeUInt16BE(ips.length, 6);
-  const partes = [cab];
-  if (conPregunta) partes.push(nom, Buffer.from([0, 1, 0, 1]));
-  for (const ip of ips) {
-    const r = Buffer.alloc(10);
-    r.writeUInt16BE(1, 0); // tipo A
-    r.writeUInt16BE(conPregunta ? 1 : 0x8001, 2); // clase IN (+ cache-flush en multicast)
-    r.writeUInt32BE(60, 4); // TTL corto: la IP puede cambiar
-    r.writeUInt16BE(4, 8);
-    partes.push(nom, r, Buffer.from(ip.split('.').map(Number)));
-  }
-  return Buffer.concat(partes);
+  cab.writeUInt16BE(quiereA ? direcciones.length : 1, 6);
+  cab.writeUInt16BE(quiereA ? 1 : direcciones.length, 10);
+  const pregunta = conPregunta ? [nom, Buffer.from([0, tipo, 0, 1])] : [];
+  const cuerpo = quiereA ? [...direcciones, soloIpv4] : [soloIpv4, ...direcciones];
+  return Buffer.concat([cab, ...pregunta, ...cuerpo]);
 }
 
 export function iniciarMdns({ nombre = 'prestamos', log = console } = {}) {
   const fqdn = `${String(nombre).toLowerCase().replace(/\.local$/, '')}.local`;
   const sock = dgram.createSocket({ type: 'udp4', reuseAddr: true });
-  let unidas = new Set();
+  const reloj = setInterval(() => unirse(), 15000);
+  reloj.unref();
+  const unidas = new Set();
+  const salidas = new Map(); // IP de la tarjeta → socket que envía por ella
 
-  const unirse = () => {
-    for (const i of ipsLocales()) {
-      if (unidas.has(i.address)) continue;
-      try { sock.addMembership(GRUPO, i.address); unidas.add(i.address); } catch { /* esa interfaz no admite multicast */ }
-    }
-    // Las que ya no existen se olvidan (al volver se unen otra vez).
-    const vivas = new Set(ipsLocales().map((i) => i.address));
-    unidas = new Set([...unidas].filter((a) => vivas.has(a)));
+  const enviarPor = (ip, msg) => {
+    const s = salidas.get(ip);
+    if (s) s.send(msg, PUERTO, GRUPO, () => { /* sin red en esa tarjeta */ });
+  };
+  const anunciar = (ip) => enviarPor(ip, respuesta({ nombre: fqdn, ips: [ip] }));
+
+  const abrirSalida = (ip) => {
+    const s = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+    const quitar = () => {
+      if (salidas.get(ip) === s) salidas.delete(ip);
+      try { s.close(); } catch { /* ya cerrado */ }
+    };
+    s.on('error', quitar);
+    // En Windows las preguntas directas pueden llegar a este socket
+    s.on('message', atender);
+    s.bind(PUERTO, ip, () => {
+      try { s.setMulticastInterface(ip); s.setMulticastTTL(255); s.setMulticastLoopback(true); } catch { quitar(); return; }
+      anunciar(ip);
+      setTimeout(() => anunciar(ip), 1000).unref();
+    });
+    salidas.set(ip, s);
   };
 
-  sock.on('message', (msg, rinfo) => {
+  const unirse = () => {
+    const vivas = new Set(ipsLocales().map((i) => i.address));
+    // Las que ya no existen se olvidan (al volver se unen otra vez).
+    for (const ip of [...unidas]) if (!vivas.has(ip)) unidas.delete(ip);
+    for (const [ip, s] of [...salidas]) {
+      if (!vivas.has(ip)) { salidas.delete(ip); try { s.close(); } catch { /* ya cerrado */ } }
+    }
+    for (const ip of vivas) {
+      if (!unidas.has(ip)) {
+        try { sock.addMembership(GRUPO, ip); unidas.add(ip); } catch { /* esa tarjeta no admite multicast */ }
+      }
+      if (!salidas.has(ip)) abrirSalida(ip);
+    }
+  };
+
+  function atender(msg, rinfo) {
     try {
       if (msg.length < 12 || (msg.readUInt16BE(2) & 0x8000)) return; // solo preguntas
       const id = msg.readUInt16BE(0);
       const qd = msg.readUInt16BE(4);
-      let pos = 12, pide = false, unicast = false;
+      let pos = 12, tipo = 0, unicast = false;
       for (let q = 0; q < qd; q++) {
         const r = leerNombre(msg, pos);
-        const tipo = msg.readUInt16BE(r.pos), clase = msg.readUInt16BE(r.pos + 2);
+        const t = msg.readUInt16BE(r.pos), clase = msg.readUInt16BE(r.pos + 2);
         pos = r.pos + 4;
-        if (r.nombre === fqdn && (tipo === 1 || tipo === 255)) { pide = true; if (clase & 0x8000) unicast = true; }
+        // A, AAAA o cualquiera; si pide varias, manda la IPv4
+        if (r.nombre === fqdn && [1, 28, 255].includes(t)) {
+          tipo = tipo && tipo !== 28 ? tipo : t;
+          if (clase & 0x8000) unicast = true;
+        }
       }
-      if (!pide) return;
+      if (!tipo) return;
       const ips = ipPara(rinfo.address);
       if (!ips.length) return;
       // Pregunta "de una sola vez" (puerto distinto a 5353): se responde directo.
       if (rinfo.port !== PUERTO) {
-        sock.send(respuesta({ id, nombre: fqdn, ips, conPregunta: true }), rinfo.port, rinfo.address);
+        sock.send(respuesta({ id, nombre: fqdn, ips, conPregunta: true, tipo }), rinfo.port, rinfo.address, () => {});
         return;
       }
-      const r = respuesta({ id: 0, nombre: fqdn, ips, conPregunta: false });
-      if (unicast) sock.send(r, rinfo.port, rinfo.address);
-      sock.send(r, PUERTO, GRUPO);
+      if (unicast) sock.send(respuesta({ nombre: fqdn, ips, tipo }), rinfo.port, rinfo.address, () => {});
+      for (const ip of ips) enviarPor(ip, respuesta({ nombre: fqdn, ips: [ip], tipo }));
     } catch { /* paquete que no es para nosotros */ }
-  });
+  }
+  sock.on('message', atender);
 
   sock.on('error', (e) => {
     log.log(`⚠️  Nombre ${fqdn}: no se pudo anunciar (${e.code || e.message}); usa la dirección con IP.`);
+    clearInterval(reloj);
     try { sock.close(); } catch { /* ya cerrado */ }
   });
 
@@ -130,7 +177,5 @@ export function iniciarMdns({ nombre = 'prestamos', log = console } = {}) {
     unirse();
   });
 
-  const reloj = setInterval(unirse, 15000);
-  reloj.unref();
-  return { nombre: fqdn, cerrar: () => { clearInterval(reloj); try { sock.close(); } catch { /* nada */ } } };
+  return { nombre: fqdn, cerrar: () => { clearInterval(reloj); for (const s of salidas.values()) { try { s.close(); } catch { /* nada */ } } salidas.clear(); try { sock.close(); } catch { /* nada */ } } };
 }
