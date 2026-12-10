@@ -1,11 +1,10 @@
 """
 Genera el inventario DE PRUEBA para el Sistema de Préstamos:
 
-  inventario-general-prueba.xlsx  → Inventario general → "Importar CSV / Excel"
+  inventario-prueba.xlsx  → Inventario → "Importar Excel"
 
-Todo nace en el inventario general. La columna "Unidades para préstamo" dice
-cuántas piezas de cada registro quedan listas para prestar; al importar,
-esas piezas aparecen solas en Inventario préstamos (sin duplicar nada).
+Todo el laboratorio va en un solo inventario. La columna "Se presta" (Sí / No)
+dice qué pueden pedir los alumnos.
 
 Las columnas tienen los mismos nombres que el importador, así que se asignan
 solas. Las categorías son las que el sistema crea al instalarse.
@@ -113,23 +112,23 @@ def main():
     filas = []
     for (c, n, cat, q, _m, mod, d, presta) in PRESTAMOS:
         filas.append((c, n, cat, '', mod, '', '', q, 'Gabinete de préstamos', 'Bueno', 'Jefe de laboratorio', '',
-                      f'{NOTA}. {d}'.rstrip('. ') if d else NOTA, q if presta == 'Sí' else ''))
-    filas += [(*g, NOTA, '') for g in GENERAL]
+                      f'{NOTA}. {d}'.rstrip('. ') if d else NOTA, presta))
+    filas += [(*g, NOTA, 'No') for g in GENERAL]
 
     wb = Workbook()
     ws = wb.active
-    ws.title = 'Inventario general'
+    ws.title = 'Inventario'
     hoja(ws,
          ['Código', 'Nombre', 'Categoría', 'Marca', 'Modelo', 'Número de serie', 'No. de inventario', 'Cantidad',
-          'Ubicación', 'Estado', 'Responsable', 'Fecha de adquisición', 'Observaciones', 'Unidades para préstamo'],
+          'Ubicación', 'Estado', 'Responsable', 'Fecha de adquisición', 'Observaciones', 'Se presta'],
          filas,
-         [13, 52, 18, 12, 22, 17, 17, 10, 24, 10, 20, 20, 40, 22])
-    wb.save(AQUI / 'inventario-general-prueba.xlsx')
-    vieja = AQUI / 'inventario-prestamos-prueba.xlsx'
-    if vieja.exists():
-        vieja.unlink()
-    prestan = sum(1 for f in filas if f[-1] != '')
-    print(f'Listo: {len(filas)} registros en el inventario general; {prestan} con piezas para préstamo.')
+         [13, 52, 18, 12, 22, 17, 17, 10, 24, 10, 20, 20, 40, 12])
+    wb.save(AQUI / 'inventario-prueba.xlsx')
+    for vieja in ('inventario-prestamos-prueba.xlsx', 'inventario-general-prueba.xlsx'):
+        if (AQUI / vieja).exists():
+            (AQUI / vieja).unlink()
+    prestan = sum(1 for f in filas if f[-1] == 'Sí')
+    print(f'Listo: {len(filas)} artículos; {prestan} se prestan.')
 
 
 if __name__ == '__main__':

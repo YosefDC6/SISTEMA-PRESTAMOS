@@ -362,13 +362,13 @@ export const migrations = [
         FOR a IN SELECT * FROM lab_assets WHERE active = TRUE AND merged_item_id IS NULL ORDER BY id LOOP
           found := NULL;
           IF a.loan_item_id IS NOT NULL THEN
-            SELECT id INTO found FROM items WHERE id = a.loan_item_id AND general_code IS NULL;
+            SELECT id INTO found FROM items WHERE id = a.loan_item_id AND general_code IS NULL AND active = TRUE;
           END IF;
 
           IF found IS NOT NULL THEN
             -- Ya estaba en préstamos: se completa con los datos del general
             UPDATE items SET
-              lendable = TRUE, active = TRUE,
+              lendable = TRUE,
               category_id = COALESCE(category_id, a.category_id),
               model = COALESCE(NULLIF(model, ''), a.model),
               brand = a.brand, serial_number = a.serial_number, inventory_number = a.inventory_number,

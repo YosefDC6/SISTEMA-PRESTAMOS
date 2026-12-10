@@ -309,6 +309,31 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 
 - PostgreSQL no podía deducir el tipo de `$2` en `devices.controller.js`; ahora se indica (`$2::varchar`).
 
+## Un solo inventario con «Se presta»
+
+- Inventario general e Inventario préstamos se unen en **Inventario** (migración `015`): cada artículo tiene la
+  casilla **«Se presta»** y los datos del general (marca, serie, ubicación, estado físico…). `lab_assets` queda
+  como respaldo con `merged_item_id`; se quitó `/api/assets`.
+- Solo lo que se presta sale en el catálogo, en Préstamos, en pedidos y en solicitudes en papel; el servidor lo
+  valida (`lockItemsForLoan`, pedidos). Los materiales del formato en papel se marcan como «Se presta».
+- `PATCH /api/items/:id/lendable`, alta y edición de artículos de nuevo en `/api/items`, importación con
+  columna "Se presta". Las columnas `DATE` se leen como texto (sin corrimiento por zona horaria).
+
+## Tarjetas de préstamo
+
+- `LoanCard`: tarjeta tipo "Solicitud de material" en Préstamos (con vista de tabla) y en el inicio del alumno.
+  `GET /api/loans` trae ahora el material de cada préstamo y la carrera.
+
+## Importador de Excel como asistente
+
+- Pasos *Archivo → Columnas → Categorías → Completar*, barra de avance, "Ir a la que falta", pregunta rápida
+  «¿Se presta?», listas Sí/No y de estado físico en la tabla, categorías nuevas que se crean solas y descarga
+  del archivo acomodado con la columna "Qué falta".
+
+## Cartel QR
+
+- El nombre del Wi-Fi va en su propio renglón y ya no descuadra el cartel.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

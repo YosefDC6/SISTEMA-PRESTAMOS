@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, ArrowLeft, ChevronDown, Info, Eye, EyeOff } from 'lucide-react';
+import { Upload, FileSpreadsheet, Download, CheckCircle, AlertTriangle, ArrowLeft, ArrowRight, Info, Eye, EyeOff, CornerDownRight } from 'lucide-react';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 import {
@@ -11,6 +11,8 @@ import './ImportModal.css';
 const MAX_ROWS = 2000;
 const PREVIEW_ROWS = 100;
 const SKIP = 'skip';
+const NONE = 'none';   // dejar sin categoría
+const NEW = 'new';     // crear la categoría con el nombre que trae el archivo
 
 // Variantes para reconocer la categoría aunque venga en plural/singular o sin acentos
 const catKeys = (name) => {
@@ -47,6 +49,29 @@ function looseInt(v) {
   const m = t.match(/^(\d{1,3}(?:,\d{3})+|\d+)(?:\.0+)?(?![\d.,])/);
   return m ? m[1].replace(/,/g, '') : null;
 }
+
+// Sí / No escrito de muchas formas ("si", "x", "1", "verdadero"…). null = no se entiende.
+const YES = ['si', 's', 'yes', 'y', 'x', '1', 'true', 'verdadero', 'visible', 'se presta'];
+const NO = ['no', 'n', '0', 'false', 'falso', 'oculto', 'no se presta'];
+function yesNo(v) {
+  const t = normalizeText(v);
+  if (!t) return '';
+  if (YES.includes(t)) return 'Sí';
+  if (NO.includes(t)) return 'No';
+  return null;
+}
+// Opción de una lista (con sus sinónimos). null = no coincide.
+function pickOption(f, v) {
+  const t = normalizeText(v);
+  if (!t) return '';
+  for (const o of f.options || []) {
+    const names = [o, ...((f.optionAliases || {})[o] || [])].map(normalizeText);
+    if (names.includes(t)) return o;
+  }
+  return null;
+}
+const isPickType = (f) => f.type === 'yesno' || f.type === 'choice';
+const pickOptions = (f) => (f.type === 'yesno' ? ['Sí', 'No'] : f.options || []);
 
 function autoMap(fields, headers) {
   const norm = headers.map(normalizeText);
@@ -85,11 +110,10 @@ const colLetter = (i) => { let n = i + 1, s = ''; while (n > 0) { const m = (n -
  * updateNote: aclaración extra de la opción "Actualizar" (p. ej. sobre cantidades prestadas).
  */
 export default function ImportModal({
-  open, onClose, onDone, title, targetLabel, fields, categories, onImport, templateName,
+  open, onClose, onDone, title, targetLabel, fields, categories, onImport, templateName, onCreateCategory,
   noun = 'registro', nounPlural, updateNote,
 }) {
   const nouns = nounPlural || `${noun}s`;
-  const [showMapping, setShowMapping] = useState(false);
   const [showFile, setShowFile] = useState(false);       // visor del archivo tal como viene
   const [headerOverride, setHeaderOverride] = useState(null); // fila de títulos elegida a mano
   const [useSections, setUseSections] = useState(true);      // filas sueltas = título de sección
@@ -114,7 +138,7 @@ export default function ImportModal({
   useEffect(() => {
     if (!open) return;
     setStep('file'); setFileName(''); setSheets([]); setSheetIdx(0); setMapping({});
-    setCatMap({}); setExcluded(new Set()); setMode('skip'); setError(''); setResult(null); setBusy(false); setShowMapping(false); setShowFile(false);
+    setCatMap({}); setExcluded(new Set()); setMode('skip'); setError(''); setResult(null); setBusy(false); setShowFile(false);
     setHeaderOverride(null); setUseSections(true); setEdits({}); setFills({}); setFillDraft({}); setOnlyProblems(false); setExtraFill([]);
   }, [open]);
 
@@ -189,6 +213,8 @@ export default function ImportModal({
     const v = fileCell(r, key);
     return v === '' && fills[key] !== undefined ? String(fills[key]).trim() : v;
   };
+  // Categoría del archivo que no existe: se crea (si se puede) o queda sin categoría
+  const defaultCatChoice = (raw) => (onCreateCategory && String(raw || '').trim() ? NEW : NONE);
   const catMappedNow = catField && mapping[catField.key] !== '' && mapping[catField.key] !== undefined;
   const useSectionCats = !!catField && sections.length > 0;
   // Categoría escrita en el archivo (columna, o si no viene, el título de sección)
@@ -222,17 +248,32 @@ export default function ImportModal({
         if (f.type === 'category') {
           let id;
           const forced = edits[r.excelRow]?.category_id;
+          let raw = '';
           if (forced) id = forced;
-          else if (!catMapped) id = catMap.__all__;
+          else if (!catMapped) id = catMap.__all__ || NONE;
           else {
-            const raw = rawCategory(r);
+            raw = rawCategory(r);
             const k = catKeys(raw).find((x) => catIndex.has(x));
-            id = k ? catIndex.get(k) : catMap[normalizeText(raw) || '__empty__'];
+            id = k ? catIndex.get(k) : (catMap[normalizeText(raw) || '__empty__'] || defaultCatChoice(raw));
           }
-          if (!id || id === SKIP) { status = 'skip'; reason = 'Sin categoría válida'; }
-          else if (excluded.has(Number(id))) { status = 'skip'; reason = 'Categoría filtrada'; }
-          values.category_id = id && id !== SKIP ? Number(id) : null;
+          values.category_id = null;
+          if (id === SKIP) { status = 'skip'; reason = 'Categoría que elegiste no importar'; }
+          else if (id === NEW) values.__newCat = String(raw).trim();
+          else if (id !== NONE && id) {
+            values.category_id = Number(id);
+            if (excluded.has(Number(id))) { status = 'skip'; reason = 'Categoría filtrada'; }
+          }
           continue;
+        }
+        if (f.type === 'yesno') {
+          const y = yesNo(v);
+          if (y === null && status !== 'error') { status = 'error'; reason = `${f.label}: escribe Sí o No`; }
+          v = y || '';
+        }
+        if (f.type === 'choice') {
+          const o = pickOption(f, v);
+          if (o === null && status !== 'error') { status = 'error'; reason = `${f.label}: elige ${f.options.join(', ')}`; }
+          v = o || '';
         }
         if (f.type === 'number') {
           const n = looseInt(v);
@@ -273,11 +314,11 @@ export default function ImportModal({
 
   // Obligatorios que no vienen en el archivo ni se rellenaron (no bloquean: se pueden rellenar abajo)
   const missingRequired = fields.filter((f) => f.required && f.type !== 'category' && !mapping[f.key] && fills[f.key] === undefined);
-  const needsGlobalCat = catField && !catMappedNow && !useSectionCats && !catMap.__all__;
+  const needsGlobalCat = false;
 
   // Datos que faltan en varias filas → se pueden rellenar todos de una vez
   const emptyByField = useMemo(() => fields
-    .filter((f) => f.type !== 'category' && (f.required || (mapping[f.key] !== undefined && mapping[f.key] !== '') || fills[f.key] !== undefined || extraFill.includes(f.key)))
+    .filter((f) => f.type !== 'category' && !(f.ask && !(mapping[f.key] !== undefined && mapping[f.key] !== '')) && (f.required || (mapping[f.key] !== undefined && mapping[f.key] !== '') || fills[f.key] !== undefined || extraFill.includes(f.key)))
     .map((f) => ({
       f,
       n: analysis.filter((a) => a.status !== 'skip' && !a.values[f.key]).length,
@@ -286,7 +327,7 @@ export default function ImportModal({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [analysis, fields, mapping, fills, extraFill]);
   // Otros datos que se pueden poner a todas las filas aunque no vengan en el archivo
-  const extraOptions = fields.filter((f) => f.type !== 'category' && f.key !== 'code' && !emptyByField.some((x) => x.f.key === f.key));
+  const extraOptions = fields.filter((f) => f.type !== 'category' && f.key !== 'code' && !f.ask && !emptyByField.some((x) => x.f.key === f.key));
 
   const setEdit = (row, key, value) => setEdits((e) => ({ ...e, [row]: { ...(e[row] || {}), [key]: value } }));
 
@@ -299,7 +340,7 @@ export default function ImportModal({
       const firstWithData = Math.max(0, s.findIndex((x) => x.rows.some((r) => r.some((c) => String(c).trim()))));
       setSheets(s); setSheetIdx(firstWithData); setFileName(file.name); setCatMap({}); setExcluded(new Set());
       setHeaderOverride(null); setEdits({}); setFills({}); setFillDraft({}); setOnlyProblems(false);
-      setStep('map');
+      setStep('columns');
     } catch (e) {
       setError(e?.message || 'No se pudo leer el archivo.');
     } finally {
@@ -324,8 +365,21 @@ export default function ImportModal({
     if (ready.length > MAX_ROWS) return setError(`Máximo ${MAX_ROWS} filas por importación. Divide el archivo.`);
     setBusy(true); setError('');
     try {
-      const rows = ready.map((a) => ({ _row: a.row, ...a.values }));
+      // Primero se crean las categorías nuevas que trae el archivo
+      const created = new Map();
+      for (const a of ready) {
+        const name = a.values.__newCat;
+        const k = normalizeText(name);
+        if (!name || created.has(k)) continue;
+        const c = await onCreateCategory({ name });
+        created.set(k, c.id);
+      }
+      const rows = ready.map((a) => {
+        const { __newCat, ...v } = a.values;
+        return { _row: a.row, ...v, category_id: __newCat ? created.get(normalizeText(__newCat)) : v.category_id };
+      });
       const res = await onImport({ rows, mode });
+      if (created.size) res.new_categories = created.size;
       setResult(res); setStep('result');
     } catch (e) {
       setError(e?.error || 'No se pudo importar.');
@@ -353,7 +407,6 @@ export default function ImportModal({
     if (col === undefined || col === '' || !firstRow) return '';
     return String(firstRow.cells[Number(col)] ?? '').trim();
   };
-  const mappingOpen = showMapping;
   const rowStatus = useMemo(() => new Map(analysis.map((a) => [a.row, { status: a.status, reason: a.reason }])), [analysis]);
   const usedColumns = useMemo(() => {
     const m = new Map();
@@ -371,24 +424,74 @@ export default function ImportModal({
     .map((r, i) => ({ i, text: r.map((c) => String(c ?? '').trim()).filter(Boolean).join(' · ') }))
     .filter((x) => x.text);
 
+  // Pasos del asistente (Categorías solo si los datos llevan categoría)
+  const STEPS = [
+    { id: 'file', label: 'Archivo' },
+    { id: 'columns', label: 'Columnas' },
+    ...(catField ? [{ id: 'categories', label: 'Categorías' }] : []),
+    { id: 'fill', label: 'Completar' },
+    { id: 'result', label: 'Listo' },
+  ];
+  const stepIdx = STEPS.findIndex((x) => x.id === step);
+  const go = (d) => setStep(STEPS[Math.max(0, Math.min(STEPS.length - 2, stepIdx + d))].id);
+  const inWizard = ['columns', 'categories', 'fill'].includes(step);
+
+  // Ir a la siguiente fila que falta completar
+  const nextProblem = () => {
+    const first = problemRows[0];
+    if (!first) return;
+    const el = document.getElementById(`imp-row-${first.row}`);
+    if (!el) { setOnlyProblems(true); return; }
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const input = el.querySelector('.imp-cell.empty, .imp-cell');
+    if (input) setTimeout(() => input.focus(), 300);
+  };
+
+  // Mi archivo ya acomodado en las columnas del sistema, con lo que falta en cada fila
+  const downloadFixed = () => {
+    const outFields = fields.filter((f) => f.type === 'category' || f.required || mappedFields.includes(f) || fills[f.key] !== undefined || extraFill.includes(f.key));
+    const header = ['Fila de tu archivo', ...outFields.map((f) => f.label), 'Qué falta'];
+    const rows = analysis.filter((a) => a.status !== 'skip').map((a) => [
+      a.row,
+      ...outFields.map((f) => (f.type === 'category' ? (catName(a.values.category_id) || a.values.__newCat || '') : (a.values[f.key] ?? ''))),
+      a.status === 'ok' ? '' : a.reason,
+    ]);
+    const blob = new Blob([toCsvText([header, ...rows])], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = `${(fileName || 'archivo').replace(/\.[^.]+$/, '')}-acomodado.csv`;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  // Preguntas rápidas (p. ej. «¿Se presta?») para datos Sí/No que el archivo no trae
+  const askFields = fields.filter((f) => f.ask && f.type === 'yesno' && !(mapping[f.key] !== undefined && mapping[f.key] !== ''));
+
   const footer = step === 'file'
     ? <Button variant="secondary" onClick={close}>Cancelar</Button>
-    : step === 'map'
+    : inWizard
       ? <>
-          <Button variant="secondary" icon={<ArrowLeft size={15} />} onClick={() => setStep('file')} disabled={busy}>Elegir otro archivo</Button>
-          <Button onClick={submit} loading={busy} disabled={!counts.ok || needsGlobalCat}>
-            Importar {counts.ok} {counts.ok === 1 ? noun : nouns}
-          </Button>
+          {step === 'columns'
+            ? <Button variant="secondary" icon={<ArrowLeft size={15} />} onClick={() => setStep('file')} disabled={busy}>Elegir otro archivo</Button>
+            : <Button variant="secondary" icon={<ArrowLeft size={15} />} onClick={() => go(-1)} disabled={busy}>Atrás</Button>}
+          {step === 'fill'
+            ? <Button onClick={submit} loading={busy} disabled={!counts.ok || needsGlobalCat}>
+                Importar {counts.ok} {counts.ok === 1 ? noun : nouns}
+              </Button>
+            : <Button onClick={() => go(1)} disabled={!headers.length || (step === 'categories' && needsGlobalCat)}>
+                Siguiente <ArrowRight size={15} style={{ marginLeft: 4, verticalAlign: '-3px' }} />
+              </Button>}
         </>
       : <Button onClick={close}>Listo</Button>;
 
   return (
     <Modal open={open} onClose={close} title={title} size="xl" footer={footer}>
       <ol className="imp-steps" aria-label="Pasos">
-        {['Elige el archivo', 'Revisa', 'Listo'].map((t, i) => {
-          const cur = ['file', 'map', 'result'].indexOf(step);
-          return <li key={t} className={i === cur ? 'on' : i < cur ? 'done' : ''}><span>{i + 1}</span>{t}</li>;
-        })}
+        {STEPS.map((x, i) => (
+          <li key={x.id} className={i === stepIdx ? 'on' : i < stepIdx ? 'done' : ''} aria-current={i === stepIdx ? 'step' : undefined}>
+            <span>{i + 1}</span>{x.label}
+          </li>
+        ))}
       </ol>
 
       {step === 'file' && (
@@ -416,7 +519,7 @@ export default function ImportModal({
         </div>
       )}
 
-      {step === 'map' && (
+      {inWizard && (
         <div className="imp-map">
           <div className="imp-file-info">
             <FileSpreadsheet size={18} />
@@ -433,13 +536,13 @@ export default function ImportModal({
             )}
           </div>
 
-          {showFile && sheet && (
+          {step === 'columns' && showFile && sheet && (
             <FileViewer rows={sheet.rows} roles={roles} status={rowStatus} columns={usedColumns}
               headerIdx={headerIdx} sheetName={sheets.length > 1 ? sheet.name : ''}
               onPickHeader={(i) => { setHeaderOverride(i); setEdits({}); }} />
           )}
 
-          {headerChoices.length > 1 && (
+          {step === 'columns' && headerChoices.length > 1 && (
             <div className="imp-header-pick">
               <label className="form-label" htmlFor="imp-hdr">Fila con los títulos de las columnas</label>
               <select id="imp-hdr" className="form-input form-select" value={headerIdx}
@@ -458,19 +561,20 @@ export default function ImportModal({
             <div className="error-text">Esta hoja está vacía. Si tu archivo tiene varias hojas, elige otra arriba.</div>
           ) : (
             <>
-              {/* ── A. Columnas ───────────────────────────────── */}
-              <section className="imp-block">
-                <h4 className="imp-title"><span>A</span> ¿De qué columna sale cada dato?</h4>
+              {/* ── Columnas ─────────────────────────────────── */}
+              {step === 'columns' && <section className="imp-block">
+                <h4 className="imp-title">¿De qué columna de tu archivo sale cada dato?</h4>
+                <p className="imp-text imp-muted">Ya lo acomodamos solos. Revisa la columna del ejemplo: si algo no corresponde, cámbialo en la lista.</p>
                 {numberingCol && (
                   <div className="imp-callout imp-callout--info">
                     <Info size={16} />
-                    <p>La columna <strong>"{numberingCol}"</strong> parece ser solo la numeración de los renglones (1, 2, 3…), así que no la usamos como código: cada {noun} recibirá un código automático. Si sí son códigos, elígela en "Ver o corregir…".</p>
+                    <p>La columna <strong>"{numberingCol}"</strong> parece ser solo la numeración de los renglones (1, 2, 3…), así que no la usamos como código: cada {noun} recibirá un código automático. Si sí son códigos, elígela en la lista de abajo.</p>
                   </div>
                 )}
                 {missingRequired.length > 0 ? (
                   <div className="imp-callout imp-callout--error">
                     <AlertTriangle size={16} />
-                    <p>Tu archivo no trae columna de <strong>{missingRequired.map((f) => f.label).join(', ')}</strong> (es obligatoria). Si viene con otro nombre, elígela en "Ver o corregir…"; si de plano no viene, <strong>rellénala en el paso de abajo</strong> para todas las filas o una por una.</p>
+                    <p>Tu archivo no trae columna de <strong>{missingRequired.map((f) => f.label).join(', ')}</strong> (es obligatoria). Si viene con otro nombre, elígela en la lista de abajo; si de plano no viene, <strong>la llenas en el paso «Completar»</strong> para todas las filas o una por una.</p>
                   </div>
                 ) : (
                   <div className="imp-callout imp-callout--ok">
@@ -482,17 +586,13 @@ export default function ImportModal({
                         return <>
                           {useSectionCats && !catMappedNow && ' La categoría sale de los títulos de sección.'}
                           {codeField && !codeMapped && ` El código se generará automático.`}
-                          {rest.length > 0 && ` No vienen y se quedarán vacíos: ${rest.map((f) => f.label).join(', ')} (si quieres, en el paso de abajo los pones a todas las filas).`}
+                          {rest.length > 0 && ` Otros ${rest.length} datos no vienen (marca, ubicación…): quedan vacíos o los pones en «Completar».`}
                         </>;
                       })()}
                     </p>
                   </div>
                 )}
-                <button type="button" className="imp-toggle" onClick={() => setShowMapping((v) => !v)} aria-expanded={mappingOpen}>
-                  <ChevronDown size={15} className={mappingOpen ? 'open' : ''} />
-                  {mappingOpen ? 'Ocultar el detalle' : 'Ver o corregir de qué columna sale cada dato'}
-                </button>
-                {mappingOpen && (
+                {(
                   <div className="imp-maptable-wrap">
                     <table className="imp-maptable">
                       <thead>
@@ -519,13 +619,13 @@ export default function ImportModal({
                     </table>
                   </div>
                 )}
-              </section>
+              </section>}
 
               {/* ── B. Categorías ─────────────────────────────── */}
-              {catField && (
+              {catField && step === 'categories' && (
                 <section className="imp-block">
-                  <h4 className="imp-title"><span>B</span> Categorías</h4>
-                  <p className="imp-text">Cada {noun} debe quedar en una categoría que ya exista en el sistema (las ves en <em>Categorías</em>).</p>
+                  <h4 className="imp-title">¿En qué categoría queda cada {noun}?</h4>
+                  <p className="imp-text">La categoría agrupa los {nouns} en el inventario y en el catálogo de los alumnos.</p>
                   {sections.length > 0 && (
                     <div className="imp-callout imp-callout--info">
                       <Info size={16} />
@@ -545,7 +645,7 @@ export default function ImportModal({
                       <label className="form-label">Tu archivo no trae columna de categoría. ¿En cuál quedan todos?</label>
                       <select className="form-input form-select" value={catMap.__all__ || ''}
                         onChange={(e) => setCatMap((m) => ({ ...m, __all__: e.target.value }))}>
-                        <option value="">Elige una categoría…</option>
+                        <option value="">Dejarlos sin categoría</option>
                         {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                       </select>
                     </div>
@@ -555,15 +655,17 @@ export default function ImportModal({
                     <div className="imp-unknown">
                       <div className="imp-callout imp-callout--warn">
                         <AlertTriangle size={16} />
-                        <p>Estas categorías de tu archivo <strong>no existen</strong> en el sistema. Para cada una, elige en qué categoría existente quedan esas filas, o déjalas fuera.</p>
+                        <p>Estas categorías de tu archivo <strong>todavía no existen</strong> en el sistema.{onCreateCategory ? ' Si no cambias nada, se crean solas al importar.' : ''} También puedes juntarlas con una que ya tengas.</p>
                       </div>
                       {unknownCats.map((u) => (
                         <div key={u.key} className="imp-unknown-row">
                           <span className="imp-unknown-name" title={u.label}>"{u.label}" <small>({u.n} fila{u.n !== 1 ? 's' : ''})</small></span>
-                          <select className="form-input form-select" value={catMap[u.key] || SKIP}
+                          <select className="form-input form-select" value={catMap[u.key] || defaultCatChoice(u.key === '__empty__' ? '' : u.label)}
                             onChange={(e) => setCatMap((m) => ({ ...m, [u.key]: e.target.value }))}>
-                            <option value={SKIP}>No importar estas filas</option>
+                            {onCreateCategory && u.key !== '__empty__' && <option value={NEW}>Crear la categoría «{u.label}»</option>}
+                            <option value={NONE}>Dejarlas sin categoría</option>
                             {categories.map((c) => <option key={c.id} value={c.id}>Ponerlas en: {c.name}</option>)}
+                            <option value={SKIP}>No importar estas filas</option>
                           </select>
                         </div>
                       ))}
@@ -586,45 +688,45 @@ export default function ImportModal({
                 </section>
               )}
 
-              {/* ── C. Repetidos ──────────────────────────────── */}
-              <section className="imp-block">
-                <h4 className="imp-title"><span>{catField ? 'C' : 'B'}</span> ¿Y si algo de tu archivo ya está en el sistema?</h4>
-                {codeField && !codeMapped ? (
-                  <div className="imp-callout imp-callout--info">
-                    <Info size={16} />
-                    <p>Tu archivo no trae columna de <strong>Código</strong>, así que no podemos saber si algo ya existe: <strong>todas las filas se agregarán como {nouns} nuevos</strong>, cada uno con un código automático. Si vuelves a subir el mismo archivo, se duplicarán.</p>
-                  </div>
-                ) : (
-                  <>
-                    <p className="imp-text">Sabemos que un {noun} ya existe cuando su <strong>código</strong> es igual al de tu archivo. Elige qué hacer en ese caso:</p>
-                    <div className="imp-options">
-                      <label className={`imp-option${mode === 'skip' ? ' on' : ''}`}>
-                        <input type="radio" name="imp-mode" checked={mode === 'skip'} onChange={() => setMode('skip')} />
-                        <span>
-                          <span className="imp-option-head"><strong>No cambiar lo que ya existe</strong> <em className="imp-rec">recomendado</em></span>
-                          <small>El {noun} se queda exactamente como está y esa fila de tu archivo se ignora. Úsalo si solo quieres <b>agregar lo nuevo</b>.</small>
-                        </span>
-                      </label>
-                      <label className={`imp-option${mode === 'update' ? ' on' : ''}`}>
-                        <input type="radio" name="imp-mode" checked={mode === 'update'} onChange={() => setMode('update')} />
-                        <span>
-                          <strong>Actualizarlo con los datos de mi archivo</strong>
-                          <small>Sus datos se cambian por los de tu archivo. Las celdas que dejaste vacías <b>no borran</b> nada: conservan lo que ya tenía. Úsalo para corregir tu inventario en bloque.{updateNote ? ` ${updateNote}` : ''}</small>
-                        </span>
-                      </label>
-                    </div>
-                    <p className="imp-text imp-muted">Las filas sin código se agregan como {nouns} nuevos con código automático. Si el código es de algo que se dio de baja, se vuelve a activar con los datos de tu archivo.</p>
-                  </>
-                )}
-              </section>
-
               {/* ── D. Vista previa ───────────────────────────── */}
-              <section className="imp-block">
-                <h4 className="imp-title"><span>{catField ? 'D' : 'C'}</span> Revisa y completa lo que falte</h4>
+              {step === 'fill' && <section className="imp-block">
+                <h4 className="imp-title">Completa lo que falte</h4>
+                <div className="imp-progress" role="progressbar" aria-valuemin={0} aria-valuemax={analysis.length} aria-valuenow={counts.ok}
+                  aria-label="Filas listas">
+                  <span style={{ width: `${analysis.length ? (counts.ok / analysis.length) * 100 : 0}%` }} />
+                </div>
+                {askFields.map((f) => {
+                  const cur = fills[f.key] === 'Sí' ? 'yes' : fills[f.key] === 'No' ? 'no' : extraFill.includes(f.key) ? 'rows' : '';
+                  const choose = (v) => {
+                    setFills((x) => { const y = { ...x }; if (v === 'yes') y[f.key] = 'Sí'; else if (v === 'no') y[f.key] = 'No'; else delete y[f.key]; return y; });
+                    setFillDraft((d) => ({ ...d, [f.key]: '' }));
+                    setExtraFill((x) => (v === 'rows' ? [...new Set([...x, f.key])] : x.filter((k) => k !== f.key)));
+                  };
+                  return (
+                    <div key={f.key} className="imp-ask">
+                      <strong>{f.ask}</strong>
+                      <div className="imp-ask-opts" role="radiogroup" aria-label={f.ask}>
+                        {[['yes', 'Sí, todo'], ['no', 'No, nada'], ['rows', 'Lo elijo en la tabla']].map(([v, t]) => (
+                          <button key={v} type="button" role="radio" aria-checked={cur === v} className={cur === v ? 'on' : ''} onClick={() => choose(v)}>{t}</button>
+                        ))}
+                      </div>
+                      {!cur && f.askHint && <small>{f.askHint}</small>}
+                    </div>
+                  );
+                })}
                 <div className="imp-summary">
                   <span className="imp-pill imp-pill--ok"><CheckCircle size={13} /> {counts.ok} lista(s) para importar</span>
                   {counts.skip > 0 && <span className="imp-pill imp-pill--skip">{counts.skip} se dejarán fuera</span>}
                   {counts.error > 0 && <span className="imp-pill imp-pill--error"><AlertTriangle size={13} /> {counts.error} por completar</span>}
+                  {counts.error > 0 && (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={nextProblem}>
+                      <CornerDownRight size={14} /> Ir a la que falta
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-secondary btn-sm imp-download-fixed" onClick={downloadFixed}
+                    title="Tu archivo con las columnas del sistema y una columna que dice qué le falta a cada fila">
+                    <Download size={14} /> Descargar acomodado para Excel
+                  </button>
                 </div>
 
                 {(emptyByField.length > 0 || extraOptions.length > 0) && (
@@ -633,9 +735,17 @@ export default function ImportModal({
                     {emptyByField.map(({ f, n }) => (
                       <div key={f.key} className="imp-fill-row">
                         <span className="imp-fill-label"><strong>{f.label}</strong>{f.required && <em className="imp-req">obligatorio</em>}<small>{fills[f.key] !== undefined ? `rellenado con "${fills[f.key]}"` : `${n} fila(s) sin dato`}</small></span>
-                        <input className="form-input" type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'} min={f.type === 'number' ? 0 : undefined}
-                          placeholder={f.example ? `Ej. ${f.example}` : ''} value={fillDraft[f.key] ?? fills[f.key] ?? ''}
-                          onChange={(e) => setFillDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
+                        {isPickType(f) ? (
+                          <select className="form-input form-select" value={fillDraft[f.key] ?? fills[f.key] ?? ''}
+                            onChange={(e) => setFillDraft((d) => ({ ...d, [f.key]: e.target.value }))}>
+                            <option value="">Elegir…</option>
+                            {pickOptions(f).map((o) => <option key={o} value={o}>{o}</option>)}
+                          </select>
+                        ) : (
+                          <input className="form-input" type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'} min={f.type === 'number' ? 0 : undefined}
+                            placeholder={f.example ? `Ej. ${f.example}` : ''} value={fillDraft[f.key] ?? fills[f.key] ?? ''}
+                            onChange={(e) => setFillDraft((d) => ({ ...d, [f.key]: e.target.value }))} />
+                        )}
                         <button type="button" className="btn btn-secondary btn-sm"
                           disabled={!String(fillDraft[f.key] ?? '').trim()}
                           onClick={() => setFills((x) => ({ ...x, [f.key]: String(fillDraft[f.key]).trim() }))}>
@@ -679,16 +789,24 @@ export default function ImportModal({
                     </thead>
                     <tbody>
                       {shownRows.map((r) => (
-                        <tr key={r.row} className={r.status !== 'ok' ? `imp-row--${r.status}` : ''}>
+                        <tr key={r.row} id={`imp-row-${r.row}`} className={r.status !== 'ok' ? `imp-row--${r.status}` : ''}>
                           <td>{r.row}</td>
                           <td className="imp-status">{r.status === 'ok' ? 'Lista' : r.reason}</td>
                           {tableFields.map((f) => (
                             <td key={f.key}>
                               {f.type === 'category' ? (
-                                <select className="imp-cell" value={r.values.category_id || ''}
-                                  onChange={(e) => setEdit(r.row, 'category_id', e.target.value ? Number(e.target.value) : undefined)}>
-                                  <option value="">— elegir —</option>
+                                <select className="imp-cell" value={r.values.category_id || (r.values.__newCat ? NEW : '')}
+                                  onChange={(e) => setEdit(r.row, 'category_id', e.target.value === NEW ? undefined : e.target.value ? Number(e.target.value) : NONE)}>
+                                  {r.values.__newCat && <option value={NEW}>Nueva: {r.values.__newCat}</option>}
+                                  <option value="">Sin categoría</option>
                                   {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                </select>
+                              ) : isPickType(f) ? (
+                                <select className={`imp-cell${f.required && !r.values[f.key] ? ' empty' : ''}`}
+                                  value={pickOptions(f).includes(edits[r.row]?.[f.key]) ? edits[r.row][f.key] : (r.values[f.key] || '')}
+                                  onChange={(e) => setEdit(r.row, f.key, e.target.value)}>
+                                  <option value="">{cell(r.src, f.key) && !r.values[f.key] ? `"${cell(r.src, f.key)}" ?` : '—'}</option>
+                                  {pickOptions(f).map((o) => <option key={o} value={o}>{o}</option>)}
                                 </select>
                               ) : (
                                 <input className={`imp-cell${f.key === 'name' ? ' wide' : ''}${f.required && !r.values[f.key] ? ' empty' : ''}`}
@@ -707,7 +825,39 @@ export default function ImportModal({
                 {(onlyProblems ? problemRows.length : analysis.length) > PREVIEW_ROWS && (
                   <span className="form-hint">Se muestran las primeras {PREVIEW_ROWS} de {onlyProblems ? problemRows.length : analysis.length} filas. {!onlyProblems && problemRows.length > 0 ? 'Usa "Ver solo las que falta completar" para ir directo a esas.' : ''}</span>
                 )}
-              </section>
+              </section>}
+              {/* ── C. Repetidos ──────────────────────────────── */}
+              {step === 'fill' && <section className="imp-block">
+                <h4 className="imp-title">Antes de importar: ¿y si algo ya está en el sistema?</h4>
+                {codeField && !codeMapped ? (
+                  <div className="imp-callout imp-callout--info">
+                    <Info size={16} />
+                    <p>Tu archivo no trae columna de <strong>Código</strong>, así que no podemos saber si algo ya existe: <strong>todas las filas se agregarán como {nouns} nuevos</strong>, cada uno con un código automático. Si vuelves a subir el mismo archivo, se duplicarán.</p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="imp-text">Sabemos que un {noun} ya existe cuando su <strong>código</strong> es igual al de tu archivo. Elige qué hacer en ese caso:</p>
+                    <div className="imp-options">
+                      <label className={`imp-option${mode === 'skip' ? ' on' : ''}`}>
+                        <input type="radio" name="imp-mode" checked={mode === 'skip'} onChange={() => setMode('skip')} />
+                        <span>
+                          <span className="imp-option-head"><strong>No cambiar lo que ya existe</strong> <em className="imp-rec">recomendado</em></span>
+                          <small>El {noun} se queda exactamente como está y esa fila de tu archivo se ignora. Úsalo si solo quieres <b>agregar lo nuevo</b>.</small>
+                        </span>
+                      </label>
+                      <label className={`imp-option${mode === 'update' ? ' on' : ''}`}>
+                        <input type="radio" name="imp-mode" checked={mode === 'update'} onChange={() => setMode('update')} />
+                        <span>
+                          <strong>Actualizarlo con los datos de mi archivo</strong>
+                          <small>Sus datos se cambian por los de tu archivo. Las celdas que dejaste vacías <b>no borran</b> nada: conservan lo que ya tenía. Úsalo para corregir tu inventario en bloque.{updateNote ? ` ${updateNote}` : ''}</small>
+                        </span>
+                      </label>
+                    </div>
+                    <p className="imp-text imp-muted">Las filas sin código se agregan como {nouns} nuevos con código automático. Si el código es de algo que se dio de baja, se vuelve a activar con los datos de tu archivo.</p>
+                  </>
+                )}
+              </section>}
+
               {error && <div className="error-text">{error}</div>}
             </>
           )}
@@ -722,7 +872,8 @@ export default function ImportModal({
           <div className="imp-summary">
             <span className="imp-pill imp-pill--ok">{result.created} agregado(s) como nuevos</span>
             {result.updated > 0 && <span className="imp-pill imp-pill--ok">{result.updated} actualizado(s) con tu archivo</span>}
-            {result.to_loan > 0 && <span className="imp-pill imp-pill--ok">{result.to_loan} pieza(s) habilitadas para préstamo</span>}
+            {result.lendable > 0 && <span className="imp-pill imp-pill--ok">{result.lendable} se prestan</span>}
+            {result.new_categories > 0 && <span className="imp-pill imp-pill--ok">{result.new_categories} categoría(s) nueva(s)</span>}
             {result.reactivated > 0 && <span className="imp-pill imp-pill--ok">{result.reactivated} estaban dados de baja y se reactivaron</span>}
             {result.skipped > 0 && <span className="imp-pill imp-pill--skip">{result.skipped} ya existían y no se cambiaron</span>}
             {result.errors?.length > 0 && <span className="imp-pill imp-pill--error">{result.errors.length} no se pudieron importar</span>}

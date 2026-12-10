@@ -397,7 +397,7 @@ export const getDashboardStats = async (req, res, next) => {
         COUNT(*) FILTER (WHERE min_stock > 0 AND available_qty <= min_stock) AS low_stock,
         COALESCE(SUM(review_qty), 0)::int AS review_units,
         COALESCE(SUM(damaged_qty), 0)::int AS damaged_units
-      FROM items WHERE active = TRUE
+      FROM items WHERE active = TRUE AND lendable = TRUE
     `)).rows[0];
 
     const loanCounts = (await pool.query(`
@@ -425,7 +425,7 @@ export const getDashboardStats = async (req, res, next) => {
       SELECT i.id, i.name, i.code, i.available_qty, c.name AS category_name
       FROM items i
       LEFT JOIN categories c ON i.category_id = c.id
-      WHERE i.status = 'available' AND i.active = TRUE AND i.available_qty > 0
+      WHERE i.status = 'available' AND i.active = TRUE AND i.lendable = TRUE AND i.available_qty > 0
       ORDER BY i.name
       LIMIT 20
     `);
@@ -433,7 +433,7 @@ export const getDashboardStats = async (req, res, next) => {
     const lowStockItems = await pool.query(`
       SELECT id, name, code, available_qty, min_stock, total_qty
       FROM items
-      WHERE active = TRUE AND min_stock > 0 AND available_qty <= min_stock
+      WHERE active = TRUE AND lendable = TRUE AND min_stock > 0 AND available_qty <= min_stock
       ORDER BY (available_qty::float / NULLIF(min_stock, 0)) ASC, name
       LIMIT 20
     `);

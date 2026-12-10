@@ -25,13 +25,13 @@ const IMPORT_FIELDS = [
   { key: 'name', label: 'Nombre', required: true, aliases: ['articulo', 'equipo', 'descripcion', 'bien', 'producto', 'material'], example: 'Cable de consola' },
   { key: 'category_id', label: 'Categoría', type: 'category', aliases: ['categoria', 'tipo', 'clasificacion', 'grupo'] },
   { key: 'total_qty', label: 'Cantidad', type: 'number', aliases: ['cant', 'piezas', 'unidades', 'existencia', 'total'], example: '1', hint: 'Vacío = 1' },
-  { key: 'lendable', label: 'Se presta', type: 'yesno', aliases: ['prestamo', 'para prestamo', 'prestable', 'se presta'], example: 'Sí', hint: 'Sí o No. Vacío = No' },
+  { key: 'lendable', label: 'Se presta', type: 'yesno', aliases: ['prestamo', 'para prestamo', 'prestable', 'se presta'], example: 'Sí', hint: 'Sí o No. Vacío = No', ask: '¿Lo de este archivo se presta a los alumnos?', askHint: 'Si no eliges, todo entra como «No se presta» y luego lo activas en la lista.' },
   { key: 'brand', label: 'Marca', aliases: ['fabricante'], example: 'Cisco' },
   { key: 'model', label: 'Modelo', aliases: ['no parte', 'numero de parte'], example: 'WS-C2960' },
   { key: 'serial_number', label: 'Número de serie', aliases: ['serie', 'no serie', 'num serie', 'serial', 's n', 'sn'] },
   { key: 'inventory_number', label: 'No. de inventario', aliases: ['numero de inventario', 'inventario', 'no inventario', 'folio', 'activo fijo'] },
   { key: 'location', label: 'Ubicación', aliases: ['lugar', 'area', 'rack', 'gabinete', 'ubicacion fisica'], example: 'Rack 1' },
-  { key: 'condition', label: 'Estado físico', type: 'choice', options: ['Bueno', 'Regular', 'Dañado', 'De baja'], aliases: ['estado', 'condicion', 'estado fisico'], example: 'Bueno', hint: 'Bueno, Regular, Dañado o De baja' },
+  { key: 'condition', label: 'Estado físico', type: 'choice', options: ['Bueno', 'Regular', 'Dañado', 'De baja'], optionAliases: { Bueno: ['bien', 'buena', 'funcional', 'ok', 'nuevo', 'excelente', 'good'], Regular: ['usado', 'desgastado', 'fair'], Dañado: ['danada', 'malo', 'mala', 'descompuesto', 'falla', 'reparacion', 'en reparacion', 'damaged'], 'De baja': ['baja', 'fuera de servicio', 'obsoleto', 'perdido', 'retired'] }, aliases: ['estado', 'condicion', 'estado fisico'], example: 'Bueno', hint: 'Bueno, Regular, Dañado o De baja' },
   { key: 'responsible', label: 'Responsable', aliases: ['resguardo', 'resguardante', 'encargado'] },
   { key: 'acquired_at', label: 'Fecha de adquisición', type: 'date', aliases: ['fecha', 'fecha alta', 'fecha de compra', 'adquisicion'], example: '2024-01-15' },
   { key: 'description', label: 'Descripción para alumnos', aliases: ['detalle', 'uso'] },
@@ -477,7 +477,7 @@ export default function Inventory() {
         <ImportModal open={importOpen} onClose={() => setImportOpen(false)} onDone={load}
           title="Importar inventario desde Excel" targetLabel="inventario" noun="artículo"
           fields={IMPORT_FIELDS} categories={categories} templateName="plantilla-inventario.csv"
-          onImport={inventoryAPI.importRows}
+          onImport={inventoryAPI.importRows} onCreateCategory={categoriesAPI.create}
           updateNote="La cantidad no puede quedar por debajo de las piezas que están prestadas." />
       )}
 

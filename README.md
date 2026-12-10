@@ -208,6 +208,24 @@ laboratorio, se enciende con `HTTPS=si` en `backend/.env`:
 - `npm run revisar-seguridad` revisa si las librerías tienen fallas conocidas (necesita internet); córrelo
   de vez en cuando y actualiza con `npm update` en `backend` y `frontend`.
 
+## Actualizar el sistema en el servidor
+
+Las actualizaciones se bajan de GitHub con git (así nunca se pierde `backend/.env` ni las fotos de
+`backend/uploads`, que no están en el repositorio):
+
+1. Haz una **copia de seguridad** desde la app (por si acaso).
+2. En la ventana del sistema presiona **Ctrl + C**.
+3. En una terminal, dentro de la carpeta del proyecto:
+   ```bash
+   git pull
+   npm start
+   ```
+   `npm start` instala lo que falte, compila la página y aplica los cambios a la base de datos.
+
+Si `git pull` dice que hay cambios locales que se perderían, no los borres: avisa a quien mantiene el
+proyecto. No se sube el sistema desde el panel (con un ZIP) a propósito: si alguien entrara con una cuenta
+de admin podría meter código al servidor.
+
 ## Comandos útiles (desde la carpeta principal)
 
 | Comando | Qué hace |
@@ -265,10 +283,11 @@ copia de seguridad de la base de datos: respáldala aparte si quieres conservar 
 - **Aviso de devolución para estudiantes**: en todo el portal aparece un aviso cuando tienen material vencido
   o que vence en menos de 24 h ("Debes devolver Cable de consola ×2 hoy a las 14:00"), y en su inicio ven
   todo el material que tienen en su poder.
-- **Habilitar para préstamo**: desde el *Inventario general*, un registro se puede pasar al inventario de
-  préstamos (se crea el artículo con su categoría o se le suman unidades). Nunca se habilitan más unidades
-  de las que hay en el inventario general.
-- **Historial por artículo** (botón de reloj en *Inventario préstamos*): quién lo pidió, cuándo, quién lo
+- **Tarjetas de préstamo**: en *Préstamos* cada préstamo se ve como una tarjeta parecida a la hoja
+  "Solicitud de material" (folio, alumno, material, aula y fecha límite), con color según su estado; lo
+  vencido sale primero. El botón **Tabla** regresa a la vista anterior. Los alumnos ven las mismas tarjetas
+  en su inicio.
+- **Historial por artículo** (botón de reloj en *Inventario*): quién lo pidió, cuándo, quién lo
   prestó y en qué estado lo regresaron.
 - **Resumen del periodo** (Dashboard → Reportes): texto listo para pegar en el reporte bimestral del
   servicio social, más un CSV con las cifras.
@@ -291,33 +310,30 @@ copia de seguridad de la base de datos: respáldala aparte si quieres conservar 
 - Al **cambiar la contraseña** (o si un admin la restablece) se cierran las sesiones abiertas en otros equipos.
 - En computadoras compartidas del laboratorio, no marques la casilla y cierra sesión al terminar.
 
-## Inventario general e importación desde Excel
+## Inventario e importación desde Excel
 
-- **Un solo inventario.** Todo lo del laboratorio se registra **una vez** en el **Inventario general**
-  (equipo de racks, herramientas, mobiliario, etc.) con marca, modelo, serie, número de inventario,
-  ubicación, estado y resguardo. **Solo lo ve el personal.**
-- **Inventario préstamos** es la parte del general que se presta: ahí no se crean artículos sueltos,
-  se usa **Agregar desde inventario general** (o "Habilitar para préstamo" en el general) y se elige
-  cuántas piezas se prestan. Así nada se duplica.
-  - Un registro del general no puede quedar con menos piezas de las que tiene en préstamos, ni darse
-    de baja o eliminarse mientras tenga piezas ahí; y préstamos no puede tener más piezas que el general.
-  - Al actualizar, los artículos de préstamo que ya existían y no tenían registro en el general reciben
-    uno automático (`LAB-###`), ya enlazado.
-- **Importar CSV / Excel** (en *Inventario general*, solo administradores):
-  acepta `.xlsx`, `.xlsm` y `.csv` (coma, punto y coma o tabulador; UTF-8 o ANSI).
-  Los `.xls` viejos se deben guardar como `.xlsx` o `.csv` desde Excel.
-  1. La primera fila del archivo son los encabezados; las columnas se reconocen solas
-     (puedes cambiarlas). Hay una plantilla para descargar.
-  2. Solo se aceptan **categorías que ya existen y están activas**. Los valores que no coinciden
-     se asignan a una categoría existente o se descartan; también puedes elegir qué categorías importar.
-  3. Si el código ya existe: omitir la fila o actualizar el registro (las celdas vacías conservan lo que tenía).
-     Filas sin código reciben uno automático (`LAB-###`).
-  4. Columna opcional **"Unidades para préstamo"**: esas piezas quedan listas en Inventario préstamos.
-  5. **Ver mi archivo** muestra la hoja tal como viene (filas y columnas como en Excel) con colores:
-     títulos, secciones, filas ignoradas, filas que se saltan o tienen un problema. Un clic en el número
-     de una fila la usa como fila de títulos.
-  6. Se muestra una vista previa antes de guardar y, al final, qué filas fallaron y por qué.
-     Máximo 2000 filas por archivo.
+- **Una sola lista.** Todo lo del laboratorio está en **Inventario**, con marca, modelo, serie, número de
+  inventario, ubicación, estado físico y resguardo (en "Más datos" al editar).
+- **«Se presta»**: el interruptor de cada artículo decide si se puede prestar. Lo que se presta aparece en el
+  catálogo de los alumnos y en los préstamos; lo que no, se queda solo como inventario. "Solo ventanilla"
+  (al editar) lo deja prestar en persona sin que los alumnos lo vean.
+- Los materiales de la hoja **"Solicitud de material"** (Solicitudes en papel → Materiales del formato)
+  quedan marcados como «Se presta» al guardarlos.
+- Al actualizar desde la versión con dos inventarios, la migración `015` los une: lo enlazado queda en un
+  solo artículo (con los datos del general y sus piezas) y lo que solo estaba en el general entra como
+  «No se presta». El código anterior (`LAB-###`) se guarda y se puede buscar.
+- **Importar Excel** (solo administradores) es un asistente: *Archivo → Columnas → Categorías → Completar*.
+  Acepta `.xlsx`, `.xlsm` y `.csv` (coma, punto y coma o tabulador; UTF-8 o ANSI); los `.xls` viejos se
+  guardan antes como `.xlsx` o `.csv` desde Excel.
+  1. Encuentra solo la fila de títulos (aunque haya un título arriba) y de qué columna sale cada dato;
+     **Ver mi archivo** muestra la hoja con colores.
+  2. Las categorías que no existen se **crean solas** (o las juntas con una que ya tengas, o las dejas fuera).
+  3. En *Completar*: pregunta si todo **se presta**, rellena de una vez el mismo dato en varias filas,
+     deja escribir directo en la tabla, marca en rojo lo que falta y **Ir a la que falta** te lleva ahí.
+     **Descargar acomodado para Excel** baja tu archivo con las columnas del sistema y una columna
+     "Qué falta".
+  4. Si el código ya existe: dejarlo igual o actualizarlo (las celdas vacías no borran nada). Sin código,
+     recibe uno automático. Máximo 2000 filas por archivo.
 
 ## Respaldo
 

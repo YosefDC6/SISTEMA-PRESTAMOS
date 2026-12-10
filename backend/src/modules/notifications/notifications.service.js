@@ -185,7 +185,7 @@ async function collect(db) {
   // Stock bajo: avisa cuando un artículo llega a su mínimo y cuando se agota
   const low = (await db.query(
     `SELECT id, name, available_qty, min_stock FROM items
-      WHERE active AND min_stock > 0 AND available_qty <= min_stock`)).rows;
+      WHERE active AND lendable AND min_stock > 0 AND available_qty <= min_stock`)).rows;
   const known = new Map((await db.query('SELECT item_id, empty FROM notif_low_stock')).rows
     .map((x) => [x.item_id, x.empty]));
   for (const it of low) {
@@ -268,7 +268,7 @@ const BADGES_SQL = {
   '/inventory': {
     roles: ['admin', 'aux'],
     sql: `SELECT COUNT(*)::int AS n, NULL::timestamptz AS latest FROM items
-           WHERE active AND min_stock > 0 AND available_qty <= min_stock`,
+           WHERE active AND lendable AND min_stock > 0 AND available_qty <= min_stock`,
   },
   '/users': {
     roles: ['admin'],
