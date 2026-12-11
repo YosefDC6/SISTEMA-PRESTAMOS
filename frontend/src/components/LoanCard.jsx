@@ -1,6 +1,7 @@
-// Tarjeta digital de un préstamo: se parece a la hoja "Solicitud de material"
-// para que alumnos y personal la reconozcan de un vistazo.
-import { ClipboardList, User, MapPin, CalendarClock, AlertTriangle, CheckCircle2, Clock, FileText } from 'lucide-react';
+// Tarjeta digital de un préstamo, como un boleto: arriba quién y para cuándo,
+// abajo (tras la línea perforada) el material. La barra muestra cuánto del
+// tiempo del préstamo ya pasó.
+import { MapPin, AlertTriangle, CheckCircle2, Clock, FileText, ClipboardList } from 'lucide-react';
 import { formatDateTime, dueLabel } from '../utils/dates';
 import './LoanCard.css';
 
@@ -16,59 +17,79 @@ export function loanTone(l) {
 }
 
 const classroomText = (l) => (l.classroom === 'other' ? (l.classroom_description || 'Otro lugar') : l.classroom ? `Aula ${l.classroom}` : '');
+const initials = (name) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+// Parte del plazo que ya pasó (0 a 1), o null si no aplica
+function elapsed(l) {
+  if (l.status === 'returned' || !l.due_date || !l.created_at) return null;
+  const a = new Date(l.created_at).getTime(); const b = new Date(l.due_date).getTime();
+  if (!(b > a)) return 1;
+  return Math.min(1, Math.max(0, (Date.now() - a) / (b - a)));
+}
 
 /**
  * loan: { id, status, is_overdue, due_date, created_at, classroom, classroom_description,
- *         student_name, student_id, career, user_name, source, items: [{ name, quantity, pending }] }
+ *         student_name, student_id, career, source, items: [{ name, quantity, pending }] }
  * showStudent: false en el portal del alumno (ya sabe quién es).
  */
 export default function LoanCard({ loan: l, showStudent = true, onOpen }) {
   const tone = loanTone(l);
   const items = l.items || [];
+  const pct = elapsed(l);
   const Tag = onOpen ? 'button' : 'div';
+  const control = l.student_id && l.student_id !== 'S/N' ? `No. ${l.student_id}` : 'Sin número de control';
   return (
     <Tag type={onOpen ? 'button' : undefined} className={`loan-card loan-card--${tone.key}`}
       onClick={onOpen ? () => onOpen(l.id) : undefined}
       aria-label={onOpen ? `Ver préstamo ${l.id}` : undefined}>
-      <div className="loan-card-head">
-        <span className={`loan-card-status loan-card-status--${tone.key}`}>
-          <tone.Icon size={13} /> {tone.label}
-          {l.source === 'paper' && <span className="loan-card-paper" title="Solicitud en papel"><FileText size={12} /></span>}
-        </span>
-        <span className="loan-card-folio" title="Folio del préstamo">#{l.id}</span>
+      <div className="lc-top">
+        <div className="lc-head">
+          {showStudent ? (
+            <div className="lc-who">
+              <span className="lc-avatar" aria-hidden="true">{initials(l.student_name)}</span>
+              <div className="lc-who-text">
+                <strong>{l.student_name || 'Sin nombre'}</strong>
+                <small title={l.career || undefined}>{control}{l.career ? ` · ${l.career}` : ''}</small>
+              </div>
+            </div>
+          ) : (
+            <span className="lc-status"><tone.Icon size={13} /> {tone.label}</span>
+          )}
+          <span className="lc-folio" title="Folio del préstamo">#{l.id}</span>
+        </div>
+
+        <div className="lc-due">
+          <span className="lc-due-main">
+            {l.status === 'returned' ? 'Devuelto' : dueLabel(l.due_date, l.status)}
+          </span>
+          {showStudent && tone.key === 'partial' && <span className="lc-status"><tone.Icon size={12} /> {tone.label}</span>}
+        </div>
+        {pct !== null && pct < 1 && (
+          <div className="lc-bar" role="presentation" title={`Prestado ${formatDateTime(l.created_at)} · límite ${formatDateTime(l.due_date)}`}>
+            <span style={{ width: `${Math.round(pct * 100)}%` }} />
+          </div>
+        )}
       </div>
 
-      {showStudent && (
-        <div className="loan-card-student">
-          <User size={16} />
-          <div>
-            <strong>{l.student_name || 'Sin nombre'}</strong>
-            <small>{[l.student_id && l.student_id !== 'S/N' ? `No. ${l.student_id}` : null, l.career].filter(Boolean).join(' · ')}</small>
-          </div>
-        </div>
-      )}
+      <div className="lc-perf" aria-hidden="true" />
 
-      <ul className="loan-card-items">
-        {items.length === 0 && <li className="loan-card-empty">Sin material</li>}
-        {items.slice(0, MAX_ITEMS).map((it, i) => {
-          const back = it.quantity - (it.pending ?? it.quantity);
-          return (
+      <div className="lc-bottom">
+        <ul className="lc-items">
+          {items.length === 0 && <li className="lc-muted">Sin material</li>}
+          {items.slice(0, MAX_ITEMS).map((it, i) => (
             <li key={i} className={it.pending === 0 ? 'done' : ''}>
-              <span className="loan-card-qty">{it.quantity}</span>
-              <span className="loan-card-name">{it.name}</span>
-              {back > 0 && it.pending > 0 && <small>faltan {it.pending}</small>}
-              {it.pending === 0 && <CheckCircle2 size={14} />}
+              <span className="lc-item-name">{it.name}</span>
+              {it.pending > 0 && it.pending < it.quantity && <small className="lc-missing">faltan {it.pending}</small>}
+              {it.pending === 0 ? <CheckCircle2 size={14} className="lc-ok" /> : <span className="lc-qty">×{it.quantity}</span>}
             </li>
-          );
-        })}
-        {items.length > MAX_ITEMS && <li className="loan-card-more">y {items.length - MAX_ITEMS} más…</li>}
-      </ul>
-
-      <div className="loan-card-foot">
-        {classroomText(l) && <span><MapPin size={13} /> {classroomText(l)}</span>}
-        <span title={l.created_at ? `Prestado ${formatDateTime(l.created_at)}` : undefined}>
-          <CalendarClock size={13} /> {l.status === 'returned' ? `Prestado ${formatDateTime(l.created_at)}` : dueLabel(l.due_date, l.status)}
-        </span>
+          ))}
+          {items.length > MAX_ITEMS && <li className="lc-muted">y {items.length - MAX_ITEMS} más…</li>}
+        </ul>
+        <div className="lc-foot">
+          {classroomText(l) && <span><MapPin size={12} /> {classroomText(l)}</span>}
+          {l.source === 'paper' && <span><FileText size={12} /> En papel</span>}
+          {l.status === 'returned' && l.created_at && <span>Prestado {formatDateTime(l.created_at)}</span>}
+        </div>
       </div>
     </Tag>
   );

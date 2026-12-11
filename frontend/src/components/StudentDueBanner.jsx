@@ -60,7 +60,7 @@ export default function StudentDueBanner() {
         <span>
           {overdue.length
             ? <><strong>Material vencido:</strong> {itemsText(first)} (debía devolverse {dueText(first.due_date)}). Mientras no lo entregues no podrás hacer pedidos nuevos.</>
-            : <><strong>Debes devolver</strong> {itemsText(first)} <strong>{dueText(first.due_date)}</strong>.</>}
+            : <><strong>Debes devolver</strong> {itemsText(first)} <strong>{dueText(first.due_date)}</strong>{dueText(first.due_date).endsWith('.') ? '' : '.'}</>}
           {more > 0 && <> Y {pl(more, 'préstamo', 'préstamos')} más.</>}
         </span>
       </span>

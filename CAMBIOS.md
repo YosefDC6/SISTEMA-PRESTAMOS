@@ -390,6 +390,13 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   tarjeta con QR a `/login` para servicio social y encargados, con los pasos (cuenta, aprobar el celular) y
   botones para imprimir, descargar PNG, copiar el enlace o compartirlo desde el celular.
 
+## Tarjetas de préstamo tipo boleto
+
+- Rediseño de `LoanCard`: iniciales del alumno, fecha límite grande en el color del estado, barra con el tiempo del
+  préstamo que ya pasó, línea perforada con muescas y abajo el material con su cantidad. Sin datos repetidos
+  (la etiqueta de estado solo aparece cuando agrega algo, como "Devolución parcial").
+- Aviso del alumno sin punto doble ("02:22 a.m..").
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

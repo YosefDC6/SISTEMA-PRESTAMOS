@@ -1,82 +1,93 @@
-/* Tarjeta digital del préstamo (panel del personal y portal del alumno) */
+/* Tarjeta de préstamo tipo boleto (panel del personal y portal del alumno) */
 .loan-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 16px;
 }
 .loan-card {
-  --lc-surface: var(--color-surface, var(--c-white, #fff));
-  --lc-text: var(--color-text, var(--c-1e293b, #1e293b));
-  --lc-muted: var(--color-text-muted, var(--c-64748b, #64748b));
-  --lc-line: var(--color-border, var(--c-e2e8f0, #e2e8f0));
-  --lc-tone: #2f7d5b;
-  --lc-tone-bg: #e6f5ee;
-  display: flex; flex-direction: column; gap: 8px;
-  width: 100%; min-width: 0; text-align: left;
-  padding: 10px 12px;
+  --lc-surface: var(--color-surface, #fff);
+  --lc-bg: var(--color-bg, #f3f1f2);
+  --lc-text: var(--color-text, #241a1e);
+  --lc-muted: var(--color-text-muted, #6e6167);
+  --lc-line: var(--color-border, #e4dee1);
+  --lc-tone: #2f9d68;
+  --lc-tone-bg: rgba(47, 157, 104, 0.12);
+  position: relative;
+  display: flex; flex-direction: column;
+  width: 100%; min-width: 0; padding: 0; text-align: left;
   background: var(--lc-surface); color: var(--lc-text);
-  border: 1px solid var(--lc-line); border-left: 5px solid var(--lc-tone);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--lc-line); border-radius: 16px;
   font: inherit;
+  overflow: visible;
 }
-button.loan-card { cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
-button.loan-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1); }
+.loan-card::before {            /* franja de color arriba */
+  content: ''; position: absolute; inset: -1px -1px auto -1px; height: 4px;
+  border-radius: 16px 16px 0 0; background: var(--lc-tone);
+}
+button.loan-card { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+button.loan-card:hover { border-color: var(--lc-tone); box-shadow: 0 6px 20px -8px var(--lc-tone); }
 button.loan-card:focus-visible { outline: 2px solid var(--lc-tone); outline-offset: 2px; }
 
-.loan-card--soon, .loan-card--partial { --lc-tone: #b7791f; --lc-tone-bg: #fdf3dc; }
-.loan-card--overdue { --lc-tone: #c53030; --lc-tone-bg: #fde8e8; }
-.loan-card--returned { --lc-tone: #718096; --lc-tone-bg: #edf2f7; }
+.loan-card--soon, .loan-card--partial { --lc-tone: #d49a1e; --lc-tone-bg: rgba(212, 154, 30, 0.14); }
+.loan-card--overdue { --lc-tone: #d64545; --lc-tone-bg: rgba(214, 69, 69, 0.13); }
+.loan-card--returned { --lc-tone: #8a8f99; --lc-tone-bg: rgba(138, 143, 153, 0.14); }
 
-.loan-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.loan-card-title {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--lc-muted);
-}
-.loan-card-folio { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 0.95rem; }
-
-.loan-card-status {
-  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; flex-wrap: wrap;
-  padding: 3px 10px; border-radius: 20px;
+.lc-top { padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+.lc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.lc-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lc-avatar {
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
   background: var(--lc-tone-bg); color: var(--lc-tone);
-  font-size: 0.8rem; font-weight: 700;
+  font-family: var(--font-display, inherit); font-weight: 600; font-size: 0.85rem;
 }
-.loan-card-paper {
-  display: inline-flex; align-items: center; gap: 3px;
-  font-weight: 500; font-size: 0.72rem; opacity: 0.85;
+.lc-who-text { display: grid; min-width: 0; }
+.lc-who-text strong { font-size: 0.95rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-who-text small { font-size: 0.76rem; color: var(--lc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-folio {
+  font-family: var(--font-display, inherit); font-weight: 600; font-size: 0.82rem;
+  color: var(--lc-muted); padding-top: 2px;
 }
 
-.loan-card-student { display: flex; gap: 10px; align-items: flex-start; }
-.loan-card-student svg { flex-shrink: 0; margin-top: 2px; color: var(--lc-muted); }
-.loan-card-student div { display: grid; min-width: 0; }
-.loan-card-student strong { font-size: 0.98rem; overflow-wrap: anywhere; }
-.loan-card-student small { color: var(--lc-muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+.lc-due { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lc-due-main {
+  font-family: var(--font-display, inherit); font-weight: 600; font-size: 1.12rem; letter-spacing: -0.02em;
+  color: var(--lc-tone);
+}
+.loan-card--active .lc-due-main { color: var(--lc-text); }
+.lc-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 20px;
+  background: var(--lc-tone-bg); color: var(--lc-tone);
+  font-size: 0.74rem; font-weight: 700; white-space: nowrap;
+}
+.lc-bar { height: 5px; border-radius: 5px; background: var(--lc-line); overflow: hidden; }
+.lc-bar span { display: block; height: 100%; border-radius: 5px; background: var(--lc-tone); }
 
-.loan-card-items {
-  list-style: none; margin: 0; padding: 6px 8px;
-  display: grid; gap: 3px;
-  border: 1px dashed var(--lc-line); border-radius: 10px;
+/* Línea perforada con muescas a los lados, como un boleto */
+.lc-perf { position: relative; height: 0; border-top: 2px dashed var(--lc-line); margin: 0 14px; }
+.lc-perf::before, .lc-perf::after {
+  content: ''; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--lc-bg); border: 1px solid var(--lc-line);
 }
-.loan-card-items li { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; min-width: 0; }
-.loan-card-qty {
-  min-width: 26px; height: 22px; padding: 0 6px; border-radius: 6px;
-  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  background: var(--lc-tone-bg); color: var(--lc-tone); font-weight: 700; font-size: 0.8rem;
-}
-.loan-card-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.loan-card-items small { color: #b7791f; font-weight: 600; font-size: 0.74rem; white-space: nowrap; }
-.loan-card-items li.done { color: var(--lc-muted); }
-.loan-card-items li.done .loan-card-name { text-decoration: line-through; }
-.loan-card-items li.done svg { color: #2f7d5b; flex-shrink: 0; }
-.loan-card-empty, .loan-card-more { color: var(--lc-muted); font-size: 0.8rem !important; }
+.lc-perf::before { left: -24px; border-left-color: transparent; border-bottom-color: transparent; transform: rotate(45deg); }
+.lc-perf::after { right: -24px; border-right-color: transparent; border-top-color: transparent; transform: rotate(45deg); }
 
-.loan-card-foot {
-  display: flex; flex-wrap: wrap; gap: 4px 14px;
-  font-size: 0.78rem; color: var(--lc-muted);
+.lc-bottom { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+.lc-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lc-items li { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; min-width: 0; }
+.lc-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-qty {
+  flex-shrink: 0; font-weight: 700; font-size: 0.78rem; color: var(--lc-muted);
+  padding: 1px 7px; border-radius: 6px; background: var(--color-surface-alt, rgba(0,0,0,.04));
 }
-.loan-card-foot span { display: inline-flex; align-items: center; gap: 4px; }
-.loan-card--overdue .loan-card-foot span:nth-child(2) { color: var(--lc-tone); font-weight: 600; }
-.loan-card-by { margin-left: auto; }
+.lc-missing { color: #d49a1e; font-weight: 600; font-size: 0.74rem; white-space: nowrap; }
+.lc-items li.done { color: var(--lc-muted); }
+.lc-items li.done .lc-item-name { text-decoration: line-through; }
+.lc-ok { color: #2f9d68; flex-shrink: 0; }
+.lc-muted { color: var(--lc-muted); font-size: 0.8rem !important; }
+.lc-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.76rem; color: var(--lc-muted); }
+.lc-foot span { display: inline-flex; align-items: center; gap: 4px; }
 
 /* Selector Tarjetas / Tabla */
 .view-switch { display: inline-flex; border: 1px solid var(--color-border); border-radius: 20px; overflow: hidden; }
@@ -106,3 +117,6 @@ button.loan-card:focus-visible { outline: 2px solid var(--lc-tone); outline-offs
 .loan-group--soon .loan-group-count { background: #fdf3dc; color: #b7791f; }
 .loan-group-body { padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .loan-group-more { display: flex; gap: 8px; flex-wrap: wrap; }
+.lc-folio { white-space: nowrap; flex-shrink: 0; }
+/* Dentro de un recuadro blanco, las muescas toman el color del recuadro */
+.sdash-section .loan-card { --lc-bg: var(--c-white, var(--color-surface)); }
