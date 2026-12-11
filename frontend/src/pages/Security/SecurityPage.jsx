@@ -100,15 +100,15 @@ export default function SecurityPage() {
             {data.rows.map((e) => (
               <Fragment key={e.id}>
                 <tr onClick={() => setOpen(open === e.id ? null : e.id)} className={`sec-row${open === e.id ? ' open' : ''}`}>
-                  <td className="nowrap">{formatDate(e.created_at)}</td>
-                  <td>
+                  <td className="nowrap sec-c-date">{formatDate(e.created_at)}</td>
+                  <td className="sec-c-what">
                     <strong>{e.label}</strong>
                     {e.veredicto?.normal !== undefined && (
                       <small className={`sec-verdict-tag ${e.veredicto.normal ? 'ok' : 'bad'}`}>{e.veredicto.normal ? 'Normal' : 'Fuera de lo normal'}</small>
                     )}
                   </td>
-                  <td><span className={`sec-sev sev-${e.severity}`}>{SEVERITY[e.severity] || e.severity}</span></td>
-                  <td className="nowrap">
+                  <td className="sec-c-sev"><span className={`sec-sev sev-${e.severity}`}>{SEVERITY[e.severity] || e.severity}</span></td>
+                  <td className="nowrap sec-c-from">
                     {e.ip || '—'}
                     <small>{e.data?.red}{e.data?.navegador ? ` · ${e.data.navegador}` : ''}</small>
                   </td>

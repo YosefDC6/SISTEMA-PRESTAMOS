@@ -144,6 +144,7 @@ function Heatmap({ rows }) {
   const max = Math.max(1, ...rows.map((r) => r.loans));
   const level = (n) => (n === 0 ? 0 : Math.min(5, Math.ceil((n / max) * 5)));
   return (
+    <div className="heat-scroll">
     <div className="heat" style={{ '--cols': hs.length }} onMouseLeave={() => setHover(null)}>
       <span />
       {hs.map((h) => <span key={h} className="heat-h">{h % 2 === 0 ? h : ''}</span>)}
@@ -154,6 +155,7 @@ function Heatmap({ rows }) {
             const n = m.get(`${d}-${h}`) || 0;
             return (
               <span key={h} className={`heat-cell l${level(n)}`} tabIndex={0}
+                onClick={() => setHover({ d, h, n })}
                 onMouseEnter={() => setHover({ d, h, n })} onFocus={() => setHover({ d, h, n })}
                 aria-label={`${DOW[d - 1]} ${h}:00, ${n} préstamos`} />
             );
@@ -161,8 +163,9 @@ function Heatmap({ rows }) {
         </div>
       ))}
       <p className="heat-read" aria-live="polite">
-        {hover ? <><strong>{DOW[hover.d - 1]} de {hover.h}:00 a {hover.h + 1}:00</strong> · {hover.n} préstamos</> : 'Pasa el mouse sobre un cuadro para ver cuántos.'}
+        {hover ? <><strong>{DOW[hover.d - 1]} de {hover.h}:00 a {hover.h + 1}:00</strong> · {hover.n} préstamos</> : 'Pasa el mouse o toca un cuadro para ver cuántos.'}
       </p>
+    </div>
     </div>
   );
 }

@@ -192,8 +192,8 @@ export const SECTION_HELP = {
   },
   '/backup': {
     menu: 'Respaldar la base de datos',
-    what: 'Descarga una copia de toda la información del sistema por si algo falla con la computadora.',
-    steps: ['Dale "Generar y descargar copia cifrada" al menos una vez por semana y elige una clave; anótala, sin ella no se puede restaurar.', 'Guarda el archivo fuera de la computadora del laboratorio (USB o nube).'],
+    what: 'Copias de toda la información del sistema por si algo falla con la computadora. Arriba ves si está todo respaldado y qué días hubo copia.',
+    steps: ['Revisa la franja de arriba: verde es que hay copia reciente. Si sale en amarillo o rojo, dale "Hacer copia ahora".', 'Una vez por semana dale "Descargar copia con clave", elige una clave y anótala: sin ella no se puede restaurar.', 'Guarda el archivo fuera de la computadora del laboratorio (USB o nube).'],
     tips: ['Un respaldo tiene datos personales de los alumnos: guárdalo en un lugar seguro.'],
   },
   '/security': {

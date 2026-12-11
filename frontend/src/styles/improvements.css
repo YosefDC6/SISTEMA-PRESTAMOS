@@ -98,8 +98,9 @@ body { overflow-wrap: break-word; }
 .page-title, .page-subtitle { overflow-wrap: anywhere; }
 .modal-title { min-width: 0; overflow-wrap: anywhere; padding-right: 8px; }
 
-/* Etiquetas de estado: si no caben, ajustan en vez de salirse */
-.badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.3; }
+/* Etiquetas de estado: siempre en una línea (antes se partían letra por letra
+   en columnas angostas: «Dis/po/ni/ble»). Si de plano no caben, se recortan con «…». */
+.badge { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; flex-shrink: 0; }
 
 /* Botones con texto largo en pantallas chicas */
 .btn { max-width: 100%; white-space: normal; text-align: center; }
@@ -129,3 +130,37 @@ select.form-input { text-overflow: ellipsis; }
 .dash-card > .reports-panel { padding: 16px 20px 20px; }
 .reports-panel .report-btn { min-width: 0; }
 .report-btn--main { border-color: var(--color-primary); background: var(--color-primary-bg); }
+
+/* ── Celular ───────────────────────────────────────────────────────────────
+   Tablas que se desplazan hacia los lados: una sombra en la orilla avisa que
+   hay más columnas (antes parecía que la tabla estaba cortada). La sombra se
+   va sola al llegar al final. */
+.inv-table-wrap {
+  background:
+    linear-gradient(to right, var(--color-surface) 30%, transparent) left center / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--color-surface) 30%, transparent) right center / 36px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, .16), transparent) left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, .16), transparent) right center / 14px 100% no-repeat scroll,
+    var(--color-surface);
+}
+.inv-table td .badge, .inv-table td .btn { white-space: nowrap; }
+
+/* Filtros en botones juntos (Todo / Sin contar / Faltan…, estados de pedidos):
+   en una línea, y si no caben se deslizan con el dedo en vez de partir palabras. */
+.inv-lend-filter, .orders-status-tabs, .users-tabs {
+  max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.inv-lend-filter::-webkit-scrollbar, .orders-status-tabs::-webkit-scrollbar, .users-tabs::-webkit-scrollbar { display: none; }
+.inv-lend-filter > button, .orders-status-tabs > button, .users-tabs > button { white-space: nowrap; flex-shrink: 0; }
+.counts-filters { flex-wrap: nowrap !important; }
+
+/* Mapa de horas (Uso): se desliza dentro de su tarjeta */
+.heat-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px 4px; }
+.heat-scroll .heat { min-width: 560px; }
+.heat-scroll .heat-read { position: sticky; left: 0; max-width: calc(100vw - 96px); }
+
+@media (max-width: 600px) {
+  /* Avisos con botón (Inicio): el botón baja a su propia línea */
+  .reset-alert-banner { flex-direction: column; align-items: stretch; }
+  .reset-alert-banner > .btn { align-self: flex-start; white-space: nowrap; }
+}

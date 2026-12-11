@@ -41,3 +41,27 @@
 /* La etiqueta del veredicto no se estira como los demás <small> de la tabla */
 .sec-table td small.sec-verdict-tag { display: table; margin: 5px 0 0; }
 .sec-table th { white-space: nowrap; }
+
+.sec-c-from small { white-space: normal; }
+
+/* Celular: cada evento es una tarjeta en vez de una fila de 5 columnas */
+@media (max-width: 720px) {
+  .sec-table thead { display: none; }
+  .sec-table, .sec-table tbody { display: block; }
+  .sec-table tr.sec-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px;
+    padding: 14px 16px; border-bottom: 1px solid var(--color-border, #eee);
+  }
+  .sec-table tr.sec-row > td { display: block; padding: 0; border: 0; font-size: .86rem; }
+  .sec-table .sec-c-what { grid-column: 1; grid-row: 1; }
+  .sec-table .sec-c-sev { grid-column: 2; grid-row: 1; }
+  .sec-table .sec-c-date { grid-column: 1 / -1; grid-row: 2; color: var(--color-text-muted); font-size: .78rem; }
+  .sec-table .sec-c-from { grid-column: 1 / -1; white-space: normal; }
+  .sec-table .sec-detail { grid-column: 1 / -1; color: var(--color-text-muted); }
+  .sec-table td small.sec-verdict-tag { display: inline-block; margin: 0 0 0 8px; vertical-align: 1px; }
+  .sec-table tr.sec-expand { display: block; }
+  .sec-table tr.sec-expand > td { display: block; padding: 12px !important; }
+  .sec-facts { grid-template-columns: 1fr 1fr !important; }
+  .sec-table .sec-empty { display: block; }
+  .sec-table tr:has(> .sec-empty) { display: block; }
+}

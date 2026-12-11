@@ -202,7 +202,7 @@ async function autoInfo() {
     encrypted: !!cfg.password,
     count: files.length,
     totalSize: files.reduce((a, f) => a + f.size, 0),
-    files: files.slice(0, 10),
+    files: files.slice(0, 60),
     // El último fallo solo importa si es más nuevo que la última copia buena
     lastError: lastFail && (!files[0] || new Date(lastFail.created_at) > new Date(files[0].created_at)) ? lastFail : null,
   };
