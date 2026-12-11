@@ -330,3 +330,24 @@
 .backup-key-intro { display: flex; gap: 10px; align-items: flex-start; background: var(--color-primary-light, #fff4d6); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: .86rem; }
 .backup-key-intro svg { flex-shrink: 0; color: var(--color-primary); margin-top: 2px; }
 .backup-key-intro p { margin: 0; line-height: 1.45; }
+
+/* ── Copias automáticas ───────────────────────────────────── */
+.auto-card { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 14px; }
+.auto-head { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.auto-head-text { flex: 1 1 360px; min-width: 0; }
+.auto-head-text .backup-section-title { margin: 0 0 4px; text-align: left; }
+.auto-head-text .backup-description { margin: 0; text-align: left; }
+.auto-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--color-bg-subtle, rgba(0,0,0,.05)); color: var(--color-text-muted); }
+.auto-icon.is-on { background: color-mix(in srgb, var(--color-primary) 12%, transparent); color: var(--color-primary); }
+.auto-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 24px;
+  padding: 14px 16px; border-radius: 12px; background: var(--color-bg-subtle, rgba(0,0,0,.03)); }
+.auto-facts > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.auto-path { font-size: 12.5px; word-break: break-all; }
+.auto-lock { display: inline-flex; align-items: center; gap: 6px; }
+.auto-files { border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; }
+.auto-file { display: grid; grid-template-columns: 1fr auto 90px; gap: 16px; align-items: center; padding: 9px 14px; font-size: 13px; }
+.auto-file + .auto-file { border-top: 1px solid var(--color-border); }
+.auto-file code { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auto-file-age { color: var(--color-text-muted); text-align: right; }
+@media (max-width: 600px) { .auto-file { grid-template-columns: 1fr auto; } .auto-file-age { display: none; } }

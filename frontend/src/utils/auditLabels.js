@@ -12,7 +12,7 @@ export const ACTION_LABELS = {
   student_register: 'Registro de estudiante', activate_student: 'Estudiante activado',
   deactivate_student: 'Estudiante desactivado', request_reset_password: 'Solicitud de contraseña',
   reset_student_password: 'Contraseña de estudiante restablecida', export_report: 'Reporte descargado',
-  BACKUP_DB: 'Respaldo generado', update_profile: 'Perfil actualizado',
+  BACKUP_DB: 'Respaldo generado', BACKUP_DB_AUTO: 'Copia automática guardada', BACKUP_DB_AUTO_FAILED: 'Copia automática falló', update_profile: 'Perfil actualizado',
   admin_reset_own_password: 'Contraseña propia restablecida',
   import_items: 'Inventario de préstamos importado', create_asset: 'Registro agregado al inventario general',
   update_asset: 'Registro del inventario general editado', delete_asset: 'Registro del inventario general eliminado',

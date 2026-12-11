@@ -97,6 +97,21 @@ export default function Dashboard() {
         </div>
       )}
 
+      {isAdmin && (() => {
+        // Aviso si hace 3 días o más que no se hace copia de seguridad
+        const d = stats.last_backup_at ? Math.floor((Date.now() - new Date(stats.last_backup_at).getTime()) / 86400000) : null;
+        if (d !== null && d < 3) return null;
+        return (
+          <div className="alert-banner alert-banner--warning">
+            <span className="alert-banner-content">
+              <AlertTriangle size={18} />
+              <span>{d === null ? <strong>Aún no hay ninguna copia de seguridad.</strong> : <><strong>Hace {d} días</strong> que no se hace una copia de seguridad.</>}</span>
+            </span>
+            <button className="btn btn-secondary btn-sm" onClick={() => navigate('/backup')}>Ir a copias</button>
+          </div>
+        );
+      })()}
+
       {isAdmin && stats.pending_resets > 0 && (
         <div className="reset-alert-banner">
           <div className="reset-alert-content">

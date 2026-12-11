@@ -397,6 +397,39 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   (la etiqueta de estado solo aparece cuando agrega algo, como "Devolución parcial").
 - Aviso del alumno sin punto doble ("02:22 a.m..").
 
+## Fotos adjuntas que se pueden quitar
+
+- En **Solicitudes en papel** y en el detalle de un préstamo, la foto de la hoja tiene **Quitar foto**
+  (por si se subió la equivocada). Queda registrado en el historial.
+- En el inventario, la foto de un artículo se puede quitar aunque ya no esté marcado como «Se presta».
+
+## Visor del Excel a pantalla completa
+
+- Al importar, **Ver mi archivo** abre el Excel en toda la pantalla con zoom (80 %–180 %, se recuerda).
+  `Esc` cierra solo el visor, no la importación.
+
+## Conteo físico del inventario
+
+- Nueva sección **Inventario → Conteo**. Se empieza un conteo (todo o una categoría) y se escanean las
+  etiquetas con el lector, se escribe el código o se toma **foto** de la etiqueta en el celular.
+  Cada escaneo suma uno; también se puede corregir la cantidad a mano.
+- «Debería haber» = lo que está en el laboratorio (disponible + en revisión + dañado), sin lo prestado.
+- Filtros: sin contar, faltan, sobran, cuadran. Se puede descargar para Excel.
+- Al **terminar**, lo que no se contó queda en 0 y el conteo se guarda tal cual. Un admin puede
+  **Ajustar inventario** una sola vez para que las cantidades queden como se contaron.
+- Solo puede haber un conteo abierto a la vez. Migración `017_conteo_fisico` (se aplica sola).
+
+## Copias de seguridad automáticas
+
+- El servidor guarda una copia completa **cada día** en `backend/respaldos/` (o la carpeta de `BACKUP_DIR`)
+  y conserva las últimas 30 (`BACKUP_KEEP`). Si el servidor estuvo apagado a la hora (`BACKUP_HOUR`, 2:00),
+  la hace al encenderlo. También copia las fotos nuevas a `respaldos/fotos/`.
+- Con `BACKUP_PASSWORD` en el `.env` salen cifradas; si no, como `.sql` normal.
+- En **Copia de seguridad** se ven las copias guardadas y hay un botón **Hacer copia ahora**.
+- En **Inicio**, el admin ve un aviso si llevan 3 días o más sin copia.
+- Restaurar: `psql -U postgres -d lab_inventory -f respaldo-auto-….sql` (si está cifrada, primero
+  `npm run descifrar-respaldo -- archivo.sql.cifrado`).
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

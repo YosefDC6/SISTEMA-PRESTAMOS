@@ -8,7 +8,10 @@ import {
   Server,
   Clock,
   Layers,
-  KeyRound
+  KeyRound,
+  FolderClock,
+  RefreshCw,
+  Lock
 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 import { backupAPI } from '../../api/backup';
@@ -44,6 +47,20 @@ export default function Backup() {
   useEffect(() => {
     loadInfo();
   }, [loadInfo]);
+
+  // Copias automáticas en la carpeta del servidor
+  const [autoRunning, setAutoRunning] = useState(false);
+  const [autoMsg, setAutoMsg] = useState(null);
+  const runAuto = async () => {
+    setAutoRunning(true); setAutoMsg(null);
+    try {
+      const r = await backupAPI.runAuto();
+      setInfo((i) => ({ ...i, auto: r.auto, lastBackup: new Date().toISOString() }));
+      setAutoMsg({ ok: true, text: `Copia guardada: ${r.name}` });
+    } catch (err) {
+      setAutoMsg({ ok: false, text: err?.error || 'No se pudo hacer la copia.' });
+    } finally { setAutoRunning(false); }
+  };
 
   const openKey = () => { setKeyForm({ password: '', confirm: '' }); setKeyError(''); setKeyOpen(true); };
 
@@ -114,6 +131,7 @@ export default function Backup() {
         </div>
       ) : (
         <div className="backup-grid">
+          <AutoBackupCard auto={info?.auto} running={autoRunning} msg={autoMsg} onRun={runAuto} formatDate={formatDate} />
           <div className="backup-card main-card">
             <div className="database-visual-wrapper">
               <div className={`database-pulse-circle ${downloading ? 'pulse-active' : ''}`}>
@@ -233,6 +251,74 @@ export default function Backup() {
           <p className="form-hint">Te pediremos también tu contraseña de usuario para confirmar que eres tú.</p>
         </form>
       </Modal>
+    </div>
+  );
+}
+
+const fmtSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const daysAgo = (iso) => Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+
+function AutoBackupCard({ auto, running, msg, onRun, formatDate }) {
+  if (!auto) return null;
+  const last = auto.files?.[0];
+  const hour = `${String(auto.hour).padStart(2, '0')}:00`;
+  return (
+    <div className="backup-card auto-card">
+      <div className="auto-head">
+        <span className={`auto-icon ${auto.enabled ? 'is-on' : ''}`}><FolderClock size={22} /></span>
+        <div className="auto-head-text">
+          <h2 className="backup-section-title">Copias automáticas</h2>
+          <p className="backup-description">
+            {auto.enabled
+              ? <>El servidor guarda una copia completa cada día (a partir de las {hour}, o al encenderlo si ese día no se hizo) y se queda con las últimas {auto.keep}. También copia las fotos nuevas.</>
+              : <>Están apagadas (<code>AUTO_BACKUP=off</code> en el <code>.env</code>). Puedes hacer una copia a la carpeta con el botón.</>}
+          </p>
+        </div>
+        <Button variant="secondary" onClick={onRun} loading={running} icon={<RefreshCw size={16} />}>
+          {running ? 'Guardando…' : 'Hacer copia ahora'}
+        </Button>
+      </div>
+
+      {auto.lastError && (
+        <div className="backup-error-alert">
+          <AlertCircle size={18} className="error-icon" />
+          <span>La última copia automática falló ({formatDate(auto.lastError.created_at)}): {auto.lastError.error}</span>
+        </div>
+      )}
+      {msg && (
+        <div className={msg.ok ? 'backup-success-alert' : 'backup-error-alert'}>
+          {msg.ok ? <CheckCircle2 size={18} className="success-icon" /> : <AlertCircle size={18} className="error-icon" />}
+          <span>{msg.text}</span>
+        </div>
+      )}
+
+      <div className="auto-facts">
+        <div><span className="info-label">Carpeta en el servidor</span><code className="auto-path">{auto.dir}</code></div>
+        <div><span className="info-label">Última copia</span><span className="info-value">{last ? formatDate(last.created_at) : 'Todavía ninguna'}</span></div>
+        <div><span className="info-label">Guardadas</span><span className="info-value">{auto.count} · {fmtSize(auto.totalSize || 0)}</span></div>
+        <div>
+          <span className="info-label">Protección</span>
+          <span className="info-value auto-lock">
+            <Lock size={14} /> {auto.encrypted ? 'Cifradas con BACKUP_PASSWORD' : 'Sin cifrar (.sql)'}
+          </span>
+        </div>
+      </div>
+
+      {auto.files?.length > 0 && (
+        <div className="auto-files">
+          {auto.files.map((f) => (
+            <div key={f.name} className="auto-file">
+              <code>{f.name}</code>
+              <span>{fmtSize(f.size)}</span>
+              <span className="auto-file-age">{daysAgo(f.created_at) === 0 ? 'hoy' : daysAgo(f.created_at) === 1 ? 'ayer' : `hace ${daysAgo(f.created_at)} días`}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="form-hint" style={{ marginTop: 12 }}>
+        Para restaurar una: {auto.encrypted ? <>primero <code>npm run descifrar-respaldo -- archivo.sql.cifrado</code>, luego </> : null}
+        <code>psql -U postgres -d lab_inventory -f archivo.sql</code>. Si puedes, cambia <code>BACKUP_DIR</code> a otro disco o una USB: si falla el disco del servidor, las copias se salvan.
+      </p>
     </div>
   );
 }

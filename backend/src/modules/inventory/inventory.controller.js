@@ -472,9 +472,18 @@ export const getDashboardStats = async (req, res, next) => {
       `SELECT COUNT(*)::int AS count FROM students WHERE status = 'pending'`
     )).rows[0].count;
 
+    // Para avisar en Inicio si hace días que no hay copia de seguridad
+    let lastBackupAt = null;
+    if (req.user.role === 'admin') {
+      lastBackupAt = (await pool.query(
+        `SELECT MAX(created_at) AS at FROM audit_log WHERE action IN ('BACKUP_DB', 'BACKUP_DB_AUTO')`
+      )).rows[0].at;
+    }
+
     res.json({
       stats: {
         ...stats,
+        last_backup_at: lastBackupAt,
         active_loans: loanCounts.open_loans,
         overdue_loans: loanCounts.overdue_loans,
         pending_orders: pendingOrders,

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { logAudit } from '../../utils/auditHelper.js';
 import { badRequest } from '../../utils/http.js';
 import { createBackupCipher } from '../../utils/backupCrypto.js';
+import { config as autoConfig, listAutoBackups, runAutoBackup } from './autoBackup.service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -54,33 +55,18 @@ function sqlValue(val) {
  * Nota: las imágenes guardadas en disco (carpeta uploads/) no van en este archivo;
  * respáldala aparte.
  */
-export const generateBackup = async (req, res, next) => {
-  const password = String(req.body?.password || '');
-  if (password.length < 8) return next(badRequest('Escribe una clave de al menos 8 caracteres para proteger la copia.'));
-  if (password !== String(req.body?.password_confirm || '')) return next(badRequest('Las dos claves no coinciden.'));
-  const client = await pool.connect();
-  let started = false;
-  let out = null;
+/**
+ * Escribe el respaldo completo (estructura + datos) en "out" ({ write, end }).
+ * Lo usan la descarga desde la app y el respaldo automático.
+ */
+export async function writeBackup(client, out, who = 'admin') {
+  // Fotografía consistente de todas las tablas
+  await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
   try {
-    // Fotografía consistente de todas las tablas
-    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-
     const schemaSql = await fs.readFile(path.join(__dirname, '../../db/schema.sql'), 'utf-8');
-
-    const dateStr = new Date().toISOString().slice(0, 10);
-    res.setHeader('Content-Type', 'application/octet-stream');
-    res.setHeader('Content-Disposition', `attachment; filename="respaldo-inventario-${dateStr}.sql.cifrado"`);
-    started = true;
-    // Todo lo que se escribe pasa por el cifrado; al final va la etiqueta de integridad
-    const { header, cipher } = createBackupCipher(password);
-    res.write(header);
-    cipher.on('data', (chunk) => res.write(chunk));
-    cipher.on('end', () => res.end(cipher.getAuthTag()));
-    out = { write: (s) => cipher.write(s), end: () => cipher.end() };
-
     out.write(`-- ============================================================\n`);
     out.write(`-- RESPALDO COMPLETO DE BASE DE DATOS - LABORATORIO DE REDES\n`);
-    out.write(`-- Generado por: ${req.user?.username || 'admin'} (${req.user?.role || 'admin'})\n`);
+    out.write(`-- Generado por: ${who}\n`);
     out.write(`-- Fecha: ${new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })}\n`);
     out.write(`-- Las imágenes (carpeta uploads/) se respaldan por separado.\n`);
     out.write(`-- ============================================================\n\n`);
@@ -117,18 +103,38 @@ export const generateBackup = async (req, res, next) => {
       out.write(`\n`);
     }
     out.write(`COMMIT;\n`);
-
     await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  }
+}
+
+export const generateBackup = async (req, res, next) => {
+  const password = String(req.body?.password || '');
+  if (password.length < 8) return next(badRequest('Escribe una clave de al menos 8 caracteres para proteger la copia.'));
+  if (password !== String(req.body?.password_confirm || '')) return next(badRequest('Las dos claves no coinciden.'));
+  const client = await pool.connect();
+  let out = null;
+  try {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="respaldo-inventario-${dateStr}.sql.cifrado"`);
+    // Todo lo que se escribe pasa por el cifrado; al final va la etiqueta de integridad
+    const { header, cipher } = createBackupCipher(password);
+    res.write(header);
+    cipher.on('data', (chunk) => res.write(chunk));
+    cipher.on('end', () => res.end(cipher.getAuthTag()));
+    out = { write: (s) => cipher.write(s), end: () => cipher.end() };
+
+    await writeBackup(client, out, `${req.user?.username || 'admin'} (${req.user?.role || 'admin'})`);
     await logAudit(req.user?.id, 'BACKUP_DB', 'database', null, {
       username: req.user?.username,
       timestamp: new Date().toISOString()
     });
     out.end();
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {});
-    if (started && !out) {
-      res.end();
-    } else if (started) {
+    if (out) {
       // Ya se enviaron cabeceras: se marca el archivo como incompleto y se corta.
       out.write(`\n-- ERROR: el respaldo quedó incompleto (${err.message}). No lo uses.\nROLLBACK;\n`);
       out.end();
@@ -146,7 +152,7 @@ export const generateBackup = async (req, res, next) => {
 export const getBackupInfo = async (req, res, next) => {
   try {
     const lastBackupQuery = await pool.query(
-      `SELECT created_at FROM audit_log WHERE action = 'BACKUP_DB' ORDER BY created_at DESC LIMIT 1`
+      `SELECT created_at FROM audit_log WHERE action IN ('BACKUP_DB', 'BACKUP_DB_AUTO') ORDER BY created_at DESC LIMIT 1`
     );
     const lastBackup = lastBackupQuery.rows[0]?.created_at || null;
 
@@ -165,10 +171,43 @@ export const getBackupInfo = async (req, res, next) => {
       host: process.env.DB_HOST || 'localhost',
       lastBackup,
       tableCount: stats.length,
+      auto: await autoInfo(),
       totalRows,
       stats
     });
   } catch (err) {
+    next(err);
+  }
+};
+
+async function autoInfo() {
+  const cfg = autoConfig();
+  const files = await listAutoBackups(cfg.dir);
+  const fail = await pool.query(
+    `SELECT created_at, detail->>'error' AS error FROM audit_log
+      WHERE action = 'BACKUP_DB_AUTO_FAILED' ORDER BY created_at DESC LIMIT 1`);
+  const lastFail = fail.rows[0] || null;
+  return {
+    enabled: cfg.enabled,
+    dir: cfg.dir,
+    keep: cfg.keep,
+    hour: cfg.hour,
+    encrypted: !!cfg.password,
+    count: files.length,
+    totalSize: files.reduce((a, f) => a + f.size, 0),
+    files: files.slice(0, 10),
+    // El último fallo solo importa si es más nuevo que la última copia buena
+    lastError: lastFail && (!files[0] || new Date(lastFail.created_at) > new Date(files[0].created_at)) ? lastFail : null,
+  };
+}
+
+/** Hace la copia automática en este momento (botón "Hacer copia ahora"). */
+export const runAutoBackupNow = async (req, res, next) => {
+  try {
+    const r = await runAutoBackup({ who: `${req.user?.username || 'admin'} (botón)` });
+    res.json({ ...r, auto: await autoInfo() });
+  } catch (err) {
+    if (/Ya se está/.test(err.message)) return next(badRequest(err.message));
     next(err);
   }
 };

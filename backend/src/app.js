@@ -38,6 +38,7 @@ import countsRoutes from './modules/counts/counts.routes.js';
 import { authenticate } from './middleware/authenticate.js';
 import { authorize } from './middleware/authorize.js';
 import { startNotifications } from './modules/notifications/notifications.service.js';
+import { startAutoBackup } from './modules/backup/autoBackup.service.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -345,6 +346,7 @@ async function start() {
   const server = app.listen(PORT, HOST, () => {
     // Revisión periódica de avisos para la campana del panel
     startNotifications();
+    startAutoBackup();
     console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
     if (!HAY_FRONTEND) console.log('⚠️  No se encontró frontend/dist: usa "npm start" desde la carpeta principal para compilar la página.');
     if (ABIERTO_A_RED) {
