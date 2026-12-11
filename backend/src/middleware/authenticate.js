@@ -1,6 +1,8 @@
 import pool from '../config/db.js';
 import { logSecurityEvent, onceEvery, ipOf } from '../utils/securityEvents.js';
-import { extractBearer, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
+import { verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
+import { tokenFrom, setSessionCookie, clearSessionCookie, shouldRenew } from '../utils/sessionCookie.js';
+import { checkStaffSession, renewStaffSession } from '../modules/auth/staffSessions.js';
 import { checkRequestDevice } from '../modules/devices/devices.service.js';
 import { browserTag, deviceNameFromUA, devicesEnabled, devtoolsLike } from '../utils/devices.js';
 import { staffNeedsHttps, httpsUrlFor } from '../utils/secure.js';
@@ -17,8 +19,8 @@ export const authenticate = async (req, res, next) => {
   // El panel del personal solo funciona por https (salvo en la PC del servidor)
   if (staffNeedsHttps(req))
     return res.status(403).json({ error: 'El panel del personal solo funciona con conexión segura (https).', code: 'HTTPS_REQUIRED', https_url: httpsUrlFor(req) });
-  const token = extractBearer(req);
-  if (!token) return res.status(401).json({ error: 'Token de autenticación requerido.' });
+  const token = tokenFrom(req, 'staff');
+  if (!token) return clearSessionCookie(res, 'staff'), res.status(401).json({ error: 'Inicia sesión para continuar.' });
 
   let decoded;
   try {
@@ -28,7 +30,8 @@ export const authenticate = async (req, res, next) => {
     if (err?.name !== 'TokenExpiredError' && onceEvery(`token:${ipOf(req)}`)) {
       logSecurityEvent(req, { type: 'token_invalido', severity: 'media', detail: 'Llegó una sesión con firma inválida o alterada' });
     }
-    return res.status(401).json({ error: 'Token inválido o expirado.' });
+    clearSessionCookie(res, 'staff');
+    return res.status(401).json({ error: 'Tu sesión terminó. Vuelve a iniciar sesión.' });
   }
 
   try {
@@ -38,11 +41,11 @@ export const authenticate = async (req, res, next) => {
     );
     const u = r.rows[0];
     if (!u || u.status !== 'active')
-      return res.status(401).json({ error: 'La cuenta no está activa.' });
+      return clearSessionCookie(res, 'staff'), res.status(401).json({ error: 'La cuenta no está activa.' });
     if (!tokenMatchesPassword(decoded, u.password_hash))
-      return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
+      return clearSessionCookie(res, 'staff'), res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
     const deviceError = await checkRequestDevice(req, decoded);
-    if (deviceError) return res.status(401).json({ error: deviceError, code: 'DEVICE' });
+    if (deviceError) return clearSessionCookie(res, 'staff'), res.status(401).json({ error: deviceError, code: 'DEVICE' });
     // La sesión vale en el navegador donde se abrió (como en Kozmok):
     //  - actualizaciones del navegador: no cuentan (browserTag ignora la versión)
     //  - modo celular de F12 en el mismo equipo autorizado o la misma red: se acepta y se anota (baja)
@@ -59,11 +62,16 @@ export const authenticate = async (req, res, next) => {
       } else {
         logSecurityEvent(req, { type: 'sesion_robada', severity: 'alta', userId: u.id,
           detail: `Una sesión de «${decoded.username}» llegó desde otro navegador (${deviceNameFromUA(ua)}); se rechazó` });
-        return res.status(401).json({ error: 'Por seguridad, vuelve a iniciar sesión en este equipo.' });
+        return clearSessionCookie(res, 'staff'), res.status(401).json({ error: 'Por seguridad, vuelve a iniciar sesión en este equipo.' });
       }
     }
-    req.session = { remember: !!decoded.rem, dev: decoded.dev ?? null, ub: decoded.ub ?? null, lip: decoded.lip ?? null };
+    // Sesión cerrada (cerrar sesión, contraseña cambiada) o por inactividad
+    const sessionError = await checkStaffSession(req, decoded);
+    if (sessionError) { clearSessionCookie(res, 'staff'); return res.status(401).json({ error: sessionError }); }
+    req.session = { remember: !!decoded.rem, dev: decoded.dev ?? null, ub: decoded.ub ?? null, lip: decoded.lip ?? null, sid: decoded.sid ?? null };
     req.user = { id: u.id, username: u.username, full_name: u.full_name, role: u.role };
+    // Renovación sola mientras se usa: así no vence a media jornada
+    if (shouldRenew(decoded)) setSessionCookie(res, 'staff', await renewStaffSession(u, req.session), req.session.remember);
     next();
   } catch (err) {
     next(err);

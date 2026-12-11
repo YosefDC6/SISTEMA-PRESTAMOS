@@ -15,7 +15,7 @@ const TABS = [
 ];
 
 export default function ProfileModal({ open, onClose }) {
-  const { user, isAdmin, updateUser, updateToken } = useAuth();
+  const { user, isAdmin, updateUser } = useAuth();
   const [activeTab, setActiveTab] = useState('profile');
 
   // --- PERFIL ---
@@ -108,11 +108,10 @@ export default function ProfileModal({ open, onClose }) {
     if (problem) { setPwdError(problem); return; }
     setPwdLoading(true); setPwdError(''); setPwdSuccess(false);
     try {
-      // El servidor cierra las sesiones de otros equipos y manda un token nuevo para esta
-      const res = (isAdmin && !currentPwd)
+      // El servidor cierra las sesiones de otros equipos y renueva la cookie de esta
+      (isAdmin && !currentPwd)
         ? await authAPI.adminResetOwnPassword(newPwd, confirmPwd) // admin sin contraseña actual → reset propio
         : await authAPI.changePassword(currentPwd, newPwd);
-      updateToken(res?.token);
       setPwdSuccess(true);
       setCurrentPwd(''); setNewPwd(''); setConfirmPwd('');
       setTimeout(() => setPwdSuccess(false), 3000);

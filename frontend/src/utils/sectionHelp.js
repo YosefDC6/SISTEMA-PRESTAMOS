@@ -197,15 +197,15 @@ export const SECTION_HELP = {
     tips: ['Un respaldo tiene datos personales de los alumnos: guárdalo en un lugar seguro.'],
   },
   '/security': {
-    menu: 'Ataques detectados',
-    what: 'Bitácora de seguridad: aquí aparece cada intento de ataque que el sistema detectó (inyección SQL, código en formularios, peticiones desde otros sitios, contraseñas adivinadas, exceso de peticiones o sesiones falsas).',
+    menu: 'Eventos de seguridad',
+    what: 'Bitácora de seguridad: aquí aparece lo que el sistema detectó, desde intentos de ataque (inyección SQL, código en formularios, contraseñas adivinadas, sesiones copiadas) hasta cosas normales como sesiones cerradas por inactividad. Cada evento dice si es normal o no.',
     steps: [
       'Arriba ves cuántos hubo por tipo; da clic en uno para filtrar.',
-      'Da clic en una fila para ver la ruta y la cuenta involucrada.',
+      'Da clic en una fila para ver el veredicto: si es normal, qué significa y qué hacer.',
       'Los de severidad alta también llegan a la campana.',
     ],
     tips: [
-      'Todos se bloquean solos: la página es para saber qué pasó y desde qué equipo (IP).',
+      'Los marcados «Normal» no requieren nada. Los «Fuera de lo normal» se bloquean solos; la página es para saber qué pasó y desde qué equipo (IP).',
       'Si una misma IP aparece muchas veces, ubica ese equipo en el laboratorio.',
     ],
   },

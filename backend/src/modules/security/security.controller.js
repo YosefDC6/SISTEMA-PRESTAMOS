@@ -1,6 +1,6 @@
 import pool from '../../config/db.js';
 import { toPositiveInt, toNonNegativeInt } from '../../utils/http.js';
-import { EVENT_LABELS, SEVERITIES } from '../../utils/securityEvents.js';
+import { EVENT_LABELS, SEVERITIES, VERDICTS } from '../../utils/securityEvents.js';
 
 /** GET /api/security/events?severity=&type=&days=&limit=&offset= */
 export const listEvents = async (req, res, next) => {
@@ -24,7 +24,11 @@ export const listEvents = async (req, res, next) => {
        LEFT JOIN students s ON s.id = e.student_id
        ${where} ORDER BY e.created_at DESC LIMIT ${limit} OFFSET ${offset}`, params)).rows;
     res.set('X-Total-Count', String(total));
-    res.json(rows.map((r) => ({ ...r, label: EVENT_LABELS[r.type] || r.type })));
+    // Los eventos de antes del veredicto lo toman de su tipo
+    res.json(rows.map((r) => ({
+      ...r, label: EVENT_LABELS[r.type] || r.type,
+      veredicto: { ...(VERDICTS[r.type] || {}), ...(r.data?.veredicto || {}) },
+    })));
   } catch (err) { next(err); }
 };
 
@@ -41,7 +45,7 @@ export const summary = async (req, res, next) => {
        GROUP BY type ORDER BY month DESC`);
     res.json({
       types: Object.entries(EVENT_LABELS).map(([type, label]) => ({ type, label })),
-      counts: r.rows.map((x) => ({ ...x, label: EVENT_LABELS[x.type] || x.type })),
+      counts: r.rows.map((x) => ({ ...x, label: EVENT_LABELS[x.type] || x.type, normal: !!VERDICTS[x.type]?.normal })),
     });
   } catch (err) { next(err); }
 };

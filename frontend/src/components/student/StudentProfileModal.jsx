@@ -8,7 +8,7 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { useAuth } from '../../context/AuthContext';
 import { studentsAPI } from '../../api/students';
-import { saveToken, isRemembered } from '../../utils/session';
+import { isRemembered } from '../../utils/session';
 import './StudentProfile.css';
 import PasswordRules from '../ui/PasswordRules';
 import { passwordProblem } from '../../utils/passwordRules';
@@ -37,9 +37,9 @@ const isPhone = (name = '') => /Android|iPhone|iPad/.test(name);
 
 // ── Mi perfil ────────────────────────────────────────────────────────
 function ProfileTab() {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const [me, setMe] = useState(null);
-  useEffect(() => { studentsAPI.getMe(token).then(setMe).catch(() => {}); }, [token]);
+  useEffect(() => { studentsAPI.getMe().then(setMe).catch(() => {}); }, [user?.id]);
   const d = me || user || {};
   const rows = [
     ['Nombre completo', d.full_name],
@@ -122,7 +122,7 @@ function EmailNotices({ me, onSaved }) {
 
 // ── Contraseña ───────────────────────────────────────────────────────
 function PasswordTab() {
-  const { updateToken, user } = useAuth();
+  const { user } = useAuth();
   const [form, setForm] = useState({ current: '', next: '', confirm: '' });
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -138,7 +138,6 @@ function PasswordTab() {
     setSaving(true);
     try {
       const r = await studentsAPI.changePassword(form.current, form.next);
-      if (r.token) updateToken(r.token, 'student');
       setForm({ current: '', next: '', confirm: '' });
       setMsg({ ok: r.message || 'Contraseña actualizada.' });
     } catch (err) {
@@ -173,7 +172,7 @@ function PasswordTab() {
 
 // ── Sesión y dispositivos ────────────────────────────────────────────
 function SessionsTab() {
-  const { updateToken } = useAuth();
+  const { setRememberMark } = useAuth();
   const [remember, setRemember] = useState(() => isRemembered('student'));
   const [sessions, setSessions] = useState(null);
   const [busy, setBusy] = useState(null);
@@ -187,8 +186,7 @@ function SessionsTab() {
     setBusy('remember'); setError('');
     try {
       const r = await studentsAPI.setRemember(next);
-      saveToken('student', r.token, r.remember); // guarda el token donde corresponde
-      updateToken(r.token, 'student');
+      setRememberMark('student', r.remember); // la cookie ya la cambió el servidor
       setRemember(r.remember);
       load();
     } catch (e) { setError(e?.error || 'No se pudo cambiar.'); }

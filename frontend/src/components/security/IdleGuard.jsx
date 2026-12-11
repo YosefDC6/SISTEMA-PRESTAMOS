@@ -3,7 +3,8 @@ import { Clock } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { serverAPI } from '../../api/server';
-import { clearToken } from '../../utils/session';
+import { clearSessionMark } from '../../utils/session';
+import { authAPI } from '../../api/auth';
 import { clearConfirmToken } from '../../utils/confirm';
 import './Security.css';
 
@@ -47,7 +48,8 @@ export default function IdleGuard() {
       const idle = Date.now() - (readLast() || Date.now());
       if (idle >= limit) {
         clearInterval(tick);
-        clearToken('staff');
+        authAPI.logout().catch(() => {});   // el servidor cierra la sesión y borra la cookie
+        clearSessionMark('staff');
         clearConfirmToken();
         window.dispatchEvent(new CustomEvent('lab:session-ended', {
           detail: { area: 'staff', reason: `Se cerró tu sesión porque pasaron ${minutes} minutos sin usar el panel.` },

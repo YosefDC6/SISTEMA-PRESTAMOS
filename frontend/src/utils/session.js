@@ -3,9 +3,9 @@
 // • Hay DOS sesiones independientes: la del personal (/…) y la de estudiantes
 //   (/student/…). Abrir el portal de estudiantes ya no cierra la sesión del
 //   personal ni al revés.
-// • "Recordarme" marcado → el token se guarda en localStorage: sigue abierto al
-//   cerrar la pestaña o el navegador (30 días, renovándose al usar la app).
-//   Sin marcar → sessionStorage: se cierra al cerrar la pestaña.
+// • La sesión va en una cookie HttpOnly que pone el servidor (el JavaScript de
+//   la página no la puede leer). "Mantener la sesión" → la cookie dura 30 días
+//   y se renueva al usar la app; sin marcar, se borra al cerrar el navegador.
 // • Cuentas recordadas: solo nombre, usuario/número de control y foto, para
 //   elegirlas rápido en el login. NUNCA se guardan contraseñas.
 
@@ -21,62 +21,32 @@ export const areaFromPath = (pathname = window.location.pathname) =>
 
 const safe = (fn, fallback = null) => { try { return fn(); } catch { return fallback; } };
 
-/** Contenido del JWT (sin verificar: solo para saber cuándo vence) */
-export function decodeToken(token) {
-  return safe(() => {
-    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(decodeURIComponent(escape(atob(part))));
-  });
+// La sesión ya NO se guarda aquí: viaja en una cookie que el JavaScript no
+// puede leer (la pone el servidor). Aquí solo queda una "marca" sin secretos
+// para que las demás pestañas se enteren de que se inició o cerró sesión, y
+// para recordar si se eligió "mantener la sesión".
+export function markSession(area, remember) {
+  safe(() => localStorage.setItem(TOKEN_KEY(area), JSON.stringify({ t: Date.now(), r: !!remember })));
 }
 
-const isExpired = (token) => {
-  const p = decodeToken(token);
-  return !p?.exp || p.exp * 1000 <= Date.now() + 5000;
-};
-
-export function getToken(area) {
-  const key = TOKEN_KEY(area);
-  const token = safe(() => sessionStorage.getItem(key)) || safe(() => localStorage.getItem(key));
-  if (token && isExpired(token)) { clearToken(area); return null; }
-  return token;
+export function clearSessionMark(area) {
+  safe(() => sessionStorage.removeItem(TOKEN_KEY(area)));
+  safe(() => localStorage.removeItem(TOKEN_KEY(area)));
 }
 
-/** ¿La sesión de esta área quedó guardada para cuando se cierre el navegador? */
-export const isRemembered = (area) => !!safe(() => localStorage.getItem(TOKEN_KEY(area)));
+/** ¿Se eligió "mantener la sesión" en este navegador? */
+export const isRemembered = (area) => !!safe(() => JSON.parse(localStorage.getItem(TOKEN_KEY(area)) || '{}').r, false);
 
-export function saveToken(area, token, remember) {
-  const key = TOKEN_KEY(area);
-  safe(() => sessionStorage.removeItem(key));
-  safe(() => localStorage.removeItem(key));
-  safe(() => (remember ? localStorage : sessionStorage).setItem(key, token));
-}
-
-export function clearToken(area) {
-  const key = TOKEN_KEY(area);
-  safe(() => sessionStorage.removeItem(key));
-  safe(() => localStorage.removeItem(key));
-}
-
-/** Reemplaza el token conservando dónde estaba guardado (renovación / cambio de contraseña) */
-export const replaceToken = (area, token) => saveToken(area, token, isRemembered(area));
-
-/** ¿Conviene renovar? Cuando ya pasó la mitad de su vida (o falta menos de 1 h). */
-export function shouldRefresh(token) {
-  const p = decodeToken(token);
-  if (!p?.exp || !p?.iat) return false;
-  const life = (p.exp - p.iat) * 1000;
-  const left = p.exp * 1000 - Date.now();
-  return left < life / 2 || left < 3600_000;
-}
-
-// Antes había un solo token ('token' + 'userRole'); se pasa al formato nuevo.
+// Antes el token se guardaba en el navegador; se borra (ya no se usa).
 export function migrateLegacySession() {
-  const old = safe(() => localStorage.getItem('token'));
-  if (!old) return;
-  const role = safe(() => localStorage.getItem('userRole'));
-  if (!isExpired(old)) saveToken(role === 'student' ? 'student' : 'staff', old, true);
   safe(() => localStorage.removeItem('token'));
   safe(() => localStorage.removeItem('userRole'));
+  for (const area of AREAS) {
+    for (const store of [localStorage, sessionStorage]) {
+      const v = safe(() => store.getItem(TOKEN_KEY(area)));
+      if (v && !v.startsWith('{')) safe(() => store.removeItem(TOKEN_KEY(area)));   // era un token
+    }
+  }
 }
 
 // ── Cuentas recordadas ──────────────────────────────────────────────

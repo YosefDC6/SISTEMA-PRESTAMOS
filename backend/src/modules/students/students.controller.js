@@ -5,6 +5,7 @@ import {
   badRequest, notFound, cleanText, isPersonName, parsePagination, toPositiveInt, validatePassword,
 } from '../../utils/http.js';
 import { wantsRemember } from '../../utils/tokens.js';
+import { setSessionCookie, clearSessionCookie } from '../../utils/sessionCookie.js';
 import { overdueExpr } from '../../utils/stock.js';
 import { checkSoon } from '../notifications/notifications.service.js';
 import { startStudentSession, renewStudentSession, revokeStudentSessions } from './studentSessions.js';
@@ -109,10 +110,11 @@ export const loginStudent = async (req, res, next) => {
       return res.status(401).json({ error: 'Cuenta desactivada. Contacta al laboratorio.' });
 
     await pool.query('UPDATE students SET last_login = NOW() WHERE id = $1', [student.id]);
-    const token = await startStudentSession(req, student, wantsRemember(req.body));
+    const remember = wantsRemember(req.body);
+    setSessionCookie(res, 'student', await startStudentSession(req, student, remember), remember);
 
     res.json({
-      token,
+      remember,
       user: {
         id: student.id,
         full_name: student.full_name,
@@ -179,11 +181,11 @@ export const changePassword = async (req, res, next) => {
     // La contraseña nueva ya invalida los demás tokens; además se marcan como
     // cerradas para que no aparezcan en "Dispositivos".
     const closed = await revokeStudentSessions(req.user.id, { exceptId: req.session.sid ?? null });
+    setSessionCookie(res, 'student', await renewStudentSession({ ...student, password_hash: hash }, req.session), req.session.remember);
     res.json({
       message: closed
         ? `Contraseña actualizada. Se cerró la sesión en ${closed} dispositivo(s) más.`
         : 'Contraseña actualizada correctamente.',
-      token: await renewStudentSession({ ...student, password_hash: hash }, req.session),
     });
   } catch (err) { next(err); }
 };
@@ -219,9 +221,9 @@ export const refreshStudent = async (req, res, next) => {
     const student = (await pool.query('SELECT * FROM students WHERE id = $1', [req.user.id])).rows[0];
     // { remember: true|false } cambia "Mantener la sesión iniciada" desde el perfil
     const session = typeof req.body?.remember === 'boolean' ? { ...req.session, remember: req.body.remember } : req.session;
+    setSessionCookie(res, 'student', await renewStudentSession(student, session), session.remember);
     res.json({
       remember: !!session.remember,
-      token: await renewStudentSession(student, session),
       user: {
         id: student.id, full_name: student.full_name, control_number: student.control_number,
         career: student.career, group_name: student.group_name, role: 'student',
@@ -234,6 +236,7 @@ export const refreshStudent = async (req, res, next) => {
 export const logoutStudent = async (req, res, next) => {
   try {
     if (req.session.sid) await revokeStudentSessions(req.user.id, { id: req.session.sid });
+    clearSessionCookie(res, 'student');
     res.json({ ok: true });
   } catch (err) { next(err); }
 };

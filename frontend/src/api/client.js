@@ -1,5 +1,6 @@
 import axios from 'axios';
-import { areaFromPath, getToken, clearToken } from '../utils/session';
+import { areaFromPath, clearSessionMark } from '../utils/session';
+import { isBackgroundNow } from '../utils/activity';
 import { confirmToken, clearConfirmToken, requestConfirm } from '../utils/confirm';
 
 const client = axios.create({
@@ -8,9 +9,9 @@ const client = axios.create({
 });
 
 client.interceptors.request.use((config) => {
-  // Cada área (personal / estudiantes) usa su propia sesión
-  const token = getToken(areaFromPath());
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  // La sesión va sola en su cookie (personal y estudiantes tienen cada uno la suya).
+  // Si la persona lleva rato sin tocar nada, la petición es automática: no cuenta como uso.
+  if (isBackgroundNow()) config.headers['X-Lab-Fondo'] = '1';
   // Permiso de "contraseña confirmada" vigente (acciones delicadas)
   const ct = areaFromPath() === 'staff' ? confirmToken() : null;
   if (ct) config.headers['X-Confirm-Token'] = ct;
@@ -24,7 +25,7 @@ client.interceptors.response.use(
       // Sesión vencida o cerrada: se borra solo la de esta área y la app manda
       // al login correspondiente, que regresa a esta misma página al entrar.
       const area = areaFromPath();
-      clearToken(area);
+      clearSessionMark(area);
       window.dispatchEvent(new CustomEvent('lab:session-ended', {
         detail: { area, reason: err.response?.data?.error || 'Tu sesión terminó. Vuelve a iniciar sesión.' },
       }));

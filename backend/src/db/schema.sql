@@ -207,7 +207,8 @@ CREATE TABLE IF NOT EXISTS student_sessions (
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
   last_seen_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
   expires_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-  revoked_at TIMESTAMP WITH TIME ZONE
+  revoked_at TIMESTAMP WITH TIME ZONE,
+  revoke_reason VARCHAR(60)
 );
 CREATE INDEX IF NOT EXISTS idx_student_sessions_student ON student_sessions(student_id);
 CREATE TABLE IF NOT EXISTS student_notifications (
@@ -429,3 +430,20 @@ CREATE TABLE IF NOT EXISTS mail_log (
   error TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Sesiones del personal por equipo (cookie HttpOnly, cierre por inactividad)
+CREATE TABLE IF NOT EXISTS staff_sessions (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  user_agent VARCHAR(300),
+  ip VARCHAR(64),
+  remember BOOLEAN NOT NULL DEFAULT FALSE,
+  device_id INTEGER,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  last_seen_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  revoked_at TIMESTAMP WITH TIME ZONE,
+  revoke_reason VARCHAR(60)
+);
+CREATE INDEX IF NOT EXISTS idx_staff_sessions_user ON staff_sessions(user_id);

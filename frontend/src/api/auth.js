@@ -11,8 +11,9 @@ export const authAPI = {
   // Confirmar la contraseña antes de una acción delicada (permiso de 5 min)
   confirm: (password) => client.post('/auth/confirm', { password }).then((r) => r.data),
   login: (username, password, remember = false) => unwrap(axios.post('/api/auth/login', { username, password, remember })),
-  refresh: (token) => unwrap(axios.post('/api/auth/refresh', null, { headers: { Authorization: `Bearer ${token}` } })),
-  getMe: (token) => unwrap(axios.get('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })),
+  refresh: () => unwrap(axios.post('/api/auth/refresh')),
+  getMe: () => unwrap(axios.get('/api/auth/me')),
+  logout: () => unwrap(axios.post('/api/auth/logout')),
   changePassword: async (currentPassword, newPassword) => {
     const res = await client.post('/auth/change-password', { currentPassword, newPassword });
     return res.data;

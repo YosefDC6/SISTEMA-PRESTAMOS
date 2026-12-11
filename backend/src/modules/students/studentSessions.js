@@ -5,6 +5,10 @@ import jwt from 'jsonwebtoken';
 import pool from '../../config/db.js';
 import { signStudentToken } from '../../utils/tokens.js';
 import { deviceNameFromUA, browserTag } from '../../utils/devices.js';
+import { isBackground } from '../../utils/sessionCookie.js';
+
+/** Minutos sin usar el portal para cerrar una sesión SIN «mantener la sesión» (0 = nunca). */
+export const studentIdleMinutes = () => Math.max(0, Number(process.env.STUDENT_IDLE_MINUTES ?? 60) || 0);
 
 const ipOf = (req) => String(req.ip || '').replace(/^::ffff:/, '').slice(0, 64);
 const expOf = (token) => new Date((jwt.decode(token)?.exp || 0) * 1000);
@@ -38,14 +42,23 @@ const touched = new Map();
 /** En cada petición: la sesión debe existir y no estar cerrada. null = bien. */
 export async function checkStudentSession(req, decoded) {
   if (!decoded.sid) return 'Vuelve a iniciar sesión.';
-  const r = await pool.query('SELECT student_id, revoked_at, ip FROM student_sessions WHERE id = $1', [decoded.sid]);
+  const r = await pool.query('SELECT student_id, revoked_at, ip, remember, last_seen_at FROM student_sessions WHERE id = $1', [decoded.sid]);
   const s = r.rows[0];
   if (!s || s.student_id !== decoded.id || s.revoked_at) return 'Se cerró la sesión en este dispositivo.';
+  // Sin "mantener la sesión" (computadoras compartidas): se cierra tras un rato sin usarse
+  const idle = studentIdleMinutes();
+  if (idle && !s.remember && Date.now() - new Date(s.last_seen_at).getTime() > idle * 60000) {
+    await pool.query(`UPDATE student_sessions SET revoked_at = NOW(), revoke_reason = 'inactividad' WHERE id = $1`, [decoded.sid]);
+    return 'Tu sesión se cerró porque pasó un rato sin usarse. Vuelve a entrar.';
+  }
   const now = Date.now();
-  // Si cambió de red se guarda enseguida (sirve para saber que sigue siendo la misma persona)
-  if (s.ip !== ipOf(req) || now - (touched.get(decoded.sid) || 0) > 5 * 60 * 1000) {
+  // Si cambió de red se guarda enseguida (sirve para saber que sigue siendo la misma persona).
+  // Las revisiones automáticas del navegador no cuentan como uso.
+  if (s.ip !== ipOf(req) || (!isBackground(req) && now - (touched.get(decoded.sid) || 0) > 60 * 1000)) {
     touched.set(decoded.sid, now);
-    pool.query('UPDATE student_sessions SET last_seen_at = NOW(), ip = $2 WHERE id = $1', [decoded.sid, ipOf(req)])
+    pool.query(isBackground(req)
+      ? 'UPDATE student_sessions SET ip = $2 WHERE id = $1'
+      : 'UPDATE student_sessions SET last_seen_at = NOW(), ip = $2 WHERE id = $1', [decoded.sid, ipOf(req)])
       .catch(() => {});
   }
   return null;

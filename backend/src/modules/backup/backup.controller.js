@@ -35,6 +35,7 @@ const TABLES = [
   'form_materials',
   'staff_devices',
   'student_sessions',
+  'staff_sessions',
   'student_notifications',
   'notifications',
   'notif_cursor',

@@ -3,7 +3,9 @@ import pool from '../../config/db.js';
 import { ipOf } from '../../utils/securityEvents.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import { badRequest, cleanText, validatePassword } from '../../utils/http.js';
-import { signStaffToken, signConfirmToken, wantsRemember } from '../../utils/tokens.js';
+import { signConfirmToken, wantsRemember } from '../../utils/tokens.js';
+import { setSessionCookie, clearSessionCookie } from '../../utils/sessionCookie.js';
+import { startStaffSession, renewStaffSession, revokeStaffSessions } from './staffSessions.js';
 import { staffNeedsHttps, httpsRequiredError } from '../../utils/secure.js';
 import { storeImage, deleteStoredImage } from '../../utils/images.js';
 import { lockedMinutes, registerFailure, clearFailures, lockedMessage, MAX_FAILS, failDelay } from '../../utils/loginGuard.js';
@@ -57,11 +59,12 @@ export const login = async (req, res, next) => {
 
     await pool.query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
     const remember = wantsRemember(req.body);
-    const token = signStaffToken(user, { remember, dev: device.dev, ub: browserTag(req.headers['user-agent']), lip: ipOf(req) });
+    const token = await startStaffSession(req, user, { remember, dev: device.dev });
+    setSessionCookie(res, 'staff', token, remember);
     await logAudit(user.id, 'login', 'user', user.id, { username: user.username, remember, device: device.dev });
 
     res.json({
-      token,
+      remember,
       user: { id: user.id, full_name: user.full_name, username: user.username, role: user.role, avatar_url: user.avatar_url || null }
     });
   } catch (err) { next(err); }
@@ -82,8 +85,10 @@ export const changePassword = async (req, res, next) => {
     const hash = await bcrypt.hash(newPassword, 12);
     await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
     await logAudit(req.user.id, 'change_password', 'user', req.user.id, {});
-    // Las demás sesiones (otros equipos) se cierran; esta recibe un token nuevo
-    res.json({ message: 'Contraseña actualizada correctamente.', token: signStaffToken({ ...user, password_hash: hash }, req.session) });
+    // Las demás sesiones (otros equipos) se cierran; esta recibe una nueva
+    await revokeStaffSessions(req.user.id, { exceptId: req.session.sid, reason: 'cambio de contraseña' });
+    setSessionCookie(res, 'staff', await renewStaffSession({ ...user, password_hash: hash }, req.session), req.session.remember);
+    res.json({ message: 'Contraseña actualizada correctamente.' });
   } catch (err) { next(err); }
 };
 
@@ -125,7 +130,9 @@ export const adminResetOwnPassword = async (req, res, next) => {
     const hash = await bcrypt.hash(newPassword, 12);
     const user = (await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2 RETURNING *', [hash, req.user.id])).rows[0];
     await logAudit(req.user.id, 'admin_reset_own_password', 'user', req.user.id, {});
-    res.json({ message: 'Contraseña actualizada correctamente.', token: signStaffToken(user, req.session) });
+    await revokeStaffSessions(req.user.id, { exceptId: req.session.sid, reason: 'cambio de contraseña' });
+    setSessionCookie(res, 'staff', await renewStaffSession(user, req.session), req.session.remember);
+    res.json({ message: 'Contraseña actualizada correctamente.' });
   } catch (err) { next(err); }
 };
 
@@ -144,10 +151,19 @@ export const getMe = async (req, res, next) => {
 export const refresh = async (req, res, next) => {
   try {
     const user = (await pool.query('SELECT * FROM users WHERE id = $1', [req.user.id])).rows[0];
+    setSessionCookie(res, 'staff', await renewStaffSession(user, req.session), req.session.remember);
     res.json({
-      token: signStaffToken(user, req.session),
       user: { id: user.id, full_name: user.full_name, username: user.username, role: user.role, avatar_url: user.avatar_url || null },
     });
+  } catch (err) { next(err); }
+};
+
+// Cerrar sesión: se cierra en el servidor y se borra la cookie
+export const logout = async (req, res, next) => {
+  try {
+    if (req.session?.sid) await revokeStaffSessions(req.user.id, { id: req.session.sid, reason: 'cerró sesión' });
+    clearSessionCookie(res, 'staff');
+    res.json({ ok: true });
   } catch (err) { next(err); }
 };
 

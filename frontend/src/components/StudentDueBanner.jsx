@@ -47,9 +47,9 @@ export function useMyLoans() {
  */
 // Retrasos acumulados (bloqueo temporal o aviso de que va cerca del límite)
 function LateBanner() {
-  const { token } = useAuth();
+  const { studentUser } = useAuth();
   const [late, setLate] = useState(null);
-  useEffect(() => { studentsAPI.getMe(token).then((m) => setLate(m.late || null)).catch(() => {}); }, [token]);
+  useEffect(() => { if (studentUser) studentsAPI.getMe().then((m) => setLate(m.late || null)).catch(() => {}); }, [studentUser]);
   if (!late || !late.limit) return null;
   if (late.blocked_until) {
     const until = new Date(late.blocked_until).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });

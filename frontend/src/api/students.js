@@ -12,10 +12,8 @@ export const studentsAPI = {
   register: (data) => unwrap(axios.post('/api/students/register', data)),
   login: (control_number, password, remember = false) =>
     unwrap(axios.post('/api/students/login', { control_number, password, remember })),
-  refresh: (token) =>
-    unwrap(axios.post('/api/students/refresh', null, { headers: { Authorization: `Bearer ${token}` } })),
-  logout: (token) =>
-    unwrap(axios.post('/api/students/logout', null, { headers: { Authorization: `Bearer ${token}` } })),
+  refresh: (body = null) => unwrap(axios.post('/api/students/refresh', body)),
+  logout: () => unwrap(axios.post('/api/students/logout')),
   // Enlaces de los correos
   verifyEmail: (token) => client.post('/students/verify-email', { token }).then(r => r.data),
   resetWithToken: (token, password) => client.post('/students/reset-with-token', { token, password }).then(r => r.data),
@@ -28,8 +26,7 @@ export const studentsAPI = {
     unwrap(axios.post('/api/students/request-reset', { control_number })),
 
   // Estudiante autenticado
-  getMe: (token) =>
-    unwrap(axios.get('/api/students/me', { headers: { Authorization: `Bearer ${token}` } })),
+  getMe: () => unwrap(axios.get('/api/students/me')),
   // Material sin devolver (con fecha límite)
   myLoans: () => client.get('/students/me/loans').then(r => r.data),
   // Correo para avisos de devolución

@@ -8,7 +8,7 @@ import { passwordProblem } from '../../utils/passwordRules';
 import Button from '../ui/Button';
 
 export default function ForcePasswordChange() {
-  const { studentUser, updateUser, updateToken, logout } = useAuth();
+  const { studentUser, updateUser, logout } = useAuth();
   const [f, setF] = useState({ current: '', next: '', confirm: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -24,8 +24,7 @@ export default function ForcePasswordChange() {
     if (problem) return setError(problem);
     setBusy(true);
     try {
-      const r = await studentsAPI.changePassword(f.current, f.next);
-      if (r.token) updateToken(r.token, 'student');
+      await studentsAPI.changePassword(f.current, f.next); // el servidor renueva la cookie
       updateUser({ must_change_password: false });
     } catch (err) { setError(err?.error || 'No se pudo cambiar.'); }
     finally { setBusy(false); }

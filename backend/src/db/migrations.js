@@ -558,4 +558,25 @@ export const migrations = [
       );
     `,
   },
+  {
+    id: '021_sesiones_cookie',
+    sql: `
+      CREATE TABLE IF NOT EXISTS staff_sessions (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name VARCHAR(120) NOT NULL,
+        user_agent VARCHAR(300),
+        ip VARCHAR(64),
+        remember BOOLEAN NOT NULL DEFAULT FALSE,
+        device_id INTEGER,
+        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        last_seen_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        expires_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        revoked_at TIMESTAMP WITH TIME ZONE,
+        revoke_reason VARCHAR(60)
+      );
+      CREATE INDEX IF NOT EXISTS idx_staff_sessions_user ON staff_sessions(user_id);
+      ALTER TABLE student_sessions ADD COLUMN IF NOT EXISTS revoke_reason VARCHAR(60);
+    `,
+  },
 ];

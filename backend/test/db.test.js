@@ -205,7 +205,7 @@ test('sesión: cambiar la vista o la red es la misma persona; cambiar las dos a 
   const st = (await pool.query(`INSERT INTO students (control_number, full_name, password_hash) VALUES ('99990077', 'Sesion Prueba', 'x') RETURNING *`)).rows[0];
   const token = await startStudentSession({ headers: { 'user-agent': WIN }, ip: '192.168.1.70' }, st, false);
   const hit = (ua, ip) => new Promise((resolve) => {
-    const res = { status: (c) => ({ json: () => resolve(c) }) };
+    const res = { append() {}, status: (c) => ({ json: () => resolve(c) }) };
     authenticateStudent({ headers: { authorization: `Bearer ${token}`, 'user-agent': ua }, ip }, res, () => resolve(200));
   });
   assert.equal(await hit(IPH, '192.168.1.70'), 200, 'vista de celular en la misma red');
@@ -223,7 +223,7 @@ test('sesión: otro navegador en la misma red sí se rechaza (no es la vista de 
   const FF = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0';
   const st = (await pool.query(`SELECT * FROM students WHERE control_number = '99990077'`)).rows[0];
   const hit = (token, ua, ip) => new Promise((resolve) => {
-    const res = { status: (c) => ({ json: () => resolve(c) }) };
+    const res = { append() {}, status: (c) => ({ json: () => resolve(c) }) };
     authenticateStudent({ headers: { authorization: `Bearer ${token}`, 'user-agent': ua }, ip }, res, () => resolve(200));
   });
   // Sesión abierta en vista de celular (F12) y luego vista normal: misma persona

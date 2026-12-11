@@ -22,3 +22,22 @@
 .sev-media { background: #fff1d6; color: #8a5a00; }
 .sev-baja { background: #e8eefc; color: #2747a8; }
 .sev-info { background: #eef0f2; color: #555; }
+
+/* Veredicto de cada evento */
+.sec-row { cursor: pointer; }
+.sec-verdict-tag { display: inline-block; margin-left: 8px; font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+.sec-verdict-tag.ok { background: rgba(47, 157, 104, 0.14); color: var(--color-success, #2f9d68); }
+.sec-verdict-tag.bad { background: rgba(214, 69, 69, 0.12); color: var(--color-danger, #c0392b); }
+.sec-expand > td { background: var(--color-surface-alt, rgba(0,0,0,.03)); padding: 14px 16px !important; }
+.sec-verdict { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface); }
+.sec-verdict.ok > svg { color: var(--color-success, #2f9d68); flex-shrink: 0; }
+.sec-verdict.bad > svg { color: var(--color-danger, #c0392b); flex-shrink: 0; }
+.sec-verdict p { margin: 4px 0 0; font-size: 0.88rem; line-height: 1.5; max-width: 90ch; white-space: normal; }
+.sec-todo { color: var(--color-text-muted); }
+.sec-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 20px; margin: 12px 0 0; }
+.sec-facts dt { font-size: 0.75rem; color: var(--color-text-muted); }
+.sec-facts dd { margin: 2px 0 0; font-size: 0.86rem; }
+
+/* La etiqueta del veredicto no se estira como los demás <small> de la tabla */
+.sec-table td small.sec-verdict-tag { display: table; margin: 5px 0 0; }
+.sec-table th { white-space: nowrap; }

@@ -559,6 +559,25 @@ el sistema funciona exactamente como antes.
 - `iniciar-sistema.bat`: arranca el sistema con doble clic y lo reintenta si se cae.
 - `arranque-automatico.bat`: hace que se abra solo al iniciar sesión en Windows (abrirlo otra vez lo quita).
 
+## Sesiones más seguras (como en Kozmok)
+
+- **La sesión va en una cookie que el JavaScript de la página no puede leer** (HttpOnly, SameSite=Strict,
+  solo para `/api`). Antes vivía en el almacenamiento del navegador, al alcance de cualquier script.
+  Personal y alumnos tienen cada uno su cookie, así que pueden tener sesión a la vez en el mismo navegador.
+  Al actualizar, **todos tienen que volver a iniciar sesión una vez**.
+- La cookie se renueva sola mientras se usa el sistema. «Mantener la sesión» la guarda 30 días; sin marcarlo,
+  se borra al cerrar el navegador.
+- **Cerrar sesión la cierra en el servidor**: si alguien se hubiera copiado la cookie, deja de servir.
+  Las sesiones del personal ahora también quedan en la base (tabla `staff_sessions`, va en el respaldo).
+- **Cierre por inactividad en el servidor**, no solo en la pantalla:
+  - Personal: `STAFF_IDLE_MINUTES` (20 por defecto). Queda registrado en Seguridad como evento normal.
+  - Alumnos que **no** marcaron «Mantener la sesión»: `STUDENT_IDLE_MINUTES` (60 por defecto).
+  - Las revisiones automáticas de la página (avisos, listas que se refrescan) no cuentan como uso.
+- **Cada evento de Seguridad trae un veredicto**: si es normal o no, qué significa y qué hacer. Toca un
+  evento para verlo. El aviso de arriba solo cuenta lo que está fuera de lo normal. Los eventos viejos
+  toman el veredicto de su tipo.
+- Para scripts sigue funcionando `Authorization: Bearer …`.
+
 ## Mantenimiento técnico (diciembre)
 
 - **Node 20 o más nuevo** es obligatorio ahora. Si el equipo tiene uno más viejo, `npm start` lo dice y no

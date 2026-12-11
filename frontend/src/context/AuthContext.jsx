@@ -3,22 +3,22 @@ import { useLocation } from 'react-router-dom';
 import { authAPI } from '../api/auth';
 import { studentsAPI } from '../api/students';
 import {
-  AREAS, areaFromPath, getToken, saveToken, clearToken, replaceToken, shouldRefresh,
+  AREAS, areaFromPath, markSession, clearSessionMark,
   migrateLegacySession, rememberAccount, isSessionStorageKey,
 } from '../utils/session';
 
 const AuthContext = createContext(null);
 
 const api = {
-  staff: { me: authAPI.getMe, refresh: authAPI.refresh },
-  student: { me: studentsAPI.getMe, refresh: studentsAPI.refresh },
+  staff: { me: authAPI.getMe, logout: authAPI.logout },
+  student: { me: studentsAPI.getMe, logout: studentsAPI.logout },
 };
 const withRole = (area, data) => (area === 'student' ? { ...data, role: 'student' } : data);
 
-const REFRESH_EVERY_MS = 10 * 60 * 1000;
-
 /**
- * Dos sesiones a la vez (personal y estudiante), cada una con su token.
+ * Dos sesiones a la vez (personal y estudiante), cada una en su cookie HttpOnly.
+ * El navegador no ve las cookies: para saber si hay sesión se le pregunta al
+ * servidor (/me). El servidor renueva la cookie solo mientras se usa la app.
  * `user` es la sesión del área en la que se está navegando.
  * Debe ir dentro de <BrowserRouter>.
  */
@@ -33,58 +33,30 @@ export const AuthProvider = ({ children }) => {
 
   const setArea = useCallback((a, value) => setSessions((s) => ({ ...s, [a]: value })), []);
 
-  // Carga (o recarga) la sesión guardada de un área
+  // Pregunta al servidor si hay sesión en esta área (la cookie va sola)
   const restore = useCallback(async (a) => {
-    const token = getToken(a);
-    if (!token) { setArea(a, null); return; }
     try {
-      const data = await api[a].me(token);
-      if (getToken(a) !== token) return; // cambió mientras tanto (otra pestaña)
-      setArea(a, { token, user: withRole(a, data) });
+      const data = await api[a].me();
+      setArea(a, { user: withRole(a, data) });
     } catch (err) {
-      // Sin conexión: se conserva el token guardado para reintentar al recargar
-      if (err?.error === 'No hay conexión con el servidor.') return setArea(a, null);
-      clearToken(a);
+      // Sin conexión: se deja como estaba para reintentar al recargar
+      if (err?.error === 'No hay conexión con el servidor.') return;
       setArea(a, null);
     }
   }, [setArea]);
 
-  // Arranque: pasar el formato viejo y restaurar ambas sesiones
+  // Arranque: borrar los tokens del formato viejo y preguntar por ambas sesiones
   useEffect(() => {
     migrateLegacySession();
     Promise.all(AREAS.map(restore)).finally(() => setLoading(false));
   }, [restore]);
-
-  // Renovación automática mientras se usa la app (así no vence a media jornada)
-  const refreshIfNeeded = useCallback(async () => {
-    for (const a of AREAS) {
-      const token = getToken(a);
-      if (!token || !shouldRefresh(token)) continue;
-      try {
-        const data = await api[a].refresh(token);
-        replaceToken(a, data.token);
-        setSessions((s) => (s[a] ? { ...s, [a]: { token: data.token, user: withRole(a, { ...s[a].user, ...data.user }) } } : s));
-      } catch { /* si falla, el próximo 401 manda al login */ }
-    }
-  }, []);
-
-  useEffect(() => {
-    if (loading) return undefined;
-    refreshIfNeeded();
-    const t = setInterval(refreshIfNeeded, REFRESH_EVERY_MS);
-    const onVisible = () => { if (document.visibilityState === 'visible') refreshIfNeeded(); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
-  }, [loading, refreshIfNeeded]);
 
   // Otra pestaña inició o cerró sesión → reflejarlo aquí
   useEffect(() => {
     const onStorage = (e) => {
       if (!isSessionStorageKey(e.key)) return;
       const a = e.key.split('.').pop();
-      if (!AREAS.includes(a)) return;
-      const current = sessionsRef.current[a]?.token || null;
-      if (getToken(a) !== current) restore(a);
+      if (AREAS.includes(a)) restore(a);
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -104,9 +76,9 @@ export const AuthProvider = ({ children }) => {
 
   const startSession = useCallback((a, data, remember) => {
     const user = withRole(a, data.user);
-    saveToken(a, data.token, remember);
+    markSession(a, remember);            // la cookie ya la puso el servidor
     rememberAccount(a, user, !!remember);
-    setArea(a, { token: data.token, user });
+    setArea(a, { user });
     setEndedReason((r) => ({ ...r, [a]: '' }));
     return data;
   }, [setArea]);
@@ -122,11 +94,9 @@ export const AuthProvider = ({ children }) => {
   /** Cierra la sesión del área actual (o la indicada). La cuenta sigue en la lista de recordadas. */
   const logout = useCallback((which) => {
     const a = AREAS.includes(which) ? which : areaFromPath();
-    // Alumno: avisa al servidor para que este dispositivo salga de su lista
-    // de "Dispositivos" (si falla, el token igual se borra aquí).
-    const token = sessionsRef.current?.[a]?.token;
-    if (a === 'student' && token) studentsAPI.logout(token).catch(() => {});
-    clearToken(a);
+    // El servidor cierra la sesión y borra la cookie (aquí solo se quita la marca)
+    api[a].logout().catch(() => {});
+    clearSessionMark(a);
     setArea(a, null);
   }, [setArea]);
 
@@ -141,13 +111,11 @@ export const AuthProvider = ({ children }) => {
     });
   }, []);
 
-  /** El servidor mandó un token nuevo (p. ej. tras cambiar la contraseña) */
-  const updateToken = useCallback((token, which) => {
-    const a = AREAS.includes(which) ? which : areaFromPath();
-    if (!token) return;
-    replaceToken(a, token);
-    setSessions((s) => (s[a] ? { ...s, [a]: { ...s[a], token } } : s));
-  }, []);
+  /** Antes guardaba el token nuevo; ahora el servidor renueva la cookie solo. */
+  const updateToken = useCallback(() => {}, []);
+
+  /** "Mantener la sesión" cambió (perfil del alumno) */
+  const setRememberMark = useCallback((which, remember) => markSession(which, remember), []);
 
   const user = sessions[area]?.user || null;
   const isAdmin = user?.role === 'admin';
@@ -157,13 +125,13 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider value={{
-      user, token: sessions[area]?.token || null, loading, area,
+      user, loading, area,
       staffUser: sessions.staff?.user || null,
       studentUser: sessions.student?.user || null,
       sessionEndedReason: endedReason[area],
       login, loginStudent, logout,
       isAdmin, isAux, isStudent, isStaff,
-      updateUser, updateToken,
+      updateUser, updateToken, setRememberMark,
     }}>
       {children}
     </AuthContext.Provider>

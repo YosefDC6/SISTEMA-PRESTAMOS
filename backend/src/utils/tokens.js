@@ -35,10 +35,10 @@ const options = (remember) => ({ expiresIn: remember ? REMEMBER_EXPIRES : EXPIRE
 // del servidor). La sesión solo vale desde ese equipo (ver utils/devices.js).
 // ub = navegador con el que se abrió (utils/devices.js → browserTag)
 // lip = red (IP) donde se inició sesión: si cambian navegador y red a la vez, se rechaza
-export const signStaffToken = (user, { remember = false, dev = null, ub = null, lip = null } = {}) =>
+export const signStaffToken = (user, { remember = false, dev = null, ub = null, lip = null, sid = null } = {}) =>
   jwt.sign(
     { id: user.id, username: user.username, role: user.role, full_name: user.full_name,
-      pv: passwordStamp(user.password_hash), rem: !!remember, ...(dev ? { dev } : {}), ...(ub ? { ub } : {}), ...(lip ? { lip } : {}) },
+      pv: passwordStamp(user.password_hash), rem: !!remember, ...(dev ? { dev } : {}), ...(ub ? { ub } : {}), ...(lip ? { lip } : {}), ...(sid ? { sid } : {}) },
     staffSecret(),
     options(remember)
   );
