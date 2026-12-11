@@ -384,6 +384,12 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   personal se queda en vino y oro. Se activa con `html:has(.student-layout|.sauth-page)` en `theme.css`, y las
   tarjetas de acción del alumno usan `--st-card1` / `--st-card2`.
 
+## QR para el personal
+
+- "QR para salones" pasa a **Códigos QR** con dos pestañas: Alumnos (los carteles de siempre) y **Personal**: una
+  tarjeta con QR a `/login` para servicio social y encargados, con los pasos (cuenta, aprobar el celular) y
+  botones para imprimir, descargar PNG, copiar el enlace o compartirlo desde el celular.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

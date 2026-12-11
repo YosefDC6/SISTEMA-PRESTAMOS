@@ -134,7 +134,7 @@ export const TOURS = {
   },
 
   '/qr': {
-    title: 'QR para salones',
+    title: 'Códigos QR',
     steps: [
       ayuda,
       { target: '.qr-options', title: 'Elige dirección y aulas', text: 'La dirección recomendada es la que no cambia aunque cambie la IP. Palomea las aulas que quieras.' },

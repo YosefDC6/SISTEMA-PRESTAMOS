@@ -183,3 +183,8 @@
   .qr-print-area .qr-poster-url { font-size: 12pt; white-space: nowrap; }
   .qr-print-area .qr-poster-note { font-size: 9.5pt; }
 }
+
+/* Tarjeta del personal: mismo cartel con acento más oscuro */
+.qr-poster--staff { --accent: #2b1a24; --gold: #9a6a0c; border-top-color: var(--gold); }
+.qr-poster--staff .qr-poster-salon { background: #f3eef1; color: var(--accent); font-size: 1rem; }
+.qr-mode { margin-bottom: 18px; }

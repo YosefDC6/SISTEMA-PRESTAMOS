@@ -107,13 +107,14 @@ export const SECTION_HELP = {
     tips: ['La bitácora no se puede editar ni borrar desde el sistema.'],
   },
   '/qr': {
-    menu: 'Carteles con QR para pegar en los salones',
-    what: 'Imprime carteles con un código QR por aula para que los alumnos entren al portal desde su celular.',
+    menu: 'QR para los salones y para el personal',
+    what: 'Carteles con QR para que los alumnos entren al portal desde su celular, y una tarjeta para que el personal entre al panel.',
     steps: [
-      'Elige la dirección (la recomendada es la que no cambia) y las aulas.',
-      'Dale "Imprimir": sale un cartel por hoja.',
-      'Antes de pegarlos, escanea uno con un celular para comprobar que abre.',
+      'Alumnos: elige la dirección y las aulas, y dale "Imprimir" (sale un cartel por hoja).',
+      'Personal: imprime la tarjeta, descárgala o copia el enlace para mandarlo por mensaje.',
+      'Antes de pegar o mandar un QR, escanéalo con un celular para comprobar que abre.',
     ],
+    tips: ['Al personal créale antes su cuenta en Usuarios; la primera vez que entre, aprueba su celular en Equipos del personal.'],
   },
   '/backup': {
     menu: 'Respaldar la base de datos',

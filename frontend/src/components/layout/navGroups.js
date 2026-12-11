@@ -26,7 +26,7 @@ export const navGroups = [
   ] },
   { title: 'Administración', items: [
     { to: '/users', icon: Users, label: 'Usuarios', adminOnly: true },
-    { to: '/qr', icon: QrCode, label: 'QR para salones', adminOnly: true },
+    { to: '/qr', icon: QrCode, label: 'Códigos QR', adminOnly: true },
     { to: '/security', icon: ShieldAlert, label: 'Seguridad', adminOnly: true },
     { to: '/backup', icon: Database, label: 'Copia de seguridad', adminOnly: true },
   ] },
