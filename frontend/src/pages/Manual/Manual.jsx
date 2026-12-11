@@ -6,7 +6,8 @@
 import { Link } from 'react-router-dom';
 import { Printer, Power, Clock3, LayoutList, CalendarCheck, LifeBuoy, RefreshCw, UserPlus, ShieldCheck } from 'lucide-react';
 import { navGroups } from '../../components/layout/navGroups';
-import { SECTION_HELP } from '../../utils/sectionHelp';
+import { helpFor } from '../../utils/sectionHelp';
+import { useFeatures } from '../../utils/features';
 import { useAuth } from '../../context/AuthContext';
 import './Manual.css';
 
@@ -33,6 +34,7 @@ const Cmd = ({ children }) => <code className="man-cmd">{children}</code>;
 
 export default function Manual() {
   const { isAdmin } = useAuth();
+  const { scanner } = useFeatures();
 
   return (
     <div className="manual-page animate-fade-in">
@@ -106,7 +108,7 @@ export default function Manual() {
             <h3>Durante el turno</h3>
             <ul>
               <li>Entrega el material de los pedidos aprobados.</li>
-              <li>Si alguien viene sin pedido: <Link to="/loans">Préstamos</Link> → Nuevo préstamo. Escanea las piezas y su credencial.</li>
+              <li>Si alguien viene sin pedido: <Link to="/loans">Préstamos</Link> → Nuevo préstamo. Busca el material y escribe su número de control.</li>
               <li>Cuando regresen material: <Link to="/returns">Devoluciones</Link>: busca al alumno y abre su préstamo. Revisa que venga completa y en buen estado; si no, márcala como dañada o para revisión.</li>
               <li>A la hora de una reserva, entrégala desde Reservas.</li>
             </ul>
@@ -128,7 +130,7 @@ export default function Manual() {
           <div key={g.title || 'inicio'} className="man-group">
             {g.title && <h3 className="man-group-title">{g.title}</h3>}
             {g.items.map(({ to, icon: Icon, label, adminOnly }) => {
-              const h = SECTION_HELP[to];
+              const h = helpFor(to, scanner);
               if (!h || to === '/manual') return null;
               return (
                 <article key={to} className="man-section">

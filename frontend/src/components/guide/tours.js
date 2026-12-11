@@ -60,7 +60,7 @@ export const TOURS = {
     title: 'Préstamos',
     steps: [
       ayuda,
-      { target: '[data-guide="loans-new"]', title: 'Nuevo préstamo', text: 'Cuando un alumno viene en persona: dale aquí, escanea las etiquetas (o busca el material), escribe su número de control y la fecha límite. Listo.' },
+      { target: '[data-guide="loans-new"]', title: 'Nuevo préstamo', text: 'Cuando un alumno viene en persona: dale aquí, busca el material, escribe su número de control y la fecha límite. Listo.' },
       { target: '.inv-filters', title: 'Busca y filtra', text: 'Por estado ("Vencidos" es el más útil para saber a quién buscar) o escribe el número de control o nombre del alumno.' },
       { target: '.inv-table-wrap, .empty-state', title: 'La lista', text: 'Todo el material que está fuera del laboratorio. Dale al ojito de un préstamo para ver el detalle o registrar su devolución.' },
     ],

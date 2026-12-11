@@ -199,7 +199,7 @@ function ReportModal({ onClose, onDone }) {
         {!item ? (
           <div className="form-group">
             <label className="form-label">Artículo</label>
-            <input className="form-input" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca por nombre o escanea el código" />
+            <input className="form-input" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca por nombre o código" />
             {found.length > 0 && (
               <ul className="maint-pick">
                 {found.map((i) => (

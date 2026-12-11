@@ -35,10 +35,17 @@ export const SECTION_HELP = {
     menu: 'Registrar y consultar material prestado',
     what: 'Todo el material que está fuera del laboratorio. Aquí también registras un préstamo cuando el alumno viene en persona.',
     steps: [
-      'Para prestar en ventanilla: "Nuevo préstamo", escanea o busca los artículos y escanea la credencial del alumno (o escribe su número de control): aparece su nombre y si tiene algo vencido.',
+      'Para prestar en ventanilla: "Nuevo préstamo", busca los artículos y escribe el número de control del alumno: aparece su nombre y si tiene algo vencido.',
       'Elige la fecha límite de devolución (si la dejas vacía, vence hoy a las 23:59).',
       'Usa el filtro de estado (por ejemplo "Vencidos") y el buscador para encontrar un préstamo.',
     ],
+    scanner: {
+      steps: [
+        'Para prestar en ventanilla: "Nuevo préstamo", escanea o busca los artículos y escanea la credencial del alumno (o escribe su número de control): aparece su nombre y si tiene algo vencido.',
+        'Elige la fecha límite de devolución (si la dejas vacía, vence hoy a las 23:59).',
+        'Usa el filtro de estado (por ejemplo "Vencidos") y el buscador para encontrar un préstamo.',
+      ],
+    },
     tips: ['Los préstamos que vienen de un pedido aprobado aparecen aquí solos.', 'Si el material está apartado en una reserva antes de la fecha límite, el sistema no deja prestarlo y dice hasta cuándo se puede.'],
   },
   '/reservations': {
@@ -79,19 +86,36 @@ export const SECTION_HELP = {
       'Activa «Se presta» en lo que se puede prestar: aparece en el catálogo de los alumnos y en los préstamos.',
       'Usa el filtro "Se presta / No se presta" para ver solo una parte.',
       'Pon un "stock mínimo" para que el sistema te avise cuando queden pocas piezas.',
-      'Selecciona artículos y dale "Etiquetas" para imprimir sus códigos de barras.',
     ],
-    tips: ['Lo que no se presta (mobiliario, equipo fijo) se queda aquí solo como inventario.', '"Dar de baja" lo oculta sin borrar su historial.', 'Los materiales de la hoja "Solicitud de material" quedan marcados como «Se presta».', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.', 'Escanea una etiqueta en el buscador y presiona Enter para ver el historial completo de esa pieza: préstamos, reparaciones, conteos y cambios.'],
+    tips: ['Lo que no se presta (mobiliario, equipo fijo) se queda aquí solo como inventario.', '"Dar de baja" lo oculta sin borrar su historial.', 'Los materiales de la hoja "Solicitud de material" quedan marcados como «Se presta».', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.', 'El botón de historial de cada artículo muestra todo lo que le ha pasado: préstamos, reparaciones, conteos y cambios.'],
+    scanner: {
+      steps: [
+        'Agrega artículos con "Nuevo artículo" o sube tu lista con "Importar Excel".',
+        'Activa «Se presta» en lo que se puede prestar: aparece en el catálogo de los alumnos y en los préstamos.',
+        'Usa el filtro "Se presta / No se presta" para ver solo una parte.',
+        'Pon un "stock mínimo" para que el sistema te avise cuando queden pocas piezas.',
+        'Selecciona artículos y dale "Etiquetas" para imprimir sus códigos de barras.',
+      ],
+      tips: ['Lo que no se presta (mobiliario, equipo fijo) se queda aquí solo como inventario.', '"Dar de baja" lo oculta sin borrar su historial.', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.', 'Escanea una etiqueta en el buscador y presiona Enter para ver el historial completo de esa pieza.'],
+    },
   },
   '/counts': {
     menu: 'Contar lo que hay y compararlo con el sistema',
     what: 'Cuenta físicamente el material del laboratorio y el sistema te dice qué falta, qué sobra y qué cuadra.',
     steps: [
       'Dale "Empezar" (todo el inventario o solo una categoría).',
-      'Escanea cada etiqueta con el lector (o "Foto" con el celular): cada lectura suma 1. También puedes escribir la cantidad.',
+      'Busca cada artículo y escribe cuántos contaste (o usa + y −). Pueden contar varias personas a la vez.',
       'Al terminar, revisa las listas "Faltan" y "Sobran" y descárgalas para Excel.',
       'Si el conteo es correcto, un administrador puede "Ajustar inventario" para que el sistema quede igual a lo contado.',
     ],
+    scanner: {
+      steps: [
+        'Dale "Empezar" (todo el inventario o solo una categoría).',
+        'Escanea cada etiqueta con el lector (o "Foto" con el celular): cada lectura suma 1. También puedes escribir la cantidad.',
+        'Al terminar, revisa las listas "Faltan" y "Sobran" y descárgalas para Excel.',
+        'Si el conteo es correcto, un administrador puede "Ajustar inventario" para que el sistema quede igual a lo contado.',
+      ],
+    },
     tips: ['"Debería haber" no incluye lo prestado: solo lo que tiene que estar en el laboratorio.', 'Solo puede haber un conteo abierto a la vez; varias personas pueden contar al mismo tiempo.'],
   },
   '/manual': {
@@ -184,3 +208,10 @@ export const SECTION_HELP = {
     ],
   },
 };
+
+/** Ayuda de una sección; si el lector está activo (ESCANER=on) usa su versión. */
+export function helpFor(section, scanner = false) {
+  const h = SECTION_HELP[section];
+  if (!h) return null;
+  return scanner && h.scanner ? { ...h, ...h.scanner } : h;
+}

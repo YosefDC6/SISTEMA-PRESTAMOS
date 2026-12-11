@@ -1,7 +1,8 @@
-// Conteo físico: escanea las etiquetas (lector USB o foto con el celular) o
+// Conteo físico. Con ESCANER=on: escanea las etiquetas (lector USB o foto con el celular) o
 // escribe la cantidad; al terminar, el sistema dice qué falta y qué sobra.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScanBarcode, Camera, CheckCircle2, AlertTriangle, Play, Flag, Download, Trash2, ArrowLeft, Minus, Plus, Wand2 } from 'lucide-react';
+import { ScanBarcode, Camera, CheckCircle2, AlertTriangle, Play, Flag, Download, Trash2, ArrowLeft, Minus, Plus, Wand2, Search, ClipboardCheck } from 'lucide-react';
+import { useFeatures } from '../../utils/features';
 import Button from '../../components/ui/Button';
 import SectionHelp from '../../components/ui/SectionHelp';
 import { countsAPI } from '../../api/counts';
@@ -38,6 +39,8 @@ export default function Counts() {
   const [categories, setCategories] = useState([]);
   const [startCat, setStartCat] = useState('');
   const [filter, setFilter] = useState('all');
+  const { scanner } = useFeatures();   // lector de códigos (ESCANER=on en .env)
+  const [find, setFind] = useState(''); // sin lector: buscar el artículo para escribir su cantidad
   const [code, setCode] = useState('');
   const [flash, setFlash] = useState(null); // { ok, text }
   const [busy, setBusy] = useState(false);
@@ -161,7 +164,9 @@ export default function Counts() {
       ok: L.filter((l) => matches(l, 'ok')).length,
     };
   }, [count]);
-  const shown = (count?.lines || []).filter((l) => matches(l, filter));
+  const term = find.trim().toLowerCase();
+  const shown = (count?.lines || []).filter((l) => matches(l, filter))
+    .filter((l) => !term || l.name.toLowerCase().includes(term) || String(l.code || '').toLowerCase().includes(term));
 
   // ── Sin conteo seleccionado: empezar uno o ver anteriores ──
   if (!count) {
@@ -175,10 +180,12 @@ export default function Counts() {
         </div>
         <SectionHelp section="/counts" />
         <div className="counts-start">
-          <ScanBarcode size={36} />
+          {scanner ? <ScanBarcode size={36} /> : <ClipboardCheck size={36} />}
           <div className="counts-start-text">
             <strong>Empezar un conteo</strong>
-            <span>Escanea las etiquetas con el lector o con la cámara del celular, o escribe las cantidades. Lo que se presta no cuenta: solo lo que debe estar en el laboratorio.</span>
+            <span>{scanner
+              ? 'Escanea las etiquetas con el lector o con la cámara del celular, o escribe las cantidades.'
+              : 'Busca cada artículo y escribe cuántos hay.'} Lo que se presta no cuenta: solo lo que debe estar en el laboratorio.</span>
           </div>
           <select className="form-input form-select" value={startCat} onChange={(e) => setStartCat(e.target.value)} aria-label="Qué contar">
             <option value="">Todo el inventario</option>
@@ -230,7 +237,14 @@ export default function Counts() {
         </div>
       </div>
 
-      {open && (
+      {open && !scanner && (
+        <div className="counts-scan">
+          <Search size={20} />
+          <input className="form-input counts-scan-input" value={find} onChange={(e) => setFind(e.target.value)} autoFocus
+            placeholder="Busca el artículo por nombre o código y escribe cuántos contaste" autoComplete="off" spellCheck={false} />
+        </div>
+      )}
+      {open && scanner && (
         <form className="counts-scan" onSubmit={submitScan}>
           <ScanBarcode size={22} />
           <input ref={scanRef} className="form-input counts-scan-input" value={code} onChange={(e) => setCode(e.target.value)}

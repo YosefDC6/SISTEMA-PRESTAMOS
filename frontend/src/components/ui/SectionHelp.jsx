@@ -3,7 +3,8 @@
 // Empieza cerrada (un botón pequeño); si la abres, queda abierta en ese navegador.
 import { useState } from 'react';
 import { HelpCircle, ChevronDown, Lightbulb } from 'lucide-react';
-import { SECTION_HELP } from '../../utils/sectionHelp';
+import { helpFor } from '../../utils/sectionHelp';
+import { useFeatures } from '../../utils/features';
 import { useGuide } from '../guide/GuideContext';
 import Mascota from '../guide/Mascota';
 import './SectionHelp.css';
@@ -13,7 +14,8 @@ const KEY = 'lab.help.open';
 const readOpen = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
 
 export default function SectionHelp({ section }) {
-  const help = SECTION_HELP[section];
+  const { scanner } = useFeatures();
+  const help = helpFor(section, scanner);
   const { startTour, hasTour } = useGuide();
   const [open, setOpen] = useState(() => readOpen().includes(section));
   if (!help) return null;

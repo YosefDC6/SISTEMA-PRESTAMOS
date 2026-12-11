@@ -222,6 +222,13 @@ app.get('/certificado-laboratorio.crt', (req, res) => {
   res.send(labCaPem());
 });
 
+// Funciones que se prenden desde el .env (por ahora solo el lector de códigos de barras).
+// ESCANER=on muestra todo lo del lector; por defecto está apagado y todo se captura a mano.
+app.get('/api/features', (req, res) => {
+  const on = ['on', '1', 'true', 'si', 'sí', 'yes'].includes(String(process.env.ESCANER || '').trim().toLowerCase());
+  res.set('Cache-Control', 'no-cache').json({ scanner: on });
+});
+
 app.get('/api/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');

@@ -7,6 +7,7 @@ import { loansAPI } from '../../api/loans';
 import { inventoryAPI } from '../../api/inventory';
 import { studentsAPI } from '../../api/students';
 import { cleanScan, codeMatches } from '../../utils/scanCode';
+import { useFeatures } from '../../utils/features';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -242,6 +243,7 @@ function LoanCart({ open, onClose, onCreated }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [scanMsg, setScanMsg] = useState('');
+  const { scanner } = useFeatures();   // lector de códigos (ESCANER=on en .env)
   const [who, setWho] = useState(null);       // alumno encontrado por número de control o credencial
   const [whoBusy, setWhoBusy] = useState(false);
   const searchRef = useRef(null);
@@ -297,7 +299,7 @@ function LoanCart({ open, onClose, onCreated }) {
       addToCart(filtered[0]);
       setScanMsg(`✓ ${filtered[0].name} agregado`);
       setSearch('');
-    } else if (!match && /\d{6,}/.test(code)) {
+    } else if (scanner && !match && /\d{6,}/.test(code)) {
       // No es un artículo: quizá escanearon la credencial del alumno
       const r = await findStudent(code);
       if (r?.found) { setScanMsg(`✓ Alumno: ${r.full_name}`); setSearch(''); }
@@ -344,13 +346,15 @@ function LoanCart({ open, onClose, onCreated }) {
           <h4 className="cart-panel-title">Agregar artículos</h4>
           <div className="inv-search-wrap" style={{ marginBottom: 12 }}>
             <Search size={16} className="inv-search-icon" />
-            <input ref={searchRef} className="form-input inv-search" placeholder="Buscar o escanear código..."
+            <input ref={searchRef} className="form-input inv-search" placeholder={scanner ? 'Buscar o escanear código...' : 'Buscar artículo por nombre o código...'}
               value={search} onChange={e => { setSearch(e.target.value); setScanMsg(''); }} onKeyDown={handleSearchKey} />
           </div>
-          <p className="scan-hint">
-            <ScanLine size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-            {scanMsg || 'Con lector de código de barras: escanea la etiqueta y se agrega solo.'}
-          </p>
+          {(scanner || scanMsg) && (
+            <p className="scan-hint">
+              {scanner && <ScanLine size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />}
+              {scanMsg || 'Con lector de código de barras: escanea la etiqueta y se agrega solo.'}
+            </p>
+          )}
           <div className="cart-items-list">
             {filtered.length === 0
               ? <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', textAlign: 'center', padding: 20 }}>Sin resultados</p>
@@ -403,7 +407,7 @@ function LoanCart({ open, onClose, onCreated }) {
                 onChange={e => { setForm(f => ({ ...f, student_id: e.target.value })); setWho(null); }}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); findStudent(form.student_id); } }}
                 onBlur={() => { if (form.student_id.trim() && !who) findStudent(form.student_id); }}
-                placeholder="Escribe o escanea la credencial" />
+                placeholder={scanner ? 'Escribe o escanea la credencial' : 'Ej: 21760001 (Enter para buscarlo)'} />
               {whoBusy && <span className="form-hint">Buscando…</span>}
               {who && <StudentFound who={who} />}
               {!who && <span className="form-hint">Si el alumno tiene cuenta en el portal, verá este préstamo y su fecha límite en su cuenta.</span>}

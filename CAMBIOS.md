@@ -450,10 +450,19 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - «Cada sección» se arma con las mismas ayudas de **¿Cómo se usa?** (`utils/sectionHelp.js`): si cambias una
   pantalla y su ayuda, el manual se actualiza solo.
 
-## Préstamo con la credencial
+## Lector de códigos de barras: apagado por ahora
 
-- En **Nuevo préstamo**, escanea la credencial (o escribe el número): aparece el nombre, la carrera y si
-  tiene préstamos vencidos o está bloqueado. Lee el número aunque la credencial traiga letras o guiones.
+- Todo lo del lector queda programado pero **apagado**, porque por ahora todo se captura a mano:
+  sin etiquetas con código de barras, sin «escanear» en Nuevo préstamo, Inventario ni Conteo.
+  El Conteo se hace buscando cada artículo y escribiendo la cantidad.
+- Cuando tengan lector: en `backend/.env` pon `ESCANER=on` y reinicia el sistema. Aparecen el botón
+  **Etiquetas**, el lector en **Conteo** (también foto con el celular), la credencial escaneada en
+  **Nuevo préstamo** y el Enter que abre el historial en **Inventario**. Las ayudas cambian solas.
+
+## Préstamo con la credencial (con `ESCANER=on`)
+
+- En **Nuevo préstamo**, escribe el número de control y Enter (o escanea la credencial, con el lector activo):
+  aparece el nombre, la carrera y si tiene préstamos vencidos o está bloqueado. Lee el número aunque la credencial traiga letras o guiones.
   También funciona escaneándola en el buscador de artículos.
 
 ## Historial completo de cada pieza

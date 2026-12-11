@@ -14,6 +14,7 @@ import ImportModal from '../../components/ImportModal';
 import { conditionOf } from './conditions';
 import ItemHistoryModal from './ItemHistoryModal';
 import { codeMatches } from '../../utils/scanCode';
+import { useFeatures } from '../../utils/features';
 
 import './Inventory.css';
 
@@ -74,6 +75,7 @@ export default function Inventory() {
   const [unitsItem, setUnitsItem] = useState(null);
   const [selected, setSelected] = useState(new Set());
   const [labelsOpen, setLabelsOpen] = useState(false);
+  const { scanner } = useFeatures();   // lector de códigos (ESCANER=on en .env)
   const [importOpen, setImportOpen] = useState(false);
   const [historyItem, setHistoryItem] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -295,16 +297,18 @@ export default function Inventory() {
           <p className="page-subtitle">Todo lo del laboratorio · {pl(sortedItems.length, 'artículo', 'artículos')}{filterLend === '' ? ` · ${items.filter(i => i.lendable !== false).length} se prestan` : ''}</p>
         </div>
         <div className="flex-gap" style={{ flexWrap: 'wrap' }}>
-          <Button
-            variant="secondary"
-            data-guide="inv-labels"
-            icon={<Tag size={16} />}
-            onClick={() => setLabelsOpen(true)}
-            disabled={!selected.size}
-            title={selected.size ? '' : 'Selecciona artículos con la casilla de la izquierda'}
-          >
-            Etiquetas{selected.size ? ` (${selected.size})` : ''}
-          </Button>
+          {scanner && (
+            <Button
+              variant="secondary"
+              data-guide="inv-labels"
+              icon={<Tag size={16} />}
+              onClick={() => setLabelsOpen(true)}
+              disabled={!selected.size}
+              title={selected.size ? '' : 'Selecciona artículos con la casilla de la izquierda'}
+            >
+              Etiquetas{selected.size ? ` (${selected.size})` : ''}
+            </Button>
+          )}
           <Button variant="secondary" icon={<Download size={16} />} onClick={downloadPDF} loading={pdfLoading}>
             Descargar PDF
           </Button>
@@ -333,12 +337,12 @@ export default function Inventory() {
           <Search size={16} className="inv-search-icon" />
           <input
             className="form-input inv-search"
-            placeholder="Buscar o escanear (Enter abre el historial de la pieza)"
+            placeholder={scanner ? 'Buscar o escanear (Enter abre el historial de la pieza)' : 'Buscar por nombre, código, marca, serie o ubicación...'}
             value={search}
             onChange={e => setSearch(e.target.value)}
             onKeyDown={e => {
               // Lector: si el código es de un artículo, se abre su historial
-              if (e.key !== 'Enter') return;
+              if (e.key !== 'Enter' || !scanner) return;
               const hit = items.find(i => codeMatches(search, i.code, i.general_code, i.inventory_number));
               if (hit) { e.preventDefault(); setHistoryItem(hit); setSearch(''); }
             }}
@@ -479,7 +483,7 @@ export default function Inventory() {
 
       <ItemHistoryModal item={historyItem} onClose={() => setHistoryItem(null)} />
 
-      {labelsOpen && <LabelsModal items={labelItems} onClose={() => setLabelsOpen(false)} />}
+      {scanner && labelsOpen && <LabelsModal items={labelItems} onClose={() => setLabelsOpen(false)} />}
 
       {isAdmin && (
         <ImportModal open={importOpen} onClose={() => setImportOpen(false)} onDone={load}

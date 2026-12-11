@@ -47,3 +47,6 @@
 @media (max-width: 768px) {
   .counts-start select, .counts-start .btn { width: 100%; }
 }
+/* El borde ya lo pone el recuadro; el campo de adentro no lleva el suyo */
+.counts-scan-input, .counts-scan-input:focus, .counts-scan-input:focus-visible { border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; }
+.counts-scan:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent); }
