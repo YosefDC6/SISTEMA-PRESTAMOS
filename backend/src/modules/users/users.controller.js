@@ -8,7 +8,7 @@ import { deleteStoredImage } from '../../utils/images.js';
 export const listUsers = async (req, res, next) => {
   try {
     const result = await pool.query(
-      'SELECT id, full_name, username, role, status, created_at, last_login FROM users ORDER BY created_at DESC'
+      'SELECT id, full_name, username, role, status, avatar_url, created_at, last_login FROM users ORDER BY created_at DESC'
     );
     res.json(result.rows);
   } catch (err) { next(err); }

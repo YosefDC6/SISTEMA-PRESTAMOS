@@ -15,6 +15,7 @@ import { devicesAPI } from '../../api/devices';
 import './Users.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+import UserAvatar from '../../components/ui/UserAvatar';
 import PasswordRules from '../../components/ui/PasswordRules';
 import { pl } from '../../utils/plural';
 const STUDENT_STATUS = {
@@ -389,7 +390,12 @@ export default function UsersPage() {
               <tbody>
                 {users.map(u => (
                   <tr key={u.id}>
-                    <td><div className="inv-name">{u.full_name}</div></td>
+                    <td>
+                      <div className="uav-name">
+                        <UserAvatar name={u.full_name} src={u.avatar_url} subtitle={`${u.username} · ${u.role === 'admin' ? 'Administrador' : 'Auxiliar'}`} />
+                        <div className="inv-name">{u.full_name}</div>
+                      </div>
+                    </td>
                     <td><code className="inv-code">{u.username}</code></td>
                     <td><Badge value={u.role} /></td>
                     <td><Badge value={u.status === 'active' ? 'available' : 'out_of_service'}>{u.status === 'active' ? 'Activo' : 'Inactivo'}</Badge></td>
@@ -467,14 +473,17 @@ export default function UsersPage() {
                     return (
                       <tr key={s.id}>
                         <td>
+                          <div className="uav-name">
+                          <UserAvatar name={s.full_name} src={s.avatar_url} subtitle={s.control_number} />
                           <div className="inv-name" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             {s.full_name}
                             {s.reset_password_requested && (
                               <Badge value="review" className="animate-pulse" style={{ fontSize: '0.75rem', fontWeight: 600 }}>
-                                Solicitud de restablecimiento
+                                Pide restablecer contraseña
                               </Badge>
                             )}
                             {s.overdue_loans > 0 && <Badge value="overdue">{pl(s.overdue_loans, 'vencido', 'vencidos')}</Badge>}
+                          </div>
                           </div>
                         </td>
                         <td><code className="inv-code">{s.control_number}</code></td>
