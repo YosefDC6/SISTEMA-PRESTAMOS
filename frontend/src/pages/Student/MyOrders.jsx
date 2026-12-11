@@ -14,7 +14,7 @@ const statusConfig = {
 };
 
 const loanStatusConfig = {
-  active:   { label: 'En préstamo',          color: '#2563eb', bg: '#dbeafe', Icon: Truck },
+  active:   { label: 'En préstamo',          color: 'var(--color-primary-dark)', bg: '#dbeafe', Icon: Truck },
   partial:  { label: 'Parcialmente devuelto', color: '#d97706', bg: '#fef3c7', Icon: RotateCcw },
   returned: { label: 'Entregado',             color: '#059669', bg: '#d1fae5', Icon: CheckCircle },
   overdue:  { label: 'Vencido',               color: '#dc2626', bg: '#fee2e2', Icon: AlertTriangle },

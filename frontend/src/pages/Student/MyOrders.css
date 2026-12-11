@@ -1,6 +1,5 @@
 /* ── My Orders Page ─────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-.mo { font-family: 'Inter', sans-serif; }
+.mo { font-family: var(--font-ui, system-ui, sans-serif); }
 
 .mo-header { margin-bottom: 20px; }
 .mo-title { font-size: 24px; font-weight: 700; color: var(--c-0f172a, #0f172a); margin: 0 0 4px; }
@@ -27,12 +26,12 @@
   color: var(--c-64748b, #64748b);
   cursor: pointer;
   transition: all 0.18s;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
 }
 
-.mo-filter-btn:hover { border-color: #0ea5e9; color: #0ea5e9; }
+.mo-filter-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .mo-filter-btn.active {
-  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  background: var(--color-primary);
   border-color: transparent;
   color: white;
   font-weight: 600;
@@ -60,8 +59,8 @@
 .mo-spinner {
   width: 36px;
   height: 36px;
-  border: 3px solid var(--c-e0f2fe, #e0f2fe);
-  border-top-color: #0ea5e9;
+  border: 3px solid var(--color-primary-bg);
+  border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: mo-spin 0.7s linear infinite;
 }
@@ -91,7 +90,7 @@
   overflow: hidden;
   transition: box-shadow 0.2s;
 }
-.mo-order-card:hover { box-shadow: 0 6px 20px rgba(14, 165, 233, 0.1); }
+.mo-order-card:hover { box-shadow: 0 6px 20px rgba(168, 116, 15, 0.1); }
 
 .mo-order-head {
   display: flex;
@@ -113,7 +112,7 @@
 .mo-order-id {
   font-size: 15px;
   font-weight: 700;
-  color: #0ea5e9;
+  color: var(--color-primary);
   white-space: nowrap;
 }
 
@@ -194,7 +193,7 @@
 }
 
 .mo-item-name { font-size: 13px; font-weight: 500; color: var(--c-1e293b, #1e293b); }
-.mo-item-qty { font-size: 13px; font-weight: 700; color: #0ea5e9; }
+.mo-item-qty { font-size: 13px; font-weight: 700; color: var(--color-primary); }
 
 /* Notes */
 .mo-notes {

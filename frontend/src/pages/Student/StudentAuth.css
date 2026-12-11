@@ -1,5 +1,4 @@
 /* ── Student Auth Pages (Login + Register) ─────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 * { box-sizing: border-box; }
 
@@ -8,9 +7,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--c-f0f9ff, #f0f9ff) 0%, var(--c-e0f2fe, #e0f2fe) 50%, var(--c-f0fdf4, #f0fdf4) 100%);
+  background: var(--color-bg);
   padding: 24px 16px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   position: relative;
   overflow: hidden;
   flex: 1;
@@ -29,19 +28,19 @@
 }
 .sauth-blob-1 {
   width: 400px; height: 400px;
-  background: radial-gradient(circle, #7dd3fc, #38bdf8);
+  background: radial-gradient(circle, var(--color-primary-light), var(--color-primary-light));
   top: -100px; left: -80px;
   animation-delay: 0s;
 }
 .sauth-blob-2 {
   width: 350px; height: 350px;
-  background: radial-gradient(circle, #6ee7b7, #34d399);
+  background: radial-gradient(circle, #d9a3b4, #a8576f);
   bottom: -80px; right: -60px;
   animation-delay: -3s;
 }
 .sauth-blob-3 {
   width: 250px; height: 250px;
-  background: radial-gradient(circle, #c4b5fd, #818cf8);
+  background: radial-gradient(circle, #f1d9a0, #e8b84a);
   top: 40%; left: 60%;
   animation-delay: -6s;
 }
@@ -63,7 +62,7 @@
   border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 24px;
   padding: 36px 32px;
-  box-shadow: 0 20px 60px rgba(14, 165, 233, 0.12), 0 8px 24px rgba(0,0,0,0.06);
+  box-shadow: 0 20px 60px rgba(168, 116, 15, 0.12), 0 8px 24px rgba(0,0,0,0.06);
   animation: sauth-slide-up 0.4s ease;
 }
 
@@ -88,12 +87,12 @@
   width: 52px;
   height: 52px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  background: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
-  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.3);
+  box-shadow: 0 8px 20px rgba(168, 116, 15, 0.3);
   flex-shrink: 0;
 }
 
@@ -153,7 +152,7 @@
   border: 1.5px solid var(--c-e2e8f0, #e2e8f0);
   border-radius: 12px;
   font-size: 14px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   color: var(--c-1e293b, #1e293b);
   background: rgba(255, 255, 255, 0.8);
   transition: border-color 0.18s, box-shadow 0.18s;
@@ -161,8 +160,8 @@
 }
 
 .sauth-input:focus {
-  border-color: #0ea5e9;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(168, 116, 15, 0.15);
   background: var(--c-white, white);
 }
 
@@ -195,7 +194,7 @@
 }
 
 .sauth-pwd-toggle:hover {
-  color: #0ea5e9;
+  color: var(--color-primary);
 }
 
 /* ── Error ───────────────────────────────────────────────────────────── */
@@ -214,14 +213,14 @@
   padding: 13px;
   border: none;
   border-radius: 12px;
-  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  background: var(--color-primary);
   color: white;
   font-size: 15px;
   font-weight: 600;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   cursor: pointer;
   transition: opacity 0.18s, transform 0.12s, box-shadow 0.18s;
-  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+  box-shadow: 0 4px 14px rgba(168, 116, 15, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -232,7 +231,7 @@
 .sauth-btn:hover:not(:disabled) {
   opacity: 0.92;
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4);
+  box-shadow: 0 6px 20px rgba(168, 116, 15, 0.4);
 }
 
 .sauth-btn:active:not(:disabled) {
@@ -269,7 +268,7 @@
 }
 
 .sauth-link {
-  color: #0ea5e9;
+  color: var(--color-primary);
   font-weight: 600;
   text-decoration: none;
 }
@@ -316,7 +315,7 @@
 .sauth-link-btn {
   background: none;
   border: none;
-  color: #0ea5e9;
+  color: var(--color-primary);
   font-family: inherit;
   font-size: inherit;
   font-weight: 600;

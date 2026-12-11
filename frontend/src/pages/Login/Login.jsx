@@ -82,7 +82,7 @@ export default function Login() {
           </div>
           <div>
             <h1 className="login-title">Laboratorio de Redes</h1>
-            <p className="login-subtitle">Sistema de Inventario - Inicio de Sesion</p>
+            <p className="login-subtitle">Sistema de préstamos e inventario</p>
           </div>
         </div>
 

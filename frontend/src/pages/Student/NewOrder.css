@@ -1,6 +1,5 @@
 /* ── New Order Page ──────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-.norder { font-family: 'Inter', sans-serif; }
+.norder { font-family: var(--font-ui, system-ui, sans-serif); }
 
 .norder-header { margin-bottom: 24px; }
 .norder-title { font-size: 24px; font-weight: 700; color: var(--c-0f172a, #0f172a); margin: 0 0 6px; }
@@ -32,12 +31,12 @@
   font-weight: 700;
   color: var(--c-0f172a, #0f172a);
   margin-bottom: 16px;
-  color: #0ea5e9;
+  color: var(--color-primary);
 }
 
 .norder-badge {
-  background: var(--c-e0f2fe, #e0f2fe);
-  color: #0ea5e9;
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
   border-radius: 20px;
   padding: 1px 9px;
   font-size: 12px;
@@ -67,7 +66,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  background: var(--color-primary);
   color: white;
   border: none;
   border-radius: 10px;
@@ -75,7 +74,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   transition: opacity 0.18s;
 }
 
@@ -125,15 +124,15 @@
   border: 1.5px solid var(--c-e2e8f0, #e2e8f0);
   border-radius: 8px;
   background: var(--c-white, white);
-  color: #0ea5e9;
+  color: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   transition: all 0.15s;
 }
-.norder-qty-btn:hover:not(:disabled) { background: var(--c-e0f2fe, #e0f2fe); border-color: #7dd3fc; }
+.norder-qty-btn:hover:not(:disabled) { background: var(--color-primary-bg); border-color: var(--color-primary-light); }
 .norder-qty-btn:disabled { color: var(--c-cbd5e1, #cbd5e1); cursor: not-allowed; }
 
 .norder-qty-input {
@@ -145,10 +144,10 @@
   font-size: 14px;
   font-weight: 700;
   color: var(--c-0f172a, #0f172a);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   outline: none;
 }
-.norder-qty-input:focus { border-color: #0ea5e9; }
+.norder-qty-input:focus { border-color: var(--color-primary); }
 
 .norder-remove-btn {
   width: 28px;
@@ -178,11 +177,11 @@
   color: var(--c-64748b, #64748b);
   cursor: pointer;
   transition: all 0.15s;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   width: 100%;
   justify-content: center;
 }
-.norder-add-more:hover { border-color: #0ea5e9; color: #0ea5e9; background: var(--c-f0f9ff, #f0f9ff); }
+.norder-add-more:hover { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-bg); }
 
 /* ── Classroom ───────────────────────────────────────────────────────── */
 .norder-form-group { display: flex; flex-direction: column; gap: 8px; }
@@ -204,11 +203,11 @@
   color: var(--c-475569, #475569);
   cursor: pointer;
   transition: all 0.18s;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
 }
-.norder-classroom-btn:hover { border-color: #0ea5e9; color: #0ea5e9; }
+.norder-classroom-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .norder-classroom-btn.active {
-  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  background: var(--color-primary);
   border-color: transparent;
   color: white;
   font-weight: 600;
@@ -220,7 +219,7 @@
   border: 1.5px solid var(--c-e2e8f0, #e2e8f0);
   border-radius: 12px;
   font-size: 14px;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   color: var(--c-1e293b, #1e293b);
   background: var(--c-white, white);
   transition: border-color 0.18s, box-shadow 0.18s;
@@ -229,8 +228,8 @@
   resize: vertical;
 }
 .norder-input:focus {
-  border-color: #0ea5e9;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(168, 116, 15, 0.12);
 }
 
 /* ── Error ───────────────────────────────────────────────────────────── */
@@ -254,7 +253,7 @@
   justify-content: center;
   gap: 8px;
   padding: 14px;
-  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  background: var(--color-primary);
   color: white;
   border: none;
   border-radius: 14px;
@@ -262,8 +261,8 @@
   font-weight: 700;
   cursor: pointer;
   transition: opacity 0.18s, transform 0.12s;
-  font-family: 'Inter', sans-serif;
-  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+  font-family: var(--font-ui, system-ui, sans-serif);
+  box-shadow: 0 4px 14px rgba(168, 116, 15, 0.35);
 }
 .norder-submit:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
 .norder-submit:disabled { opacity: 0.65; cursor: not-allowed; }
@@ -390,18 +389,18 @@
   align-items: center;
   gap: 5px;
   padding: 6px 14px;
-  background: var(--c-e0f2fe, #e0f2fe);
-  border: 1.5px solid #7dd3fc;
+  background: var(--color-primary-bg);
+  border: 1.5px solid var(--color-primary-light);
   border-radius: 9px;
   font-size: 12px;
   font-weight: 600;
-  color: #0284c7;
+  color: var(--color-primary-dark);
   cursor: pointer;
   transition: all 0.15s;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   white-space: nowrap;
 }
-.norder-modal-add:hover:not(:disabled) { background: #0ea5e9; color: white; border-color: transparent; }
+.norder-modal-add:hover:not(:disabled) { background: var(--color-primary); color: white; border-color: transparent; }
 .norder-modal-add.added { background: var(--c-d1fae5, #d1fae5); color: #059669; border-color: #6ee7b7; }
 .norder-modal-add:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -413,14 +412,14 @@
 .norder-modal-done {
   width: 100%;
   padding: 11px;
-  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  background: var(--color-primary);
   color: white;
   border: none;
   border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
   transition: opacity 0.18s;
 }
 .norder-modal-done:hover { opacity: 0.9; }

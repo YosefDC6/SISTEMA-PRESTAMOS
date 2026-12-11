@@ -337,6 +337,15 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 
 - El nombre del Wi-Fi va en su propio renglón y ya no descuadra el cartel.
 
+## Estilo nuevo en todo el sistema
+
+- `styles/theme.css` (se carga al final): vino y oro sobre fondo neutro, letras Unbounded (títulos, logo, cifras)
+  y Figtree (todo lo demás) incluidas en el sistema (`@fontsource-variable`, sin Google Fonts: funciona sin internet).
+- Menú como patch panel: la sección activa lleva riel dorado y LED verde.
+- Sin MAYÚSCULAS en etiquetas, encabezados de tablas ni menú; filtros en una sola barra; ayuda de cada sección
+  cerrada por defecto ("¿Cómo se usa?").
+- Portal de alumnos con los mismos colores y letras (antes azul y verde); cifras del alumno en un renglón en el celular.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

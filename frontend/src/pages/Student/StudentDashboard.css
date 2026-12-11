@@ -1,7 +1,6 @@
 /* ── Student Dashboard ──────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-.sdash { font-family: 'Inter', sans-serif; }
+.sdash { font-family: var(--font-ui, system-ui, sans-serif); }
 
 @keyframes animate-in {
   from { opacity: 0; transform: translateY(12px); }
@@ -62,7 +61,7 @@
   flex-shrink: 0;
 }
 
-.sdash-stat-blue .sdash-stat-icon { background: var(--c-dbeafe, #dbeafe); color: #2563eb; }
+.sdash-stat-blue .sdash-stat-icon { background: var(--c-dbeafe, #dbeafe); color: var(--color-primary-dark); }
 .sdash-stat-amber .sdash-stat-icon { background: var(--c-fef3c7, #fef3c7); color: #d97706; }
 .sdash-stat-green .sdash-stat-icon { background: var(--c-d1fae5, #d1fae5); color: #059669; }
 
@@ -120,12 +119,12 @@
 .sdash-action-card:hover::before { opacity: 1; }
 
 .sdash-action-catalog {
-  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  background: var(--color-primary);
   color: white;
 }
 
 .sdash-action-order {
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: var(--vino, #4a1426);
   color: white;
 }
 
@@ -180,7 +179,7 @@
 
 .sdash-section-link {
   font-size: 13px;
-  color: #0ea5e9;
+  color: var(--color-primary);
   font-weight: 600;
   text-decoration: none;
 }
@@ -197,8 +196,8 @@
 .sdash-spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--c-e0f2fe, #e0f2fe);
-  border-top-color: #0ea5e9;
+  border: 3px solid var(--color-primary-bg);
+  border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: sdash-spin 0.7s linear infinite;
 }
@@ -221,7 +220,7 @@
 
 .sdash-empty-link {
   font-size: 14px;
-  color: #0ea5e9;
+  color: var(--color-primary);
   font-weight: 600;
   text-decoration: none;
 }
@@ -246,7 +245,7 @@
   transition: background 0.15s;
 }
 
-.sdash-order-item:hover { background: var(--c-f0f9ff, #f0f9ff); }
+.sdash-order-item:hover { background: var(--color-primary-bg); }
 
 .sdash-order-left {
   display: flex;
@@ -258,7 +257,7 @@
 .sdash-order-id {
   font-size: 13px;
   font-weight: 700;
-  color: #0ea5e9;
+  color: var(--color-primary);
   font-family: monospace;
 }
 

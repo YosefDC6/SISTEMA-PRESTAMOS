@@ -14,5 +14,5 @@
 .badge-out { background: var(--color-out-of-service-bg); color: var(--color-out-of-service); }
 .badge-partial { background: var(--color-partial-bg); color: #b8860b; }
 .badge-admin { background: var(--c-f0eeff, #f0eeff); color: rgb(39, 1, 128); }
-.badge-aux { background: var(--c-f0f9ff, #f0f9ff); color: #2980b9; }
+.badge-aux { background: var(--color-primary-bg); color: #2980b9; }
 .badge-default { background: var(--color-bg); color: var(--color-text-muted); }

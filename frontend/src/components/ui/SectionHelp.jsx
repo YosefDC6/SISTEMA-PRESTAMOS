@@ -1,6 +1,6 @@
 // "¿Para qué sirve esta sección?" — bloque de ayuda bajo el título de cada
 // página del panel. El texto vive en utils/sectionHelp.js.
-// Se puede ocultar; queda oculto en ese navegador hasta que lo vuelvas a abrir.
+// Empieza cerrada (un botón pequeño); si la abres, queda abierta en ese navegador.
 import { useState } from 'react';
 import { HelpCircle, ChevronDown, Lightbulb } from 'lucide-react';
 import { SECTION_HELP } from '../../utils/sectionHelp';
@@ -9,21 +9,21 @@ import Mascota from '../guide/Mascota';
 import './SectionHelp.css';
 import '../guide/Guide.css';
 
-const KEY = 'lab.help.hidden';
-const readHidden = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+const KEY = 'lab.help.open';
+const readOpen = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
 
 export default function SectionHelp({ section }) {
   const help = SECTION_HELP[section];
   const { startTour, hasTour } = useGuide();
-  const [open, setOpen] = useState(() => !readHidden().includes(section));
+  const [open, setOpen] = useState(() => readOpen().includes(section));
   if (!help) return null;
 
   const toggle = () => {
     const next = !open;
     setOpen(next);
     try {
-      const hidden = readHidden().filter((s) => s !== section);
-      localStorage.setItem(KEY, JSON.stringify(next ? hidden : [...hidden, section]));
+      const list = readOpen().filter((s) => s !== section);
+      localStorage.setItem(KEY, JSON.stringify(next ? [...list, section] : list));
     } catch { /* sin almacenamiento */ }
   };
 
@@ -31,7 +31,7 @@ export default function SectionHelp({ section }) {
     <section className={`section-help${open ? ' open' : ''}`}>
       <button type="button" className="section-help-toggle" onClick={toggle} aria-expanded={open}>
         <HelpCircle size={16} />
-        <span>{open ? help.what : '¿Para qué sirve esta sección y cómo se usa?'}</span>
+        <span>{open ? help.what : '¿Cómo se usa?'}</span>
         <ChevronDown size={16} className="section-help-chevron" />
       </button>
       {open && (

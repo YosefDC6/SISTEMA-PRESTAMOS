@@ -1,10 +1,9 @@
 /* ── Student Portal Layout ─────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 .student-layout {
   min-height: 100vh;
-  background: linear-gradient(135deg, var(--c-f0f9ff, #f0f9ff) 0%, var(--c-e0f2fe, #e0f2fe) 40%, var(--c-f0fdf4, #f0fdf4) 100%);
-  font-family: 'Inter', sans-serif;
+  background: var(--color-bg);
+  font-family: var(--font-ui, system-ui, sans-serif);
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -19,8 +18,8 @@
   background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(14, 165, 233, 0.15);
-  box-shadow: 0 2px 16px rgba(14, 165, 233, 0.08);
+  border-bottom: 1px solid rgba(168, 116, 15, 0.15);
+  box-shadow: 0 2px 16px rgba(168, 116, 15, 0.08);
   padding: 0 24px;
   height: 64px;
   display: flex;
@@ -43,13 +42,13 @@
 }
 
 .student-header-logo-icon {
-  color: #0ea5e9;
+  color: var(--color-primary);
 }
 
 .student-header-logo-text {
   font-weight: 700;
   font-size: 16px;
-  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  background: var(--color-primary);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -77,14 +76,14 @@
 }
 
 .student-nav-link:hover {
-  background: rgba(14, 165, 233, 0.1);
-  color: #0ea5e9;
+  background: rgba(168, 116, 15, 0.1);
+  color: var(--color-primary);
   transform: translateY(-1px);
 }
 
 .student-nav-link.active {
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(16, 185, 129, 0.12));
-  color: #0ea5e9;
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
   font-weight: 600;
 }
 
@@ -105,7 +104,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0ea5e9, #10b981);
+  background: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -139,7 +138,7 @@
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  border: 1px solid rgba(14, 165, 233, 0.25);
+  border: 1px solid rgba(168, 116, 15, 0.25);
   border-radius: 10px;
   background: transparent;
   color: var(--c-64748b, #64748b);
@@ -147,7 +146,7 @@
   font-weight: 500;
   cursor: pointer;
   transition: all 0.18s ease;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui, system-ui, sans-serif);
 }
 
 .student-logout-btn:hover {

@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "axios": "^1.7.2",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
