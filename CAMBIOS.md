@@ -362,6 +362,12 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Las páginas usan todo el ancho en pantallas grandes (sin tope de 1480 px); Copia de seguridad ya no queda
   centrada y angosta; las tarjetas de Reportes se estiran para llenar el renglón.
 
+## Carrito del alumno que no se pierde
+
+- `utils/studentCart.js`: un solo carrito para Catálogo y Nuevo pedido, guardado en el navegador por alumno.
+  Sobrevive al cambiar de pantalla o recargar, se sincroniza entre pestañas y se vacía al enviar el pedido.
+  El menú del portal muestra cuántas piezas hay en el carrito.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

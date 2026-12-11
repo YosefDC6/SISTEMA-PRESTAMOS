@@ -9,15 +9,18 @@ import StudentUserMenu from '../student/StudentUserMenu';
 import { NotificationsProvider } from '../../context/NotificationsContext';
 import { studentNotificationsAPI } from '../../api/students';
 import './StudentLayout.css';
+import { useStudentCart, cartCount } from '../../utils/studentCart';
 
 const navItems = [
   { to: '/student/dashboard', icon: Home, label: 'Inicio' },
   { to: '/student/catalog', icon: BookOpen, label: 'Catálogo' },
-  { to: '/student/orders/new', icon: ShoppingCart, label: 'Nuevo Pedido' },
+  { to: '/student/orders/new', icon: ShoppingCart, label: 'Nuevo pedido' },
   { to: '/student/orders', icon: ClipboardList, label: 'Mis Pedidos' },
 ];
 
 export default function StudentLayout({ children }) {
+  const [cart] = useStudentCart();
+  const inCart = cartCount(cart);
   return (
     // Avisos del alumno: su pedido fue aprobado o rechazado
     <NotificationsProvider api={studentNotificationsAPI} withBadges={false}>
@@ -39,6 +42,7 @@ export default function StudentLayout({ children }) {
               >
                 <Icon size={16} />
                 <span>{label}</span>
+                {to === '/student/orders/new' && inCart > 0 && <span className="student-nav-cart" aria-label={`${inCart} en el carrito`}>{inCart}</span>}
               </NavLink>
             ))}
           </nav>

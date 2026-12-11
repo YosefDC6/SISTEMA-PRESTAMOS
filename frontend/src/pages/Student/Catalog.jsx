@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import './Catalog.css';
 import { pl } from '../../utils/plural';
+import { useStudentCart, cartCount as countCart } from '../../utils/studentCart';
 
 const STATUS_MAP = {
   available:     { label: 'Disponible',       color: '#10b981', bg: '#d1fae5' },
@@ -33,7 +34,7 @@ export default function Catalog() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [cart, setCart] = useState({}); // { item_id: quantity }
+  const [cart, setCart] = useStudentCart(); // se guarda aunque salgas del catálogo
   const [cartOpen, setCartOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -54,42 +55,32 @@ export default function Catalog() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const qtyOf = (id) => cart.find((c) => c.item_id === id)?.quantity || 0;
+
   const addToCart = (item) => {
     if (item.available_qty < 1) return;
     setCart(prev => {
-      const current = prev[item.id] || 0;
-      if (current >= item.available_qty) return prev;
-      return { ...prev, [item.id]: current + 1 };
+      const cur = prev.find((c) => c.item_id === item.id);
+      if (!cur) return [...prev, { item_id: item.id, item_name: item.name, quantity: 1, available: item.available_qty }];
+      if (cur.quantity >= item.available_qty) return prev;
+      return prev.map((c) => (c.item_id === item.id ? { ...c, quantity: c.quantity + 1, available: item.available_qty } : c));
     });
   };
 
   const removeFromCart = (itemId) => {
-    setCart(prev => {
-      const current = prev[itemId] || 0;
-      if (current <= 1) {
-        const next = { ...prev };
-        delete next[itemId];
-        return next;
-      }
-      return { ...prev, [itemId]: current - 1 };
-    });
+    setCart(prev => prev
+      .map((c) => (c.item_id === itemId ? { ...c, quantity: c.quantity - 1 } : c))
+      .filter((c) => c.quantity > 0));
   };
 
-  const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
-  const cartItems = Object.entries(cart)
-    .map(([id, qty]) => {
-      const item = items.find(i => i.id === parseInt(id));
-      return item ? { ...item, qty } : null;
-    })
-    .filter(Boolean);
+  const cartCount = countCart(cart);
+  // Lo del carrito se muestra aunque no esté en la búsqueda actual
+  const cartItems = cart.map((c) => ({
+    ...(items.find((i) => i.id === c.item_id) || { id: c.item_id, name: c.item_name, available_qty: c.available }),
+    qty: c.quantity,
+  }));
 
-  const goToOrder = () => {
-    // Guardar carrito en sessionStorage y navegar
-    sessionStorage.setItem('pendingCart', JSON.stringify(cartItems.map(i => ({
-      item_id: i.id, item_name: i.name, quantity: i.qty, available: i.available_qty
-    }))));
-    navigate('/student/orders/new');
-  };
+  const goToOrder = () => navigate('/student/orders/new');
 
   return (
     <div className="catalog">
@@ -139,7 +130,7 @@ export default function Catalog() {
         <div className="catalog-grid">
           {items.map(item => {
             const status = STATUS_MAP[item.status] || STATUS_MAP.available;
-            const inCart = cart[item.id] || 0;
+            const inCart = qtyOf(item.id);
             const isAvailable = item.status === 'available' && item.available_qty > 0;
 
             return (

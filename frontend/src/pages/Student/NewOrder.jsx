@@ -7,6 +7,7 @@ import {
   MapPin, FileText, CheckCircle, AlertCircle
 } from 'lucide-react';
 import { readSalon } from './StudentEntry';
+import { useStudentCart } from '../../utils/studentCart';
 import './NewOrder.css';
 
 const CLASSROOMS = [
@@ -19,7 +20,7 @@ const CLASSROOMS = [
 export default function NewOrder() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]); // catálogo
-  const [cart, setCart] = useState([]);   // [{item_id, item_name, quantity, available}]
+  const [cart, setCart] = useStudentCart(); // [{item_id, item_name, quantity, available}], se guarda solo
   // Si llegó escaneando el QR de un salón, ya viene elegido
   const [classroom, setClassroom] = useState(readSalon);
   const [classroomDesc, setClassroomDesc] = useState('');
@@ -32,16 +33,6 @@ export default function NewOrder() {
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogItems, setCatalogItems] = useState([]);
 
-  // Cargar carrito desde sessionStorage (viene del catálogo)
-  useEffect(() => {
-    const saved = sessionStorage.getItem('pendingCart');
-    if (saved) {
-      try {
-        setCart(JSON.parse(saved));
-        sessionStorage.removeItem('pendingCart');
-      } catch {}
-    }
-  }, []);
 
   const loadCatalog = async (search = '') => {
     setCatalogLoading(true);
@@ -108,6 +99,7 @@ export default function NewOrder() {
         observations: observations.trim() || undefined,
         items: cart.map(c => ({ item_id: c.item_id, quantity: c.quantity })),
       });
+      setCart([]); // pedido enviado: el carrito queda vacío
       setSuccess(true);
       setTimeout(() => navigate('/student/orders'), 2500);
     } catch (err) {

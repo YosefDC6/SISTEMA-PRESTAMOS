@@ -278,3 +278,9 @@ code, .inv-code, kbd { font-family: var(--font-code); }
 }
 .profile-admin-hint { background: var(--color-primary-bg) !important; border-color: var(--color-primary-light) !important; color: var(--color-text) !important; }
 .profile-admin-hint svg { color: var(--color-primary) !important; }
+.student-nav-cart {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--color-primary); color: #fff; font-size: 0.7rem; font-weight: 700;
+}
+[data-theme="dark"] .student-nav-cart { color: #1b1208; }
