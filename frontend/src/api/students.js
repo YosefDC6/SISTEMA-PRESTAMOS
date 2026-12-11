@@ -38,6 +38,9 @@ export const studentsAPI = {
   // Administración (admin/aux)
   list: (params = {}) => client.get('/students', { params }).then(r => r.data),
   getStudent: (id) => client.get(`/students/${id}`).then(r => r.data),
+  // Escribir o escanear la credencial al prestar
+  lookup: (q) => client.get('/students/lookup', { params: { q } }).then(r => r.data),
+  forgiveLate: (id) => client.patch(`/students/${id}/forgive-late`).then(r => r.data),
   toggleStatus: (id) => client.patch(`/students/${id}/status`).then(r => r.data),
   // Borrar por completo (desactivadas o pendientes); confirm = número de control
   remove: (id, confirm) => client.delete(`/students/${id}`, { data: { confirm } }).then(r => r.data),

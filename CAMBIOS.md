@@ -450,6 +450,72 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - «Cada sección» se arma con las mismas ayudas de **¿Cómo se usa?** (`utils/sectionHelp.js`): si cambias una
   pantalla y su ayuda, el manual se actualiza solo.
 
+## Escáner en Devoluciones
+
+- En **Devoluciones** hay un lector arriba: escaneas la etiqueta de la pieza que regresan y se abre el
+  préstamo donde está, ya listo para devolver esa pieza. Cada pieza más que escanees suma 1.
+- Si varios préstamos tienen esa pieza, se muestran solo esos. También se puede escanear la credencial.
+
+## Préstamo con la credencial
+
+- En **Nuevo préstamo**, escanea la credencial (o escribe el número): aparece el nombre, la carrera y si
+  tiene préstamos vencidos o está bloqueado. Lee el número aunque la credencial traiga letras o guiones.
+  También funciona escaneándola en el buscador de artículos.
+
+## Historial completo de cada pieza
+
+- El historial del artículo ahora tiene pestañas: **Préstamos**, **Mantenimiento** (qué le pasó y qué se
+  hizo) y **Conteos y cambios**. Muestra también si está apartado en una reserva.
+- En **Inventario**, escanea una etiqueta en el buscador y presiona Enter: se abre su historial.
+
+## Reservas para otro día
+
+- Nueva sección **Día a día → Reservas**: apartar material para una práctica (día y horario). El sistema dice
+  si alcanza en ese horario, contando lo prestado y otras reservas.
+- Los alumnos pueden pedir una reserva desde **Nuevo pedido → ¿Para cuándo? → Otro día**. Llega «Por
+  confirmar»; al confirmarla o rechazarla les llega el aviso. Pueden verla y cancelarla en Mis pedidos.
+- Mientras una reserva esté activa, ese material **no se puede prestar** si no regresaría antes de que
+  empiece (el sistema dice cuántas piezas sí se pueden prestar).
+- El día de la reserva, **Entregar** crea el préstamo; vence cuando termina la reserva.
+- En Inicio aparece un aviso con las reservas de hoy y las que esperan confirmación.
+
+## Disponibilidad en el catálogo
+
+- El catálogo de los alumnos dice cuántas hay **ahora** y, si todas están prestadas, **cuándo se libera** la
+  próxima («se libera hoy a las 2:00 p. m.»). Lo apartado en reservas de las próximas horas no se ofrece.
+
+## Bloqueo por retrasos
+
+- Si un alumno devuelve tarde **3 préstamos en 120 días**, no puede pedir desde el portal durante 7 días
+  (se configura en `.env`: `LATE_LIMIT`, `LATE_WINDOW_DAYS`, `LATE_BLOCK_DAYS`). En ventanilla sí se le puede prestar.
+- El alumno ve un aviso con la fecha en que podrá volver a pedir, y otro cuando le falta un retraso para el bloqueo.
+- En **Usuarios → Estudiantes → historial** se ve cuántos retrasos lleva; un admin puede **Perdonar retrasos**.
+
+## Reporte bimestral en PDF
+
+- **Reportes → Resumen del periodo → Descargar PDF**: portada con las cifras, el texto redactado y tablas
+  de lo más prestado, puntualidad, pedidos, daños con el nombre del alumno, mantenimiento y el último conteo.
+- El texto redactado ahora también habla de mantenimiento, conteo físico y reservas.
+
+## Panel de uso
+
+- Nueva sección **Consultas → Uso**: préstamos por día, mapa de calor por día y hora, aulas, cómo regresó el
+  material y lo más prestado, del último mes, bimestre o semestre.
+
+## Mantenimiento de equipos
+
+- Nueva sección **Inventario → Mantenimiento**: cada pieza en revisión o dañada con qué le pasa, desde cuándo
+  y de qué préstamo regresó así. Se crea sola al registrar una devolución dañada, incompleta o para revisión.
+- **Reportar una falla** para una pieza del laboratorio que falla. Acciones: **Ya quedó** (vuelve a disponible),
+  **Está dañada / A revisión**, **Nota** y, para un admin, **Baja**.
+- Las piezas que ya estaban en revisión o dañadas al actualizar quedan como pendientes.
+- Migración `019_reservas_mantenimiento_retrasos` (se aplica sola).
+
+## Arranque con doble clic
+
+- `iniciar-sistema.bat`: arranca el sistema con doble clic y lo reintenta si se cae.
+- `arranque-automatico.bat`: hace que se abra solo al iniciar sesión en Windows (abrirlo otra vez lo quita).
+
 ## Mantenimiento técnico (diciembre)
 
 - **Node 20 o más nuevo** es obligatorio ahora. Si el equipo tiene uno más viejo, `npm start` lo dice y no

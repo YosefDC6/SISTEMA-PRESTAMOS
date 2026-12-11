@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Copy, Download, Check } from 'lucide-react';
+import { Copy, Download, Check, FileText } from 'lucide-react';
+import { periodPdf } from '../utils/periodPdf';
+import { useAuth } from '../context/AuthContext';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 import { reportsAPI } from '../api/reports';
@@ -22,9 +24,14 @@ function buildText(d) {
   if (d.orders.total) lines.push(`Por el portal estudiantil se recibieron ${plural(d.orders.total, 'pedido', 'pedidos')}: ${plural(d.orders.approved, 'aprobado', 'aprobados')}, ${plural(d.orders.rejected, 'rechazado', 'rechazados')}, ${plural(d.orders.cancelled_by_student, 'cancelado', 'cancelados')} por el estudiante y ${plural(d.orders.pending, 'pendiente', 'pendientes')}.`);
   if (returned) lines.push(`De los préstamos ya devueltos, ${p.on_time} ${p.on_time === 1 ? 'se entregó' : 'se entregaron'} a tiempo (${pct(p.on_time, returned)}) y ${p.late} con retraso.${p.overdue_now ? ` Al cierre del periodo ${p.overdue_now === 1 ? 'queda' : 'quedan'} ${plural(p.overdue_now, 'préstamo vencido', 'préstamos vencidos')}.` : ''}`);
   if (d.top_items.length) lines.push(`Los artículos más solicitados fueron: ${d.top_items.slice(0, 5).map((i) => `${i.name} (${plural(i.times, 'vez', 'veces')})`).join(', ')}.`);
-  lines.push(bad || d.returns.review
+  if (bad || d.returns.review || d.returns.functional) lines.push(bad || d.returns.review
     ? `En las devoluciones se reportaron ${plural(d.returns.damaged, 'pieza dañada', 'piezas dañadas')}, ${plural(d.returns.incomplete, 'pieza incompleta', 'piezas incompletas')} y ${d.returns.review} para revisión; ${plural(d.returns.functional, 'pieza regresó', 'piezas regresaron')} en buen estado.`
     : `Todo el material devuelto (${plural(d.returns.functional, 'pieza', 'piezas')}) regresó en buen estado.`);
+  const m = d.maintenance;
+  if (m && (m.opened.units || m.repaired || m.discarded)) lines.push(`En mantenimiento entraron ${plural(m.opened.units, 'pieza', 'piezas')} para revisión o por daño; se repararon ${m.repaired} y se dieron de baja ${m.discarded}.${m.open_now.units ? ` Al día de hoy ${m.open_now.units === 1 ? 'queda 1 pieza pendiente' : `quedan ${m.open_now.units} piezas pendientes`} de revisar.` : ''}`);
+  const c = d.last_count;
+  if (c) lines.push(`El ${new Date(c.closed_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })} se realizó un conteo físico${c.category ? ` de ${c.category}` : ' del inventario'} (${plural(c.lines, 'artículo', 'artículos')}): ${c.missing_units ? `faltaron ${plural(c.missing_units, 'pieza', 'piezas')} en ${plural(c.missing_items, 'artículo', 'artículos')}` : 'todo cuadró con el sistema'}${c.extra_units ? ` y sobraron ${c.extra_units}` : ''}.`);
+  if (d.reservations?.total) lines.push(`Se atendieron ${plural(d.reservations.total, 'reserva', 'reservas')} de material para prácticas de otro día (${d.reservations.delivered} entregadas).`);
   if (d.new_students) lines.push(`Se registraron ${plural(d.new_students, 'estudiante nuevo', 'estudiantes nuevos')} en el sistema.`);
   lines.push(`Actualmente el inventario del laboratorio cuenta con ${plural(d.inventory.assets, 'artículo', 'artículos')} (${plural(d.inventory.asset_units, 'unidad', 'unidades')}), de los cuales ${plural(d.inventory.loan_items, 'artículo se presta', 'artículos se prestan')} (${plural(d.inventory.loan_units, 'unidad', 'unidades')}).`);
   return lines.join('\n\n');
@@ -59,6 +66,8 @@ export default function PeriodSummaryModal({ open, onClose, from, to }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const { user } = useAuth();
 
   useEffect(() => {
     if (!open) return;
@@ -88,6 +97,15 @@ export default function PeriodSummaryModal({ open, onClose, from, to }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const downloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      const doc = await periodPdf(data, text, user?.full_name);
+      doc.save(`reporte_${from || 'inicio'}_${to || 'hoy'}.pdf`);
+    } catch { setError('No se pudo generar el PDF.'); }
+    finally { setPdfBusy(false); }
+  };
+
   const maxDay = Math.max(1, ...(data?.weekdays || []).map((w) => w.loans));
   const maxItem = Math.max(1, ...(data?.top_items || []).map((i) => i.times));
 
@@ -95,6 +113,7 @@ export default function PeriodSummaryModal({ open, onClose, from, to }) {
     <Modal open={open} onClose={onClose} size="xl" title="Resumen del periodo"
       footer={data && <>
         <Button variant="secondary" icon={<Download size={15} />} onClick={download}>Descargar para Excel</Button>
+        <Button variant="secondary" icon={<FileText size={15} />} loading={pdfBusy} onClick={downloadPdf}>Descargar PDF</Button>
         <Button icon={copied ? <Check size={15} /> : <Copy size={15} />} onClick={copy}>{copied ? 'Copiado' : 'Copiar texto'}</Button>
       </>}>
       {error && <div className="error-text">{error}</div>}

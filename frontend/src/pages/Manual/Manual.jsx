@@ -83,9 +83,9 @@ export default function Manual() {
         <p>El sistema vive en la computadora servidor del laboratorio. La base de datos (PostgreSQL) se enciende sola con Windows; la página hay que arrancarla.</p>
         <ol className="man-steps">
           <li>Enciende el servidor y espera a que cargue Windows.</li>
-          <li>Abre una terminal (PowerShell) en la carpeta del proyecto y escribe <Cmd>npm start</Cmd>.</li>
+          <li>Abre <Cmd>iniciar-sistema.bat</Cmd> con doble clic (en la carpeta del proyecto). También sirve escribir <Cmd>npm start</Cmd> en una terminal ahí mismo. Si ya se activó el arranque automático, se abre solo al iniciar sesión.</li>
           <li>Espera a que diga <em>Servidor corriendo</em> y muestre las direcciones. <strong>Deja esa ventana abierta</strong>: si la cierras, el sistema se apaga.</li>
-          <li>Para apagarlo: en esa ventana presiona <Cmd>Ctrl + C</Cmd>. Después ya puedes apagar el servidor.</li>
+          <li>Para apagarlo: en esa ventana presiona <Cmd>Ctrl + C</Cmd> (y <Cmd>S</Cmd> si pregunta). Después ya puedes apagar el servidor.</li>
         </ol>
         <p>Los alumnos entran con el QR pegado en los salones. Desde otros equipos se entra con <Cmd>http://prestamos.local</Cmd> o con la IP que aparece en la ventana.</p>
         <p className="man-note">Cada día el sistema guarda solo una copia de seguridad en la carpeta <Cmd>backend/respaldos</Cmd>. Si el servidor estuvo apagado, la hace al encenderlo.</p>
@@ -99,21 +99,23 @@ export default function Manual() {
               <li>Abre <Link to="/">Inicio</Link>: revisa si hay préstamos vencidos o pedidos esperando.</li>
               <li>Aprueba o rechaza los <Link to="/orders">pedidos</Link> pendientes.</li>
               <li>Si hay hojas de papel del turno anterior, captúralas en <Link to="/paper">Solicitudes en papel</Link>.</li>
+              <li>Revisa en <Link to="/reservations">Reservas</Link> si hay material apartado para hoy y confirma las que pidieron los alumnos.</li>
             </ul>
           </div>
           <div className="man-box">
             <h3>Durante el turno</h3>
             <ul>
               <li>Entrega el material de los pedidos aprobados.</li>
-              <li>Si alguien viene sin pedido: <Link to="/loans">Préstamos</Link> → Nuevo préstamo.</li>
-              <li>Cuando regresen material: <Link to="/returns">Devoluciones</Link>. Revisa que venga completo y en buen estado; si no, márcalo para revisión.</li>
+              <li>Si alguien viene sin pedido: <Link to="/loans">Préstamos</Link> → Nuevo préstamo. Escanea las piezas y su credencial.</li>
+              <li>Cuando regresen material: <Link to="/returns">Devoluciones</Link> y escanea la etiqueta de la pieza. Revisa que venga completa y en buen estado; si no, márcala como dañada o para revisión.</li>
+              <li>A la hora de una reserva, entrégala desde Reservas.</li>
             </ul>
           </div>
           <div className="man-box">
             <h3>Antes de irte</h3>
             <ul>
               <li>Revisa qué vence hoy y quién no ha devuelto.</li>
-              <li>Deja el material en su lugar y anota lo que quedó en revisión o dañado.</li>
+              <li>Deja el material en su lugar. Lo que quedó en revisión o dañado ya aparece en <Link to="/maintenance">Mantenimiento</Link>; apunta en la nota qué le pasa.</li>
               <li>Cierra tu sesión si usaste una computadora compartida.</li>
             </ul>
           </div>
@@ -147,7 +149,8 @@ export default function Manual() {
       <Chapter id="semestre" icon={CalendarCheck} title="Fin de semestre (o cambio de generación)">
         <ol className="man-steps">
           <li>Haz un <Link to="/counts">conteo físico</Link> de todo el inventario. Revisa lo que falta antes de ajustar el sistema.</li>
-          <li>Descarga los <Link to="/reports">reportes</Link> que necesites para tu reporte bimestral o final.</li>
+          <li>En <Link to="/reports">Reportes</Link> → Resumen del periodo, descarga el <strong>PDF</strong> para tu reporte bimestral o final. En <Link to="/usage">Uso</Link> ves qué se presta más y a qué horas.</li>
+          <li>Revisa <Link to="/maintenance">Mantenimiento</Link>: lo que no tiene arreglo, que un administrador lo dé de baja.</li>
           <li>Pide a los alumnos con préstamos vencidos que devuelvan el material (Préstamos → filtro Vencidos).</li>
           {isAdmin ? (
             <>

@@ -464,4 +464,64 @@ export const migrations = [
       );
     `,
   },
+  {
+    id: '019_reservas_mantenimiento_retrasos',
+    sql: `
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS late_forgiven_at TIMESTAMP WITH TIME ZONE;
+
+      CREATE TABLE IF NOT EXISTS reservations (
+        id SERIAL PRIMARY KEY,
+        student_db_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+        requester VARCHAR(255) NOT NULL,
+        control_number VARCHAR(50),
+        classroom VARCHAR(10) NOT NULL DEFAULT 'A' CHECK (classroom IN ('A', 'B', 'C', 'other')),
+        classroom_description VARCHAR(255),
+        starts_at TIMESTAMP WITH TIME ZONE NOT NULL,
+        ends_at TIMESTAMP WITH TIME ZONE NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending'
+          CHECK (status IN ('pending', 'confirmed', 'rejected', 'cancelled', 'delivered')),
+        notes TEXT,
+        reject_reason TEXT,
+        loan_id INTEGER REFERENCES loans(id) ON DELETE SET NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        decided_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        CHECK (ends_at > starts_at)
+      );
+      CREATE INDEX IF NOT EXISTS reservations_when ON reservations (starts_at, ends_at);
+      CREATE TABLE IF NOT EXISTS reservation_items (
+        reservation_id INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,
+        item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        PRIMARY KEY (reservation_id, item_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS maintenance_tickets (
+        id SERIAL PRIMARY KEY,
+        item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        kind VARCHAR(10) NOT NULL CHECK (kind IN ('review', 'damaged')),
+        problem TEXT,
+        source VARCHAR(10) NOT NULL DEFAULT 'manual' CHECK (source IN ('return', 'manual')),
+        return_id INTEGER REFERENCES returns(id) ON DELETE SET NULL,
+        loan_id INTEGER REFERENCES loans(id) ON DELETE SET NULL,
+        status VARCHAR(12) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'repaired', 'discarded')),
+        resolution TEXT,
+        opened_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        opened_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        closed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        closed_at TIMESTAMP WITH TIME ZONE
+      );
+      CREATE INDEX IF NOT EXISTS maintenance_open ON maintenance_tickets (item_id) WHERE status = 'open';
+      -- Las piezas que ya estaban en revisión o dañadas quedan como pendientes
+      INSERT INTO maintenance_tickets (item_id, quantity, kind, problem)
+        SELECT id, review_qty, 'review', 'Ya estaba en revisión antes de llevar el mantenimiento'
+          FROM items WHERE active AND review_qty > 0
+           AND NOT EXISTS (SELECT 1 FROM maintenance_tickets);
+      INSERT INTO maintenance_tickets (item_id, quantity, kind, problem)
+        SELECT id, damaged_qty, 'damaged', 'Ya estaba dañada antes de llevar el mantenimiento'
+          FROM items WHERE active AND damaged_qty > 0
+           AND NOT EXISTS (SELECT 1 FROM maintenance_tickets WHERE kind = 'damaged');
+    `,
+  },
 ];

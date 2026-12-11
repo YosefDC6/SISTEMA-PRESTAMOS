@@ -35,11 +35,21 @@ export const SECTION_HELP = {
     menu: 'Registrar y consultar material prestado',
     what: 'Todo el material que está fuera del laboratorio. Aquí también registras un préstamo cuando el alumno viene en persona.',
     steps: [
-      'Para prestar en ventanilla: "Nuevo préstamo", escanea o busca los artículos y escribe el número de control del alumno.',
+      'Para prestar en ventanilla: "Nuevo préstamo", escanea o busca los artículos y escanea la credencial del alumno (o escribe su número de control): aparece su nombre y si tiene algo vencido.',
       'Elige la fecha límite de devolución (si la dejas vacía, vence hoy a las 23:59).',
       'Usa el filtro de estado (por ejemplo "Vencidos") y el buscador para encontrar un préstamo.',
     ],
-    tips: ['Los préstamos que vienen de un pedido aprobado aparecen aquí solos.'],
+    tips: ['Los préstamos que vienen de un pedido aprobado aparecen aquí solos.', 'Si el material está apartado en una reserva antes de la fecha límite, el sistema no deja prestarlo y dice hasta cuándo se puede.'],
+  },
+  '/reservations': {
+    menu: 'Apartar material para una práctica de otro día',
+    what: 'Material apartado para una fecha y hora: un profesor que da práctica el jueves o un alumno que lo pide con anticipación.',
+    steps: [
+      '"Nueva reserva": quién la pide, día, horario y material. El sistema te dice si alcanza en ese horario.',
+      'Las que piden los alumnos desde el portal llegan "Por confirmar": confírmalas o recházalas con el motivo (al alumno le llega el aviso).',
+      'El día de la reserva dale "Entregar": se crea el préstamo con ese material y vence cuando termina la reserva.',
+    ],
+    tips: ['Mientras una reserva esté activa, ese material no se puede prestar a otra persona en ese horario.', 'Se puede reservar hasta con 60 días de anticipación.'],
   },
   '/paper': {
     menu: 'Capturar préstamos desde la foto del formato impreso',
@@ -55,11 +65,11 @@ export const SECTION_HELP = {
     menu: 'Recibir el material que regresan los alumnos',
     what: 'Cuando un alumno regresa material, aquí se registra la devolución y en qué estado llegó.',
     steps: [
-      'Busca el préstamo abierto del alumno (por número de control, nombre o número de préstamo) y dale clic.',
-      'Marca cuántas piezas regresó y su estado: funcional, dañado, incompleto o por revisión.',
-      'Guarda: el material funcional vuelve a estar disponible para prestar.',
+      'Escanea la etiqueta de una pieza que regresan: se abre el préstamo donde está, ya listo para devolverla. También puedes escanear la credencial del alumno o buscarlo.',
+      'Escanea las demás piezas que traiga (cada lectura suma 1) o escribe la cantidad, y elige el estado: funcional, dañado, incompleto o por revisión.',
+      'Confirma: lo funcional vuelve a estar disponible y lo demás pasa a Mantenimiento.',
     ],
-    tips: ['Las piezas dañadas o incompletas aparecen en el reporte "Daños y faltantes".'],
+    tips: ['Si varios préstamos tienen la misma pieza, se muestran solo esos para que elijas el del alumno.', 'Las piezas dañadas o incompletas aparecen en Mantenimiento y en el reporte "Daños y faltantes".'],
   },
   '/inventory': {
     menu: 'Todo lo del laboratorio y qué se presta',
@@ -71,7 +81,7 @@ export const SECTION_HELP = {
       'Pon un "stock mínimo" para que el sistema te avise cuando queden pocas piezas.',
       'Selecciona artículos y dale "Etiquetas" para imprimir sus códigos de barras.',
     ],
-    tips: ['Lo que no se presta (mobiliario, equipo fijo) se queda aquí solo como inventario.', '"Dar de baja" lo oculta sin borrar su historial.', 'Los materiales de la hoja "Solicitud de material" quedan marcados como «Se presta».', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.'],
+    tips: ['Lo que no se presta (mobiliario, equipo fijo) se queda aquí solo como inventario.', '"Dar de baja" lo oculta sin borrar su historial.', 'Los materiales de la hoja "Solicitud de material" quedan marcados como «Se presta».', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.', 'Escanea una etiqueta en el buscador y presiona Enter para ver el historial completo de esa pieza: préstamos, reparaciones, conteos y cambios.'],
   },
   '/counts': {
     menu: 'Contar lo que hay y compararlo con el sistema',
@@ -90,6 +100,25 @@ export const SECTION_HELP = {
     steps: [
       'Léelo completo en tu primer día.',
       'Dale "Imprimir o guardar PDF" para tener una copia en papel junto al servidor.',
+    ],
+  },
+  '/maintenance': {
+    menu: 'Piezas en revisión o dañadas y qué se hizo con ellas',
+    what: 'Cada pieza que no se presta porque está en revisión o dañada, con qué le pasa y desde cuándo.',
+    steps: [
+      'Las piezas que regresan dañadas, incompletas o para revisión aparecen aquí solas. Para una que falla en el laboratorio usa "Reportar una falla".',
+      'Cuando se arregle, dale "Ya quedó": vuelve a estar disponible. Si no tiene arreglo, "Está dañada" o, un administrador, "Baja".',
+      'Usa "Nota" para apuntar qué se revisó o qué falta.',
+    ],
+    tips: ['Lo resuelto queda en la pestaña "Resueltas" y en el historial de cada artículo.'],
+  },
+  '/usage': {
+    menu: 'Gráficas: qué se presta más, cuándo y dónde',
+    what: 'Para decidir qué comprar, qué reparar primero y en qué horarios hace falta más gente en el laboratorio.',
+    steps: [
+      'Elige el periodo: último mes, bimestre o semestre.',
+      'Revisa los días y horas con más préstamos y lo más prestado.',
+      'Pasa el mouse sobre una barra o un cuadro para ver la cifra exacta.',
     ],
   },
   '/reports': {

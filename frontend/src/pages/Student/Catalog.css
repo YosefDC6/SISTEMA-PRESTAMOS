@@ -425,3 +425,4 @@
 }
 
 .catalog-cart-checkout:hover { opacity: 0.9; }
+.catalog-card-next { display: block; margin-top: 4px; font-size: 0.75rem; color: var(--color-text-muted); }

@@ -1,0 +1,12 @@
+.scanbar { margin-bottom: 16px; }
+.scanbar-field { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--radius-lg);
+  background: var(--color-surface); border: 2px solid var(--color-primary); }
+.scanbar-field > svg { color: var(--color-primary); flex-shrink: 0; }
+.scanbar-input:focus, .scanbar-input:focus-visible { outline: none !important; box-shadow: none !important; }
+.scanbar-field:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent); }
+.scanbar-input { flex: 1; font-size: 1.02rem !important; border: none !important; box-shadow: none !important; background: transparent !important; padding-left: 0 !important; }
+.scanbar--compact .scanbar-field { padding: 6px 12px; border-width: 1.5px; }
+.scanbar--compact .scanbar-input { font-size: 0.95rem !important; }
+.scanbar-flash { display: flex; align-items: center; gap: 8px; padding: 8px 12px; margin-top: 8px; border-radius: var(--radius-md); font-weight: 600; font-size: 0.88rem; }
+.scanbar-flash.ok { background: rgba(47, 157, 104, 0.12); color: var(--color-success, #2f9d68); }
+.scanbar-flash.bad { background: rgba(214, 69, 69, 0.12); color: var(--color-danger, #d64545); }

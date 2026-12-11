@@ -1,7 +1,7 @@
 // Secciones del panel, agrupadas como en el menú lateral. Las usan el menú y
 // la guía de Ponchito (para elegir sobre qué sección quieres ayuda).
 import {
-  LayoutDashboard, Package, ArrowLeftRight, RotateCcw, Users, History, Tag, Database, ScanLine, QrCode, FileSpreadsheet, ClipboardList, ShieldAlert, ScanBarcode, BookOpen,
+  LayoutDashboard, Package, ArrowLeftRight, RotateCcw, Users, History, Tag, Database, ScanLine, QrCode, FileSpreadsheet, ClipboardList, ShieldAlert, ScanBarcode, BookOpen, CalendarClock, Wrench, BarChart3,
 } from 'lucide-react';
 
 // Menú agrupado por tipo de tarea. La descripción de cada sección (lo que sale
@@ -15,14 +15,17 @@ export const navGroups = [
     { to: '/loans', icon: ArrowLeftRight, label: 'Préstamos' },
     { to: '/paper', icon: ScanLine, label: 'Solicitudes en papel' },
     { to: '/returns', icon: RotateCcw, label: 'Devoluciones' },
+    { to: '/reservations', icon: CalendarClock, label: 'Reservas' },
   ] },
   { title: 'Inventario', items: [
     { to: '/inventory', icon: Package, label: 'Inventario' },
     { to: '/counts', icon: ScanBarcode, label: 'Conteo' },
+    { to: '/maintenance', icon: Wrench, label: 'Mantenimiento' },
     { to: '/categories', icon: Tag, label: 'Categorías', adminOnly: true },
   ] },
   { title: 'Consultas', items: [
     { to: '/reports', icon: FileSpreadsheet, label: 'Reportes' },
+    { to: '/usage', icon: BarChart3, label: 'Uso' },
     { to: '/history', icon: History, label: 'Historial', adminOnly: true },
     { to: '/manual', icon: BookOpen, label: 'Manual' },
   ] },

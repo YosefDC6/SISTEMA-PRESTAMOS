@@ -1,4 +1,5 @@
 import pool from '../../config/db.js';
+import { checkAgainstReservations } from '../../utils/reservations.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import {
   badRequest, notFound, cleanText, validateClassroom, parseItemList,
@@ -45,7 +46,8 @@ export const listLoans = async (req, res, next) => {
               COALESCE(SUM(li.quantity), 0)::int AS total_items,
               COALESCE(SUM(li.quantity - li.returned_qty), 0)::int AS pending_items,
               COALESCE(json_agg(json_build_object('name', i.name, 'quantity', li.quantity,
-                                                  'pending', li.quantity - li.returned_qty) ORDER BY i.name)
+                                                  'pending', li.quantity - li.returned_qty, 'code', i.code,
+                                                  'alt', json_build_array(i.general_code, i.inventory_number)) ORDER BY i.name)
                        FILTER (WHERE li.id IS NOT NULL), '[]') AS items
        FROM loans l
        LEFT JOIN users u ON l.user_id = u.id
@@ -79,7 +81,7 @@ export const getLoan = async (req, res, next) => {
     if (!loan.rows.length) throw notFound('Préstamo no encontrado.');
 
     const items = await pool.query(
-      `SELECT li.*, i.name AS item_name, i.code AS item_code
+      `SELECT li.*, i.name AS item_name, i.code AS item_code, i.general_code, i.inventory_number
        FROM loan_items li JOIN items i ON li.item_id = i.id
        WHERE li.loan_id = $1 ORDER BY i.name`,
       [id]
@@ -123,8 +125,9 @@ export const createLoan = async (req, res, next) => {
     client = await pool.connect();
     await client.query('BEGIN');
 
-    await lockItemsForLoan(client, items);
+    const locked = await lockItemsForLoan(client, items);
     const dueDate = await resolveDueDate(client, requestedDue);
+    await checkAgainstReservations(client, items, locked, dueDate);
     const studentDbId = await findStudentDbId(client, student_id);
 
     const loanResult = await client.query(

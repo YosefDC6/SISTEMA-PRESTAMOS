@@ -1,10 +1,12 @@
 import pool from '../../config/db.js';
+import { checkAgainstReservations } from '../../utils/reservations.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import {
   badRequest, notFound, cleanText, validateClassroom, parseItemList,
   parseOptionalDate, parsePagination, toPositiveInt, parseDueDate } from '../../utils/http.js';
 import { checkSoon } from '../notifications/notifications.service.js';
 import { notifyStudent } from '../students/studentNotifications.js';
+import { lateInfo, blockedMessage } from '../../utils/lateness.js';
 import { lockItemsForLoan, takeStock, resolveDueDate, overdueExpr } from '../../utils/stock.js';
 
 const MAX_PENDING_ORDERS = parseInt(process.env.MAX_PENDING_ORDERS_PER_STUDENT, 10) || 3;
@@ -50,6 +52,10 @@ export const createOrder = async (req, res, next) => {
     );
     if (overdue.rows[0].n > 0)
       throw badRequest('Tienes material con la fecha de devolución vencida. Devuélvelo en el laboratorio antes de hacer un pedido nuevo.');
+
+    // Ni si junta varios retrasos seguidos (ver utils/lateness.js)
+    const late = await lateInfo(pool, studentId);
+    if (late.blocked_until) throw badRequest(blockedMessage(late));
 
     const pending = await pool.query(
       `SELECT COUNT(*)::int AS n FROM orders WHERE student_id = $1 AND status = 'pending'`,
@@ -226,8 +232,9 @@ export const approveOrder = async (req, res, next) => {
     )).rows;
     if (!items.length) throw badRequest('El pedido no tiene artículos.');
 
-    await lockItemsForLoan(client, items);
+    const locked = await lockItemsForLoan(client, items);
     const dueDate = await resolveDueDate(client, requestedDue);
+    await checkAgainstReservations(client, items, locked, dueDate);
 
     const loanId = (await client.query(
       `INSERT INTO loans (student_id, student_db_id, order_id, classroom, classroom_description, user_id, notes, due_date)

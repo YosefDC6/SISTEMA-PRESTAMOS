@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS students (
   last_login TIMESTAMP WITH TIME ZONE,
   email VARCHAR(255),                         -- para avisos de devolución (opcional)
   email_notices BOOLEAN NOT NULL DEFAULT TRUE,
+  late_forgiven_at TIMESTAMP WITH TIME ZONE,   -- retrasos anteriores a esta fecha ya no cuentan
   CONSTRAINT students_status_check CHECK (status IN ('active', 'inactive', 'pending'))
 );
 
@@ -352,3 +353,49 @@ CREATE TABLE IF NOT EXISTS loan_email_notices (
   error TEXT,
   PRIMARY KEY (loan_id, kind)
 );
+
+-- Reservas de material para otra fecha y mantenimiento de piezas en revisión o dañadas
+CREATE TABLE IF NOT EXISTS reservations (
+  id SERIAL PRIMARY KEY,
+  student_db_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+  requester VARCHAR(255) NOT NULL,
+  control_number VARCHAR(50),
+  classroom VARCHAR(10) NOT NULL DEFAULT 'A' CHECK (classroom IN ('A', 'B', 'C', 'other')),
+  classroom_description VARCHAR(255),
+  starts_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  ends_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'confirmed', 'rejected', 'cancelled', 'delivered')),
+  notes TEXT,
+  reject_reason TEXT,
+  loan_id INTEGER REFERENCES loans(id) ON DELETE SET NULL,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  decided_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  CHECK (ends_at > starts_at)
+);
+CREATE INDEX IF NOT EXISTS reservations_when ON reservations (starts_at, ends_at);
+CREATE TABLE IF NOT EXISTS reservation_items (
+  reservation_id INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  PRIMARY KEY (reservation_id, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS maintenance_tickets (
+  id SERIAL PRIMARY KEY,
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  kind VARCHAR(10) NOT NULL CHECK (kind IN ('review', 'damaged')),
+  problem TEXT,
+  source VARCHAR(10) NOT NULL DEFAULT 'manual' CHECK (source IN ('return', 'manual')),
+  return_id INTEGER REFERENCES returns(id) ON DELETE SET NULL,
+  loan_id INTEGER REFERENCES loans(id) ON DELETE SET NULL,
+  status VARCHAR(12) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'repaired', 'discarded')),
+  resolution TEXT,
+  opened_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  opened_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  closed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  closed_at TIMESTAMP WITH TIME ZONE
+);
+CREATE INDEX IF NOT EXISTS maintenance_open ON maintenance_tickets (item_id) WHERE status = 'open';

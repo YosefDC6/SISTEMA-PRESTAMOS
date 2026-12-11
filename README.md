@@ -36,6 +36,16 @@ La primera vez hace todo solo:
      http://192.168.1.50:3001
 ```
 
+### Sin terminal: con doble clic (Windows)
+
+- **`iniciar-sistema.bat`**: doble clic y arranca (es lo mismo que `npm start`). Deja la ventana abierta;
+  para apagarlo, `Ctrl + C` y `S`. Si el sistema se cae o PostgreSQL aún no enciende al prender el
+  servidor, vuelve a intentar solo cada 15 segundos.
+- **`arranque-automatico.bat`**: deja `iniciar-sistema.bat` en la carpeta *Inicio* de Windows, así el
+  sistema se abre solo cada vez que se inicia sesión en el servidor. Abrirlo otra vez lo quita.
+  Para que arranque sin que nadie escriba la contraseña de Windows, activa el inicio de sesión automático
+  del servidor (`netplwiz`).
+
 **Solo si es una base de datos NUEVA y vacía**, antes del primer `npm start` corre:
 ```bash
 npm run db:init     # crea las tablas

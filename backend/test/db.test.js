@@ -15,7 +15,7 @@ const skip = !URL_ADMIN && 'define TEST_PG_URL para correr las pruebas con base 
 const DB = `lab_prueba_${process.pid}`;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-let pool, runMigrations, migrations, importItems, counts;
+let pool, runMigrations, migrations, importItems, counts, reservations, maintenance, loans, returns, lateness;
 
 /** Llama un controlador de Express y devuelve { status, body }. */
 function call(handler, { body = {}, params = {}, query = {}, user = { id: 1, role: 'admin', username: 'admin' } } = {}) {
@@ -49,6 +49,11 @@ before(async () => {
   ({ migrations } = await import('../src/db/migrations.js'));
   ({ importItems } = await import('../src/modules/inventory/inventory.controller.js'));
   counts = await import('../src/modules/counts/counts.controller.js');
+  reservations = await import('../src/modules/reservations/reservations.controller.js');
+  maintenance = await import('../src/modules/maintenance/maintenance.controller.js');
+  loans = await import('../src/modules/loans/loans.controller.js');
+  returns = await import('../src/modules/returns/returns.controller.js');
+  lateness = await import('../src/utils/lateness.js');
 
   await pool.query(fs.readFileSync(path.join(__dirname, '../src/db/schema.sql'), 'utf8'));
   for (const m of migrations) await pool.query('INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT DO NOTHING', [m.id]);
@@ -138,4 +143,55 @@ test('conteo: escanear, terminar y ajustar el inventario una sola vez', { skip }
   const it = (await pool.query(`SELECT total_qty, available_qty FROM items WHERE code = 'T-001'`)).rows[0];
   assert.deepEqual(it, { total_qty: 3, available_qty: 3 });
   assert.equal((await call(counts.applyCount, { params: { id } })).status, 400, 'no se aplica dos veces');
+});
+
+test('reservas: apartan material y no dejan prestarlo si choca', { skip }, async () => {
+  const id = (await pool.query(`INSERT INTO items (code, name, total_qty, available_qty, lendable) VALUES ('R-1', 'Router reserva', 10, 10, TRUE) RETURNING id`)).rows[0].id;
+  const t0 = new Date(Date.now() + 26 * 3600e3), t1 = new Date(Date.now() + 29 * 3600e3);
+  let r = await call(reservations.createReservation, { body: { requester: 'Prof. Prueba', starts_at: t0, ends_at: t1, items: [{ item_id: id, quantity: 8 }] } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  r = await call(reservations.createReservation, { body: { requester: 'Otro', starts_at: t0, ends_at: t1, items: [{ item_id: id, quantity: 3 }] } });
+  assert.equal(r.status, 400, 'no alcanza para la segunda');
+  // Un préstamo que regresa después de que empieza la reserva: solo caben 2
+  const due = new Date(Date.now() + 30 * 3600e3);
+  r = await call(loans.createLoan, { body: { student_id: '123456', classroom: 'A', due_date: due, items: [{ item_id: id, quantity: 3 }] } });
+  assert.equal(r.status, 400);
+  r = await call(loans.createLoan, { body: { student_id: '123456', classroom: 'A', due_date: due, items: [{ item_id: id, quantity: 2 }] } });
+  assert.equal(r.status, 201);
+  // Uno que regresa antes de la reserva no choca
+  r = await call(loans.createLoan, { body: { student_id: '123456', classroom: 'A', due_date: new Date(Date.now() + 3 * 3600e3), items: [{ item_id: id, quantity: 8 }] } });
+  assert.equal(r.status, 201);
+});
+
+test('mantenimiento: una devolución dañada abre un pendiente y al repararla vuelve a disponible', { skip }, async () => {
+  const id = (await pool.query(`INSERT INTO items (code, name, total_qty, available_qty, lendable) VALUES ('M-1', 'Switch mant', 3, 3, TRUE) RETURNING id`)).rows[0].id;
+  const loan = await call(loans.createLoan, { body: { student_id: '654321', classroom: 'B', items: [{ item_id: id, quantity: 2 }] } });
+  const li = (await pool.query('SELECT id FROM loan_items WHERE loan_id = $1', [loan.body.id])).rows[0].id;
+  let r = await call(returns.registerReturn, { body: { loan_id: loan.body.id, notes: 'Puerto quemado', items: [{ loan_item_id: li, quantity_returned: 2, condition: 'damaged' }] } });
+  assert.equal(r.status, 201);
+  const t = (await pool.query(`SELECT * FROM maintenance_tickets WHERE item_id = $1 AND status = 'open'`, [id])).rows;
+  assert.equal(t.length, 1);
+  assert.equal(t[0].quantity, 2);
+  assert.match(t[0].problem, /Puerto quemado/);
+  r = await call(maintenance.resolveTicket, { params: { id: t[0].id }, body: { action: 'repaired', resolution: 'Se cambió' } });
+  assert.equal(r.status, 200);
+  const it = (await pool.query('SELECT available_qty, damaged_qty FROM items WHERE id = $1', [id])).rows[0];
+  assert.deepEqual(it, { available_qty: 3, damaged_qty: 0 });
+});
+
+test('retrasos: con 3 devoluciones tarde se bloquea y al perdonar se quita', { skip }, async () => {
+  const sid = (await pool.query(`INSERT INTO students (control_number, full_name, password_hash) VALUES ('99990001', 'Alumno Tarde', 'x') RETURNING id`)).rows[0].id;
+  for (let k = 1; k <= 3; k++) {
+    const lid = (await pool.query(
+      `INSERT INTO loans (student_id, student_db_id, classroom, status, due_date) VALUES ('99990001', $1, 'A', 'returned', NOW() - ($2 || ' days')::interval) RETURNING id`,
+      [sid, k * 3])).rows[0].id;
+    await pool.query(`INSERT INTO returns (loan_id, created_at) VALUES ($1, NOW() - ($2 || ' days')::interval + INTERVAL '1 hour')`, [lid, k * 3]);
+  }
+  let info = await lateness.lateInfo(pool, sid);
+  assert.equal(info.late_count, 3);
+  assert.ok(info.blocked_until, 'queda bloqueado');
+  await pool.query('UPDATE students SET late_forgiven_at = NOW() WHERE id = $1', [sid]);
+  info = await lateness.lateInfo(pool, sid);
+  assert.equal(info.late_count, 0);
+  assert.equal(info.blocked_until, null);
 });

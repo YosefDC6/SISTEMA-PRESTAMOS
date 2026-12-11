@@ -13,6 +13,7 @@ import LabelsModal from './LabelsModal';
 import ImportModal from '../../components/ImportModal';
 import { conditionOf } from './conditions';
 import ItemHistoryModal from './ItemHistoryModal';
+import { codeMatches } from '../../utils/scanCode';
 
 import './Inventory.css';
 
@@ -332,9 +333,15 @@ export default function Inventory() {
           <Search size={16} className="inv-search-icon" />
           <input
             className="form-input inv-search"
-            placeholder="Buscar por nombre, código, marca, serie o ubicación..."
+            placeholder="Buscar o escanear (Enter abre el historial de la pieza)"
             value={search}
             onChange={e => setSearch(e.target.value)}
+            onKeyDown={e => {
+              // Lector: si el código es de un artículo, se abre su historial
+              if (e.key !== 'Enter') return;
+              const hit = items.find(i => codeMatches(search, i.code, i.general_code, i.inventory_number));
+              if (hit) { e.preventDefault(); setHistoryItem(hit); setSearch(''); }
+            }}
           />
         </div>
         <select className="form-input form-select inv-filter-sel" value={filterCat} onChange={e => setFilterCat(e.target.value)}>

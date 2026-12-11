@@ -41,6 +41,8 @@ import { startNotifications } from './modules/notifications/notifications.servic
 import { startAutoBackup } from './modules/backup/autoBackup.service.js';
 import { startMailNotices } from './modules/mail/mail.service.js';
 import mailRoutes from './modules/mail/mail.routes.js';
+import reservationsRoutes from './modules/reservations/reservations.routes.js';
+import maintenanceRoutes from './modules/maintenance/maintenance.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -181,6 +183,8 @@ app.use('/api/categories', categoriesRoutes);
 app.use('/api/items', inventoryRoutes);
 app.use('/api/counts', countsRoutes);
 app.use('/api/mail', mailRoutes);
+app.use('/api/reservations', reservationsRoutes);
+app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/loans', loansRoutes);
 app.use('/api/returns', returnsRoutes);
 app.use('/api/audit', auditRoutes);

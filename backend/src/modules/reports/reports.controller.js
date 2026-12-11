@@ -249,7 +249,7 @@ export const periodSummary = async (req, res, next) => {
       `SELECT i.code, i.name, COUNT(DISTINCT l.id)::int AS times, SUM(li.quantity)::int AS units
        FROM loan_items li JOIN loans l ON l.id = li.loan_id JOIN items i ON i.id = li.item_id
        WHERE {RANGE}
-       GROUP BY i.id ORDER BY times DESC, units DESC, i.name LIMIT 10`, 'l.created_at');
+       GROUP BY i.id ORDER BY times DESC, units DESC, i.name LIMIT ${req.query.top === '20' ? 20 : 10}`, 'l.created_at');
 
     const classrooms = await q(
       `SELECT CASE WHEN l.classroom = 'other' THEN COALESCE(NULLIF(l.classroom_description, ''), 'Otro')
@@ -271,6 +271,56 @@ export const periodSummary = async (req, res, next) => {
               (SELECT COALESCE(SUM(total_qty), 0) FROM items WHERE active)::int AS asset_units`
     )).rows[0];
 
+    // Movimiento por día y por hora (para las gráficas del panel de uso)
+    const byDay = await q(
+      `SELECT to_char((l.created_at AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS day, COUNT(*)::int AS loans
+       FROM loans l WHERE {RANGE} GROUP BY 1 ORDER BY 1`, 'l.created_at', [LAB_TZ]);
+    const byHour = await q(
+      `SELECT EXTRACT(ISODOW FROM l.created_at AT TIME ZONE $1)::int AS dow,
+              EXTRACT(HOUR FROM l.created_at AT TIME ZONE $1)::int AS hour, COUNT(*)::int AS loans
+       FROM loans l WHERE {RANGE} GROUP BY 1, 2`, 'l.created_at', [LAB_TZ]);
+
+    // Daños y faltantes del periodo, con quién y qué pasó
+    const damages = await q(
+      `SELECT r.created_at, i.name, ri.quantity_returned AS quantity, ri.condition, r.notes,
+              l.student_id AS control_number, COALESCE(s.full_name, l.requester_name) AS student_name
+       FROM return_items ri JOIN returns r ON r.id = ri.return_id JOIN items i ON i.id = ri.item_id
+       JOIN loans l ON l.id = r.loan_id LEFT JOIN students s ON s.id = l.student_db_id
+       WHERE ri.condition IN ('damaged','incomplete') AND {RANGE}
+       ORDER BY r.created_at DESC LIMIT 30`, 'r.created_at');
+
+    // Mantenimiento
+    const [maintOpened] = await q(
+      `SELECT COUNT(*)::int AS tickets, COALESCE(SUM(t.quantity), 0)::int AS units FROM maintenance_tickets t WHERE {RANGE}`, 't.opened_at');
+    const maintClosed = await q(
+      `SELECT t.status, COALESCE(SUM(t.quantity), 0)::int AS units FROM maintenance_tickets t
+       WHERE t.status <> 'open' AND {RANGE} GROUP BY t.status`, 't.closed_at');
+    const maintOpen = (await pool.query(
+      `SELECT COALESCE(SUM(quantity), 0)::int AS units, COUNT(*)::int AS tickets FROM maintenance_tickets t
+       JOIN items i ON i.id = t.item_id WHERE t.status = 'open' AND i.active`)).rows[0];
+
+    // Último conteo físico terminado en el periodo
+    const lastCount = (await q(
+      `SELECT c.id, c.closed_at, cat.name AS category,
+              COUNT(*)::int AS lines,
+              COUNT(*) FILTER (WHERE cl.counted_qty < cl.expected_qty)::int AS missing_items,
+              COALESCE(SUM(cl.expected_qty - cl.counted_qty) FILTER (WHERE cl.counted_qty < cl.expected_qty), 0)::int AS missing_units,
+              COALESCE(SUM(cl.counted_qty - cl.expected_qty) FILTER (WHERE cl.counted_qty > cl.expected_qty), 0)::int AS extra_units,
+              COALESCE(json_agg(json_build_object('name', i.name, 'diff', cl.counted_qty - cl.expected_qty)
+                       ORDER BY cl.counted_qty - cl.expected_qty) FILTER (WHERE cl.counted_qty < cl.expected_qty), '[]') AS missing
+       FROM inventory_counts c
+       LEFT JOIN categories cat ON cat.id = c.category_id
+       JOIN inventory_count_lines cl ON cl.count_id = c.id JOIN items i ON i.id = cl.item_id
+       WHERE c.status = 'closed' AND {RANGE}
+       GROUP BY c.id, cat.name ORDER BY c.closed_at DESC LIMIT 1`, 'c.closed_at'))[0] || null;
+    if (lastCount) lastCount.missing = lastCount.missing.slice(0, 10);
+
+    const [reservations] = await q(
+      `SELECT COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE rv.status = 'delivered')::int AS delivered,
+              COUNT(*) FILTER (WHERE rv.status IN ('rejected','cancelled'))::int AS cancelled
+       FROM reservations rv WHERE {RANGE}`, 'rv.starts_at');
+
     const cond = Object.fromEntries(returnsByCondition.map((r) => [r.condition, r.units]));
     await logAudit(req.user.id, 'export_report', 'report', null, { report: 'period_summary', ...req.query });
     res.json({
@@ -284,6 +334,15 @@ export const periodSummary = async (req, res, next) => {
       top_items: topItems, classrooms, weekdays,
       new_students: newStudents.total,
       inventory,
+      by_day: byDay, by_hour: byHour, damages,
+      maintenance: {
+        opened: maintOpened,
+        repaired: maintClosed.find((r) => r.status === 'repaired')?.units || 0,
+        discarded: maintClosed.find((r) => r.status === 'discarded')?.units || 0,
+        open_now: maintOpen,
+      },
+      last_count: lastCount,
+      reservations,
     });
   } catch (err) { next(err); }
 };

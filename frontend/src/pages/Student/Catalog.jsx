@@ -30,6 +30,24 @@ function ItemIcon({ name = '', size = 40 }) {
   return <Package size={size} />;
 }
 
+// "hoy a las 14:00", "mañana a las 9:00" o "el vie 12 a las 14:00"
+function whenText(d) {
+  const t = new Date(d);
+  const hm = t.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(t) - day(new Date())) / 86400000);
+  if (diff === 0) return `hoy a las ${hm}`;
+  if (diff === 1) return `mañana a las ${hm}`;
+  return `el ${t.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric' })} a las ${hm}`;
+}
+
+// Qué tan disponible está: cuántas hay o cuándo se libera la próxima
+function availabilityText(item) {
+  if (item.available_qty > 0) return `${item.available_qty} disponible${item.available_qty !== 1 ? 's' : ''} ahora`;
+  if (item.next_return_at) return `Todas prestadas · se libera ${whenText(item.next_return_at)}`;
+  return 'Por ahora no hay';
+}
+
 export default function Catalog() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -162,8 +180,11 @@ export default function Catalog() {
                   )}
                   <div className="catalog-card-qty">
                     <Package size={13} />
-                    <span>{item.available_qty} disponible{item.available_qty !== 1 ? 's' : ''}</span>
+                    <span>{availabilityText(item)}</span>
                   </div>
+                  {item.available_qty > 0 && item.available_qty <= 2 && item.on_loan_qty > 0 && item.next_return_at && (
+                    <span className="catalog-card-next">{item.on_loan_qty} prestada{item.on_loan_qty !== 1 ? 's' : ''} · regresa una {whenText(item.next_return_at)}</span>
+                  )}
                 </div>
 
                 {/* Cart controls */}

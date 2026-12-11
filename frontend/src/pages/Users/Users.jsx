@@ -130,6 +130,14 @@ function ResetPwdModal({ open, onClose, user, isStudent }) {
 function StudentDetailModal({ open, onClose, student }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [forgiving, setForgiving] = useState(false);
+  const { isAdmin } = useAuth();
+  const forgive = async () => {
+    if (!window.confirm('Los retrasos que lleva ya no contarán (y se quita el bloqueo si lo tiene). ¿Continuar?')) return;
+    setForgiving(true);
+    try { const r = await studentsAPI.forgiveLate(detail.id); setDetail((d) => ({ ...d, late: r.late })); }
+    catch { /* se queda igual */ } finally { setForgiving(false); }
+  };
 
   useEffect(() => {
     if (open && student) {
@@ -159,6 +167,18 @@ function StudentDetailModal({ open, onClose, student }) {
             {detail.group_name && <div><span className="students-detail-label">Grupo:</span> {detail.group_name}</div>}
             <div><span className="students-detail-label">Registrado:</span> {formatDate(detail.created_at)}</div>
           </div>
+
+          {detail.late?.late_count > 0 && (
+            <div className={`students-late${detail.late.blocked_until ? ' is-blocked' : ''}`}>
+              <div>
+                <strong>{detail.late.blocked_until
+                  ? `Bloqueado en el portal hasta el ${new Date(detail.late.blocked_until).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`
+                  : `${detail.late.late_count} de ${detail.late.limit} devoluciones tarde`}</strong>
+                <span>En los últimos {detail.late.window_days} días. Con {detail.late.limit} retrasos no puede pedir desde el portal durante {detail.late.block_days} días (en ventanilla sí se le puede prestar).</span>
+              </div>
+              {isAdmin && <Button size="sm" variant="secondary" loading={forgiving} onClick={forgive}>Perdonar retrasos</Button>}
+            </div>
+          )}
 
           <div>
             <h4 style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 700 }}>Préstamos ({detail.loans?.length || 0})</h4>

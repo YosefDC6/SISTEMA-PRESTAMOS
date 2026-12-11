@@ -13,6 +13,7 @@ import { lockedMinutes, registerFailure, clearFailures, lockedMessage, failDelay
 import { logSecurityEvent } from '../../utils/securityEvents.js';
 import { scrubAuditValues } from '../../utils/scrub.js';
 import { mailConfig, emailFor, EMAIL_RE } from '../mail/mail.service.js';
+import { lateInfo } from '../../utils/lateness.js';
 
 // Las cuentas nuevas quedan "pendientes" hasta que el personal las active desde
 // Usuarios → Estudiantes (así nadie se registra con el número de control de
@@ -131,7 +132,8 @@ export const getMe = async (req, res, next) => {
     );
     if (!result.rows.length) throw notFound('Estudiante no encontrado.');
     const cfg = mailConfig();
-    res.json({ ...result.rows[0], effective_email: emailFor(result.rows[0], cfg), mail_enabled: cfg.enabled });
+    res.json({ ...result.rows[0], effective_email: emailFor(result.rows[0], cfg), mail_enabled: cfg.enabled,
+      late: await lateInfo(pool, req.user.id) });
   } catch (err) { next(err); }
 };
 
@@ -370,7 +372,7 @@ export const getStudent = async (req, res, next) => {
       [id]
     );
 
-    res.json({ ...student.rows[0], orders: orders.rows, loans: loans.rows });
+    res.json({ ...student.rows[0], orders: orders.rows, loans: loans.rows, late: await lateInfo(pool, id) });
   } catch (err) { next(err); }
 };
 
@@ -488,5 +490,54 @@ export const resetStudentPassword = async (req, res, next) => {
 
     await logAudit(req.user.id, 'reset_student_password', 'student', id, {});
     res.json({ message: 'Contraseña del estudiante restablecida correctamente.' });
+  } catch (err) { next(err); }
+};
+
+// ─── BUSCAR ALUMNO AL PRESTAR (escribir o escanear la credencial) ───
+// Acepta el número tal cual o lo que trae el código de barras de la credencial
+// (asteriscos, una letra al inicio, guiones…).
+export function controlCandidates(raw) {
+  const clean = String(raw ?? '').trim().replace(/^\*+|\*+$/g, '').trim().slice(0, 60);
+  if (!clean) return [];
+  const out = new Set([clean, clean.toUpperCase()]);
+  const noSep = clean.replace(/[\s-]/g, '');
+  out.add(noSep);
+  const digits = clean.match(/\d{6,12}/g) || [];
+  for (const d of digits) out.add(d);
+  const letterNum = noSep.match(/^[A-Za-z](\d{6,12})$/);
+  if (letterNum) out.add(letterNum[1]);
+  return [...out];
+}
+
+export const lookupStudent = async (req, res, next) => {
+  try {
+    const cands = controlCandidates(req.query.q);
+    if (!cands.length) throw badRequest('Escribe o escanea el número de control.');
+    const r = await pool.query(
+      `SELECT s.id, s.control_number, s.full_name, s.career, s.group_name, s.status,
+              (SELECT COUNT(*)::int FROM loans l WHERE l.student_db_id = s.id AND ${overdueExpr('l')}) AS overdue_loans,
+              (SELECT COUNT(*)::int FROM loans l WHERE l.student_db_id = s.id AND l.status IN ('active','partial')) AS open_loans
+         FROM students s WHERE UPPER(s.control_number) = ANY($1::text[])
+        ORDER BY array_position($1::text[], UPPER(s.control_number)) LIMIT 1`,
+      [cands.map((c) => c.toUpperCase())]);
+    if (!r.rows.length) {
+      // Sin cuenta en el portal: se puede prestar igual con el número limpio
+      const guess = cands.find((c) => /^\d{6,12}$/.test(c)) || cands[0];
+      return res.json({ found: false, control_number: guess });
+    }
+    const s = r.rows[0];
+    res.json({ found: true, ...s, late: await lateInfo(pool, s.id) });
+  } catch (err) { next(err); }
+};
+
+// ─── PERDONAR RETRASOS (admin) ──────────────────────────────────────
+export const forgiveLate = async (req, res, next) => {
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) throw notFound('Estudiante no encontrado.');
+    const r = await pool.query('UPDATE students SET late_forgiven_at = NOW() WHERE id = $1 RETURNING control_number, full_name', [id]);
+    if (!r.rows.length) throw notFound('Estudiante no encontrado.');
+    await logAudit(req.user.id, 'forgive_late', 'student', id, { control_number: r.rows[0].control_number, name: r.rows[0].full_name });
+    res.json({ ok: true, late: await lateInfo(pool, id) });
   } catch (err) { next(err); }
 };

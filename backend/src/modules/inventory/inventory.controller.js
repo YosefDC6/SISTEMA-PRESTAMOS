@@ -1,9 +1,10 @@
 import pool from '../../config/db.js';
+import { consumeTickets } from '../maintenance/maintenance.service.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import {
   HttpError, badRequest, notFound, cleanText, toPositiveInt, toNonNegativeInt,
 } from '../../utils/http.js';
-import { refreshItemStatus, overdueExpr } from '../../utils/stock.js';
+import { refreshItemStatus, overdueExpr, LAB_TZ } from '../../utils/stock.js';
 import { storeImage, deleteStoredImage } from '../../utils/images.js';
 import {
   readImportRequest, activeCategoryIds, rowNumber, parseYesNo, parseQty, checkCategory,
@@ -139,7 +140,28 @@ export const getItemHistory = async (req, res, next) => {
       [id]
     )).rows[0];
 
-    res.json({ item, stats, loans });
+    // Lo demás que le ha pasado: mantenimiento, conteos, reservas y cambios en el inventario
+    const maintenance = (await pool.query(
+      `SELECT t.id, t.quantity, t.kind, t.problem, t.status, t.resolution, t.opened_at, t.closed_at, t.source, t.loan_id,
+              ou.full_name AS opened_by, cu.full_name AS closed_by
+         FROM maintenance_tickets t LEFT JOIN users ou ON ou.id = t.opened_by LEFT JOIN users cu ON cu.id = t.closed_by
+        WHERE t.item_id = $1 ORDER BY t.opened_at DESC LIMIT 100`, [id])).rows;
+    const counts = (await pool.query(
+      `SELECT c.id, c.closed_at, c.applied_at, cl.expected_qty, cl.counted_qty, u.full_name AS by_name
+         FROM inventory_count_lines cl JOIN inventory_counts c ON c.id = cl.count_id
+         LEFT JOIN users u ON u.id = c.closed_by
+        WHERE cl.item_id = $1 AND c.status = 'closed' ORDER BY c.closed_at DESC LIMIT 30`, [id])).rows;
+    const changes = (await pool.query(
+      `SELECT a.created_at, a.action, a.detail, u.full_name AS by_name
+         FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
+        WHERE a.entity_type = 'item' AND a.entity_id = $1 ORDER BY a.created_at DESC LIMIT 100`, [id])).rows;
+    const reservations = (await pool.query(
+      `SELECT r.id, r.requester, r.starts_at, r.ends_at, r.status, ri.quantity
+         FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id
+        WHERE ri.item_id = $1 AND r.status IN ('pending','confirmed') AND r.ends_at > NOW()
+        ORDER BY r.starts_at LIMIT 20`, [id])).rows;
+
+    res.json({ item, stats, loans, maintenance, counts, changes, reservations });
   } catch (err) { next(err); }
 };
 
@@ -352,6 +374,11 @@ export const moveUnits = async (req, res, next) => {
       const toCol = COL[to];
       await client.query(`UPDATE items SET ${fromCol} = ${fromCol} - $1, ${toCol} = ${toCol} + $1 WHERE id = $2`, [quantity, id]);
     }
+    // Los pendientes de mantenimiento se cierran o cambian de tipo igual
+    const note = cleanText(req.body.resolution, 1000);
+    if (to === 'available') await consumeTickets(client, id, from, quantity, { status: 'repaired', resolution: note, userId: req.user.id });
+    else if (to === 'discard') await consumeTickets(client, id, from, quantity, { status: 'discarded', resolution: note, userId: req.user.id });
+    else await consumeTickets(client, id, from, quantity, { status: 'moved', toKind: to, resolution: note, userId: req.user.id });
     await refreshItemStatus(client, id);
     await client.query('COMMIT');
 
@@ -480,9 +507,18 @@ export const getDashboardStats = async (req, res, next) => {
       )).rows[0].at;
     }
 
+    // Reservas de hoy, reservas por confirmar y piezas en mantenimiento
+    const extra = (await pool.query(
+      `SELECT (SELECT COUNT(*)::int FROM reservations WHERE status = 'confirmed'
+                 AND (starts_at AT TIME ZONE $1)::date = (NOW() AT TIME ZONE $1)::date AND ends_at > NOW()) AS reservations_today,
+              (SELECT COUNT(*)::int FROM reservations WHERE status = 'pending' AND ends_at > NOW()) AS reservations_pending,
+              (SELECT COALESCE(SUM(t.quantity), 0)::int FROM maintenance_tickets t JOIN items i ON i.id = t.item_id
+                WHERE t.status = 'open' AND i.active) AS maintenance_open`, [LAB_TZ])).rows[0];
+
     res.json({
       stats: {
         ...stats,
+        ...extra,
         last_backup_at: lastBackupAt,
         active_loans: loanCounts.open_loans,
         overdue_loans: loanCounts.overdue_loans,
@@ -517,8 +553,19 @@ export const getCatalog = async (req, res, next) => {
     }
 
     const result = await pool.query(
-      `SELECT i.id, i.name, i.description, i.model, i.image_url, i.available_qty, i.status,
-              c.id AS category_id, c.name AS category_name
+      `SELECT i.id, i.name, i.description, i.model, i.image_url, i.status,
+              c.id AS category_id, c.name AS category_name,
+              -- Lo apartado en reservas de las próximas horas no se ofrece
+              GREATEST(i.available_qty - COALESCE((
+                SELECT SUM(ri.quantity) FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id
+                 WHERE ri.item_id = i.id AND r.status IN ('pending','confirmed')
+                   AND r.starts_at < NOW() + INTERVAL '4 hours' AND r.ends_at > NOW()), 0), 0)::int AS available_qty,
+              -- Cuándo regresa la próxima pieza prestada (para "se libera a las…")
+              (SELECT MIN(l.due_date) FROM loan_items li JOIN loans l ON l.id = li.loan_id
+                WHERE li.item_id = i.id AND l.status <> 'returned' AND li.quantity > li.returned_qty
+                  AND l.due_date > NOW()) AS next_return_at,
+              (SELECT COALESCE(SUM(li.quantity - li.returned_qty), 0)::int FROM loan_items li JOIN loans l ON l.id = li.loan_id
+                WHERE li.item_id = i.id AND l.status <> 'returned') AS on_loan_qty
        FROM items i
        LEFT JOIN categories c ON i.category_id = c.id
        WHERE ${conditions.join(' AND ')}

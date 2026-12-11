@@ -5,6 +5,8 @@ import LoanCard, { LoanCardGrid, loanTone } from '../../components/LoanCard';
 import { ChevronDown } from 'lucide-react';
 import { loansAPI } from '../../api/loans';
 import { inventoryAPI } from '../../api/inventory';
+import { studentsAPI } from '../../api/students';
+import { cleanScan, codeMatches } from '../../utils/scanCode';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -212,6 +214,24 @@ export default function Loans() {
   );
 }
 
+// Tarjeta con el alumno encontrado: nombre, carrera y avisos
+function StudentFound({ who }) {
+  if (!who.found) {
+    return <div className="who-card who-card--none">Sin cuenta en el portal con ese número. Se puede prestar igual con <strong>{who.control_number}</strong>.</div>;
+  }
+  const blocked = who.late?.blocked_until;
+  return (
+    <div className={`who-card${who.overdue_loans || blocked ? ' who-card--warn' : ''}`}>
+      <strong>{who.full_name}</strong>
+      <span>{[who.career, who.group_name && `grupo ${who.group_name}`].filter(Boolean).join(' · ') || 'Sin carrera registrada'}</span>
+      {who.status !== 'active' && <span className="who-alert">Cuenta {who.status === 'pending' ? 'pendiente de activar' : 'desactivada'}</span>}
+      {who.overdue_loans > 0 && <span className="who-alert">Tiene {who.overdue_loans} préstamo(s) vencido(s) sin devolver</span>}
+      {blocked && <span className="who-alert">Bloqueado en el portal por {who.late.late_count} retrasos (hasta el {new Date(blocked).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })})</span>}
+      {!who.overdue_loans && !blocked && who.open_loans > 0 && <span>Tiene {who.open_loans} préstamo(s) abierto(s)</span>}
+    </div>
+  );
+}
+
 const emptyForm = () => ({ student_id: '', classroom: 'A', classroom_description: '', notes: '', due_date: defaultDueInput(0) });
 
 function LoanCart({ open, onClose, onCreated }) {
@@ -222,12 +242,14 @@ function LoanCart({ open, onClose, onCreated }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [scanMsg, setScanMsg] = useState('');
+  const [who, setWho] = useState(null);       // alumno encontrado por número de control o credencial
+  const [whoBusy, setWhoBusy] = useState(false);
   const searchRef = useRef(null);
 
   useEffect(() => {
     if (open) {
       inventoryAPI.list({ status: 'available', lendable: 'true' }).then(setItems).catch(console.error);
-      setCartItems([]); setSearch(''); setError(''); setScanMsg('');
+      setCartItems([]); setSearch(''); setError(''); setScanMsg(''); setWho(null);
       setForm(emptyForm());
       setTimeout(() => searchRef.current?.focus(), 100);
     }
@@ -246,13 +268,27 @@ function LoanCart({ open, onClose, onCreated }) {
     });
   };
 
+  // Busca al alumno (número escrito o credencial escaneada) y llena el campo
+  const findStudent = async (raw) => {
+    const q = String(raw || '').trim();
+    if (!q) { setWho(null); return null; }
+    setWhoBusy(true);
+    try {
+      const r = await studentsAPI.lookup(q);
+      setWho(r);
+      setForm(f => ({ ...f, student_id: r.control_number }));
+      return r;
+    } catch { setWho(null); return null; }
+    finally { setWhoBusy(false); }
+  };
+
   // Lector de código de barras: escribe el código y manda Enter.
-  const handleSearchKey = (e) => {
+  const handleSearchKey = async (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    const code = search.trim().toUpperCase();
+    const code = cleanScan(search).toUpperCase();
     if (!code) return;
-    const match = items.find(i => i.code.toUpperCase() === code);
+    const match = items.find(i => codeMatches(code, i.code, i.general_code, i.inventory_number));
     if (match && match.available_qty > 0) {
       addToCart(match);
       setScanMsg(`✓ ${match.name} agregado`);
@@ -261,6 +297,11 @@ function LoanCart({ open, onClose, onCreated }) {
       addToCart(filtered[0]);
       setScanMsg(`✓ ${filtered[0].name} agregado`);
       setSearch('');
+    } else if (!match && /\d{6,}/.test(code)) {
+      // No es un artículo: quizá escanearon la credencial del alumno
+      const r = await findStudent(code);
+      if (r?.found) { setScanMsg(`✓ Alumno: ${r.full_name}`); setSearch(''); }
+      else setScanMsg(`No se encontró el código "${code}"`);
     } else {
       setScanMsg(match ? `Sin unidades disponibles de ${match.name}` : `No se encontró el código "${code}"`);
     }
@@ -359,9 +400,13 @@ function LoanCart({ open, onClose, onCreated }) {
             <div className="form-group">
               <label className="form-label">Número de control *</label>
               <input className="form-input" value={form.student_id}
-                onChange={e => setForm(f => ({ ...f, student_id: e.target.value }))}
-                placeholder="Ej: 21760001" />
-              <span className="form-hint">Si el alumno tiene cuenta en el portal, verá este préstamo y su fecha límite en su cuenta.</span>
+                onChange={e => { setForm(f => ({ ...f, student_id: e.target.value })); setWho(null); }}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); findStudent(form.student_id); } }}
+                onBlur={() => { if (form.student_id.trim() && !who) findStudent(form.student_id); }}
+                placeholder="Escribe o escanea la credencial" />
+              {whoBusy && <span className="form-hint">Buscando…</span>}
+              {who && <StudentFound who={who} />}
+              {!who && <span className="form-hint">Si el alumno tiene cuenta en el portal, verá este préstamo y su fecha límite en su cuenta.</span>}
             </div>
             <div className="form-group">
               <label className="form-label">Aula *</label>

@@ -1,0 +1,35 @@
+.maint-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--color-surface-alt, rgba(0,0,0,.05)); margin-bottom: 14px; }
+.maint-tabs button { border: none; background: none; padding: 6px 16px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 0.88rem; color: var(--color-text-muted); cursor: pointer; }
+.maint-tabs button.on { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-sm); }
+.maint-summary { margin: 0 0 14px; color: var(--color-text-muted); }
+.maint-summary strong { color: var(--color-text); }
+.maint-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.maint-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--radius-lg);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-top: 4px solid var(--color-border); box-shadow: var(--shadow-sm); }
+.maint-card--review { border-top-color: var(--color-warning, #c99a1e); }
+.maint-card--damaged, .maint-card--discarded { border-top-color: var(--color-danger, #c0392b); }
+.maint-card--repaired { border-top-color: var(--color-success, #2f9d68); }
+.maint-card header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.maint-card h3 { margin: 0; font-size: 1rem; }
+.maint-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--color-text-muted); margin-top: 2px; }
+.maint-meta code { font-size: 0.78rem; }
+.maint-qty { font-weight: 700; white-space: nowrap; }
+.maint-state { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--color-text-muted); }
+.maint-pill { font-weight: 700; font-size: 0.76rem; padding: 2px 10px; border-radius: 999px; }
+.maint-pill--review { background: color-mix(in srgb, var(--color-warning, #c99a1e) 18%, transparent); color: var(--color-warning-text, #8a6510); }
+.maint-pill--damaged, .maint-pill--discarded { background: color-mix(in srgb, var(--color-danger, #c0392b) 14%, transparent); color: var(--color-danger, #c0392b); }
+.maint-pill--repaired { background: color-mix(in srgb, var(--color-success, #2f9d68) 14%, transparent); color: var(--color-success, #2f9d68); }
+.maint-problem { margin: 0; font-size: 0.92rem; white-space: pre-line; }
+.maint-problem em { color: var(--color-text-muted); }
+.maint-origin { font-size: 0.78rem; color: var(--color-text-muted); }
+.maint-card footer { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--color-border-light, var(--color-border)); }
+.maint-discard { margin-left: auto; color: var(--color-danger, #c0392b) !important; }
+.maint-report { display: flex; flex-direction: column; gap: 12px; }
+.maint-row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.maint-pick { list-style: none; margin: 6px 0 0; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }
+.maint-pick button { width: 100%; text-align: left; border: none; background: var(--color-surface); padding: 8px 12px; font: inherit; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+.maint-pick li + li button { border-top: 1px solid var(--color-border); }
+.maint-pick button:hover { background: var(--color-surface-alt, rgba(0,0,0,.04)); }
+.maint-pick span { margin-left: auto; font-size: 0.8rem; color: var(--color-text-muted); }
+.maint-chosen { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-surface-alt, rgba(0,0,0,.04)); }
+.maint-chosen .btn { margin-left: auto; }

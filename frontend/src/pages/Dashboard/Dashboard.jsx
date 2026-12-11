@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, ArrowLeftRight, Wrench, AlertTriangle, ClipboardList, TrendingDown, UserPlus } from 'lucide-react';
+import { Package, ArrowLeftRight, Wrench, AlertTriangle, ClipboardList, TrendingDown, UserPlus, CalendarClock } from 'lucide-react';
 import { inventoryAPI } from '../../api/inventory';
 import { useAuth } from '../../context/AuthContext';
 import Badge from '../../components/ui/Badge';
@@ -97,6 +97,19 @@ export default function Dashboard() {
         </div>
       )}
 
+      {(stats.reservations_today > 0 || stats.reservations_pending > 0) && (
+        <div className="alert-banner alert-banner--info">
+          <span className="alert-banner-content">
+            <CalendarClock size={18} />
+            <span>
+              {stats.reservations_today > 0 && <><strong>{pl(stats.reservations_today, 'reserva', 'reservas')} para hoy.</strong> </>}
+              {stats.reservations_pending > 0 && <>{pl(stats.reservations_pending, 'reserva espera', 'reservas esperan')} confirmación.</>}
+            </span>
+          </span>
+          <button className="btn btn-secondary btn-sm" onClick={() => navigate('/reservations')}>Ver reservas</button>
+        </div>
+      )}
+
       {isAdmin && (() => {
         // Aviso si hace 3 días o más que no se hace copia de seguridad
         const d = stats.last_backup_at ? Math.floor((Date.now() - new Date(stats.last_backup_at).getTime()) / 86400000) : null;
@@ -155,7 +168,7 @@ export default function Dashboard() {
               {' '}fuera del stock disponible.
             </span>
           </span>
-          <button className="btn btn-secondary btn-sm" onClick={() => navigate('/inventory', { state: { units: true } })}>Revisar en inventario</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => navigate('/maintenance')}>Ir a mantenimiento</button>
         </div>
       )}
 

@@ -77,3 +77,15 @@
   }
 }
 
+
+/* Alumno encontrado al prestar (número escrito o credencial) */
+.who-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; margin-top: 6px; border-radius: var(--radius-md);
+  border: 1px solid var(--color-border); background: var(--color-surface-alt, rgba(0,0,0,.03)); font-size: 0.85rem; }
+.who-card strong { font-size: 0.95rem; }
+.who-card span { color: var(--color-text-muted); }
+.who-card .who-alert { color: var(--color-danger, #c0392b); font-weight: 600; }
+.who-card--warn { border-color: color-mix(in srgb, var(--color-danger, #c0392b) 45%, transparent); }
+.who-card--none { color: var(--color-text-muted); }
+/* El buscador del carrito no debe estirarse en la columna (dejaba un hueco con la lupa a media altura) */
+.cart-search-panel .inv-search-wrap { flex: none; }
+.cart-search-panel .inv-search-wrap .inv-search { padding-left: 38px; }

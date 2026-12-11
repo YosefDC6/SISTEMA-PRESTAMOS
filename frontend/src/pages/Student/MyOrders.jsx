@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { ordersAPI } from '../../api/orders';
 import {
   ClipboardList, Clock, CheckCircle, XCircle,
-  Package, ChevronDown, ChevronUp, Truck, RotateCcw, AlertTriangle
+  Package, ChevronDown, ChevronUp, Truck, RotateCcw, AlertTriangle, CalendarClock
 } from 'lucide-react';
+import { reservationsAPI } from '../../api/reservations';
 import { formatDateTime, dueLabel } from '../../utils/dates';
 import './MyOrders.css';
 import { pl } from '../../utils/plural';
@@ -182,6 +183,54 @@ function OrderCard({ order, onCancelled }) {
   );
 }
 
+const RES_STATUS = {
+  pending: { label: 'Por confirmar', color: '#d97706', bg: '#fef3c7' },
+  confirmed: { label: 'Confirmada', color: '#059669', bg: '#d1fae5' },
+  delivered: { label: 'Entregada', color: 'var(--color-primary-dark)', bg: '#dbeafe' },
+  rejected: { label: 'Rechazada', color: '#dc2626', bg: '#fee2e2' },
+  cancelled: { label: 'Cancelada', color: '#6b7280', bg: '#f3f4f6' },
+};
+
+// Reservas para otro día: lo que está por venir, con opción de cancelar
+function MyReservations() {
+  const [rows, setRows] = useState([]);
+  const [busy, setBusy] = useState(null);
+  const load = useCallback(() => { reservationsAPI.mine().then(setRows).catch(() => {}); }, []);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    window.addEventListener('lab:notifications', load);
+    return () => window.removeEventListener('lab:notifications', load);
+  }, [load]);
+  const upcoming = rows.filter(r => new Date(r.ends_at) > new Date() || r.status === 'pending');
+  if (!upcoming.length) return null;
+  const cancel = async (r) => {
+    if (!window.confirm('¿Cancelar esta reserva?')) return;
+    setBusy(r.id);
+    try { await reservationsAPI.cancelMine(r.id); load(); } catch { /* se queda */ } finally { setBusy(null); }
+  };
+  return (
+    <section className="mo-res">
+      <h2 className="mo-res-title"><CalendarClock size={17} /> Mis reservas</h2>
+      {upcoming.map(r => {
+        const st = RES_STATUS[r.status] || RES_STATUS.pending;
+        return (
+          <div key={r.id} className="mo-res-card">
+            <div className="mo-res-head">
+              <strong>{new Date(r.starts_at).toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</strong>
+              <span className="mo-res-pill" style={{ color: st.color, background: st.bg }}>{st.label}</span>
+            </div>
+            <span className="mo-res-items">{r.items.map(i => `${i.quantity} × ${i.name}`).join(' · ')}</span>
+            {r.reject_reason && <span className="mo-res-reason">Motivo: {r.reject_reason}</span>}
+            {['pending', 'confirmed'].includes(r.status) && (
+              <button type="button" className="mo-res-cancel" disabled={busy === r.id} onClick={() => cancel(r)}>Cancelar reserva</button>
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 export default function MyOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -222,6 +271,8 @@ export default function MyOrders() {
           </span>
         </div>
       )}
+
+      <MyReservations />
 
       <div className="mo-filters">
         {[

@@ -2,6 +2,7 @@ import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import { badRequest, notFound, cleanText, toPositiveInt } from '../../utils/http.js';
 import { refreshItemStatus } from '../../utils/stock.js';
+import { openTicket } from '../maintenance/maintenance.service.js';
 
 const CONDITIONS = ['functional', 'damaged', 'incomplete', 'review'];
 
@@ -82,6 +83,14 @@ export const registerReturn = async (req, res, next) => {
         `UPDATE items SET ${column} = ${column} + $1 WHERE id = $2`,
         [quantity_returned, li.item_id]
       );
+      if (condition !== 'functional') {
+        // Pendiente de mantenimiento con lo que dijo quien recibió
+        const what = { review: 'Regresó para revisión', incomplete: 'Regresó incompleta', damaged: 'Regresó dañada' }[condition];
+        await openTicket(client, {
+          itemId: li.item_id, quantity: quantity_returned, kind: condition === 'damaged' ? 'damaged' : 'review',
+          problem: notes ? `${what}: ${notes}` : what, source: 'return', returnId, loanId: loan_id, userId: req.user.id,
+        });
+      }
       touchedItems.add(li.item_id);
       summary.push({ item: li.name, quantity: quantity_returned, condition });
     }

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Clock } from 'lucide-react';
+import { AlertTriangle, Clock, Ban } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { studentsAPI } from '../api/students';
 import { formatDateTime } from '../utils/dates';
 import { pl } from '../utils/plural';
@@ -44,12 +45,40 @@ export function useMyLoans() {
  * Aviso en todo el portal: material vencido o que vence en menos de 24 h.
  * Ej.: "Debes devolver Cable de consola ×2 hoy a las 14:00".
  */
+// Retrasos acumulados (bloqueo temporal o aviso de que va cerca del límite)
+function LateBanner() {
+  const { token } = useAuth();
+  const [late, setLate] = useState(null);
+  useEffect(() => { studentsAPI.getMe(token).then((m) => setLate(m.late || null)).catch(() => {}); }, [token]);
+  if (!late || !late.limit) return null;
+  if (late.blocked_until) {
+    const until = new Date(late.blocked_until).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+    return (
+      <div className="alert-banner alert-banner--danger student-due-banner">
+        <span className="alert-banner-content"><Ban size={18} />
+          <span><strong>No puedes pedir desde el portal hasta el {until}.</strong> Devolviste tarde {late.late_count} préstamos en los últimos {late.window_days} días. Si necesitas material antes, pídelo directo en el laboratorio.</span>
+        </span>
+      </div>
+    );
+  }
+  if (late.late_count > 0 && late.late_count === late.limit - 1) {
+    return (
+      <div className="alert-banner alert-banner--warning student-due-banner">
+        <span className="alert-banner-content"><Clock size={18} />
+          <span>Llevas {late.late_count} devoluciones tarde. Con una más no podrás pedir desde el portal durante {late.block_days} días.</span>
+        </span>
+      </div>
+    );
+  }
+  return null;
+}
+
 export default function StudentDueBanner() {
   const { loans } = useMyLoans();
   const now = Date.now();
   const overdue = loans.filter((l) => l.is_overdue);
   const soon = loans.filter((l) => !l.is_overdue && l.due_date && new Date(l.due_date).getTime() - now < SOON_MS);
-  if (!overdue.length && !soon.length) return null;
+  if (!overdue.length && !soon.length) return <LateBanner />;
 
   const first = overdue[0] || soon[0];
   const more = overdue.length + soon.length - 1;

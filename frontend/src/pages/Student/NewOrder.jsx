@@ -4,8 +4,9 @@ import { ordersAPI } from '../../api/orders';
 import { ordersAPI as catalogAPI } from '../../api/orders';
 import {
   ShoppingCart, X, Plus, Minus, BookOpen,
-  MapPin, FileText, CheckCircle, AlertCircle
+  MapPin, FileText, CheckCircle, AlertCircle, CalendarClock
 } from 'lucide-react';
+import { reservationsAPI } from '../../api/reservations';
 import { readSalon } from './StudentEntry';
 import { useStudentCart } from '../../utils/studentCart';
 import './NewOrder.css';
@@ -32,13 +33,33 @@ export default function NewOrder() {
   const [showAddItem, setShowAddItem] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogItems, setCatalogItems] = useState([]);
+  // ¿Para ahora (pedido) o para otro día (reserva)?
+  const [when, setWhen] = useState('now');
+  const tomorrow = new Date(Date.now() + 86400000);
+  const [resDate, setResDate] = useState(`${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`);
+  const [resStart, setResStart] = useState('09:00');
+  const [resEnd, setResEnd] = useState('11:00');
+  const [resAvail, setResAvail] = useState({});
+  const resStarts = new Date(`${resDate}T${resStart}`);
+  const resEnds = new Date(`${resDate}T${resEnd}`);
+
+  useEffect(() => {
+    if (when !== 'later' || !cart.length || !(resEnds > resStarts)) { setResAvail({}); return undefined; }
+    const t = setTimeout(() => {
+      reservationsAPI.checkMine({ starts_at: resStarts, ends_at: resEnds, items: cart.map(c => ({ item_id: c.item_id, quantity: c.quantity })) })
+        .then(rows => setResAvail(Object.fromEntries(rows.map(r => [r.item_id, r])))).catch(() => setResAvail({}));
+    }, 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [when, cart, resDate, resStart, resEnd]);
 
 
   const loadCatalog = async (search = '') => {
     setCatalogLoading(true);
     try {
       const data = await ordersAPI.getCatalog({ search });
-      setCatalogItems(data.filter(i => i.available_qty > 0));
+      // Para reservar se puede elegir aunque hoy no haya
+      setCatalogItems(when === 'later' ? data : data.filter(i => i.available_qty > 0));
     } catch {}
     finally { setCatalogLoading(false); }
   };
@@ -54,7 +75,7 @@ export default function NewOrder() {
     setCart(prev => {
       const existing = prev.find(c => c.item_id === catalogItem.id);
       if (existing) {
-        if (existing.quantity >= catalogItem.available_qty) return prev;
+        if (when !== 'later' && existing.quantity >= catalogItem.available_qty) return prev;
         return prev.map(c => c.item_id === catalogItem.id
           ? { ...c, quantity: c.quantity + 1 } : c);
       }
@@ -92,6 +113,23 @@ export default function NewOrder() {
     if (cart.length === 0) return setError('Agrega al menos un artículo al pedido.');
 
     setLoading(true);
+    if (when === 'later') {
+      if (!(resEnds > resStarts)) { setLoading(false); return setError('La hora de fin debe ser después de la de inicio.'); }
+      try {
+        await reservationsAPI.request({
+          starts_at: resStarts, ends_at: resEnds, classroom,
+          classroom_description: classroom === 'other' ? classroomDesc.trim() : undefined,
+          notes: observations.trim() || undefined,
+          items: cart.map(c => ({ item_id: c.item_id, quantity: c.quantity })),
+        });
+        setCart([]);
+        setSuccess('reserva');
+        setTimeout(() => navigate('/student/orders'), 3000);
+      } catch (err) {
+        setError(err?.error || 'No se pudo enviar la reserva.');
+      } finally { setLoading(false); }
+      return;
+    }
     try {
       await ordersAPI.create({
         classroom,
@@ -114,8 +152,10 @@ export default function NewOrder() {
       <div className="norder-success">
         <div className="norder-success-card">
           <CheckCircle size={56} className="norder-success-icon" />
-          <h2 className="norder-success-title">¡Pedido enviado!</h2>
-          <p className="norder-success-msg">Tu pedido está pendiente de aprobación. El personal del laboratorio lo revisará cuando llegues.</p>
+          <h2 className="norder-success-title">{success === 'reserva' ? '¡Reserva enviada!' : '¡Pedido enviado!'}</h2>
+          <p className="norder-success-msg">{success === 'reserva'
+            ? 'El personal la revisará; te llega un aviso cuando la confirmen. Ese día pasa por el material a la hora que elegiste.'
+            : 'Tu pedido está pendiente de aprobación. El personal del laboratorio lo revisará cuando llegues.'}</p>
           <p className="norder-success-msg" style={{ marginTop: 8 }}>Redirigiendo a tus pedidos...</p>
         </div>
       </div>
@@ -207,6 +247,35 @@ export default function NewOrder() {
 
           {/* Right: details */}
           <div className="norder-aside">
+            {/* Ahora o reservar para otro día */}
+            <div className="norder-card">
+              <div className="norder-card-header">
+                <CalendarClock size={18} />
+                <span>¿Para cuándo?</span>
+              </div>
+              <div className="norder-classroom-grid norder-when">
+                <button type="button" className={`norder-classroom-btn${when === 'now' ? ' active' : ''}`} onClick={() => setWhen('now')}>Ahora</button>
+                <button type="button" className={`norder-classroom-btn${when === 'later' ? ' active' : ''}`} onClick={() => setWhen('later')}>Otro día (reservar)</button>
+              </div>
+              {when === 'later' && (
+                <div className="norder-res">
+                  <label className="norder-label">Día<input type="date" className="norder-input" value={resDate} onChange={e => setResDate(e.target.value)} /></label>
+                  <div className="norder-res-times">
+                    <label className="norder-label">De<input type="time" className="norder-input" value={resStart} onChange={e => setResStart(e.target.value)} /></label>
+                    <label className="norder-label">A<input type="time" className="norder-input" value={resEnd} onChange={e => setResEnd(e.target.value)} /></label>
+                  </div>
+                  {cart.some(c => resAvail[c.item_id] && !resAvail[c.item_id].ok) ? (
+                    <p className="norder-res-warn">
+                      No alcanza en ese horario: {cart.filter(c => resAvail[c.item_id] && !resAvail[c.item_id].ok)
+                        .map(c => `${c.item_name} (hay ${resAvail[c.item_id].can})`).join(', ')}.
+                    </p>
+                  ) : (
+                    <p className="norder-res-hint">El material queda apartado cuando el personal confirme la reserva.</p>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* Classroom */}
             <div className="norder-card">
               <div className="norder-card-header">
@@ -266,7 +335,7 @@ export default function NewOrder() {
             {/* Submit */}
             <button type="submit" className="norder-submit" disabled={loading}>
               {loading ? <span className="norder-spinner" /> : (
-                <><CheckCircle size={17} /> Enviar pedido</>
+                <><CheckCircle size={17} /> {when === 'later' ? 'Enviar reserva' : 'Enviar pedido'}</>
               )}
             </button>
           </div>

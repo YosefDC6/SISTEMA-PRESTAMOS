@@ -117,7 +117,7 @@ export default function ReportsPanel() {
           <ClipboardCheck size={28} />
           <div>
             <strong>Resumen del periodo</strong>
-            <p>Las cifras más importantes en una sola pantalla y un <b>texto ya redactado</b> para copiar a tu reporte bimestral o de servicio social.</p>
+            <p>Las cifras más importantes, un <b>texto ya redactado</b> para tu reporte bimestral y un <b>PDF listo para entregar</b>.</p>
           </div>
           <button type="button" className="btn btn-primary" disabled={badRange} onClick={() => { setError(''); setPeriodOpen(true); }}>
             Ver resumen

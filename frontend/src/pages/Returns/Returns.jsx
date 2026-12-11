@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { loansAPI } from '../../api/loans';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
+import ScanBar from '../../components/ui/ScanBar';
+import { cleanScan, codeMatches } from '../../utils/scanCode';
 import Badge from '../../components/ui/Badge';
 import DueDate from '../../components/ui/DueDate';
 import LoanDetail from '../Loans/LoanDetail';
@@ -13,6 +15,10 @@ export default function Returns() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [detailId, setDetailId] = useState(null);
+  const [scanCode, setScanCode] = useState(null);   // pieza escaneada: el préstamo se abre listo para devolverla
+  const [only, setOnly] = useState(null);           // { ids, label }: préstamos que coinciden con el escaneo
+  const [flash, setFlash] = useState(null);
+  const scanRef = useRef(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -23,8 +29,40 @@ export default function Returns() {
 
   useEffect(() => { load(); }, [load]);
 
+  const open = (id, code = null) => { setScanCode(code); setDetailId(id); };
+
+  // Lector: etiqueta de una pieza o credencial / número de control del alumno
+  const onScan = (raw) => {
+    const code = cleanScan(raw);
+    setOnly(null);
+    const withItem = loans.filter((l) => (l.items || []).some((it) => it.pending > 0 && codeMatches(code, it.code, it.alt)));
+    if (withItem.length) {
+      const name = withItem[0].items.find((it) => codeMatches(code, it.code, it.alt))?.name;
+      if (withItem.length === 1) {
+        setFlash({ ok: true, text: `${name}: préstamo #${withItem[0].id} de ${withItem[0].student_name || withItem[0].student_id}` });
+        open(withItem[0].id, code);
+      } else {
+        setOnly({ ids: new Set(withItem.map((l) => l.id)), label: `${withItem.length} préstamos tienen «${name}». Elige el del alumno que lo trae.`, code });
+        setFlash(null);
+      }
+      return;
+    }
+    const digits = code.match(/\d{6,12}/)?.[0];
+    const byStudent = loans.filter((l) => l.student_id.toUpperCase() === code.toUpperCase() || (digits && l.student_id === digits));
+    if (byStudent.length === 1) {
+      setFlash({ ok: true, text: `Préstamo #${byStudent[0].id} de ${byStudent[0].student_name || byStudent[0].student_id}` });
+      open(byStudent[0].id);
+    } else if (byStudent.length > 1) {
+      setOnly({ ids: new Set(byStudent.map((l) => l.id)), label: `${byStudent[0].student_name || byStudent[0].student_id} tiene ${byStudent.length} préstamos abiertos.` });
+      setFlash(null);
+    } else {
+      setFlash({ ok: false, text: `Ninguna pieza prestada ni alumno con préstamos coincide con «${code}».` });
+    }
+  };
+
   const term = search.toLowerCase();
   const filtered = loans
+    .filter(l => !only || only.ids.has(l.id))
     .filter(l =>
       l.student_id.toLowerCase().includes(term) ||
       (l.student_name || '').toLowerCase().includes(term) ||
@@ -42,6 +80,15 @@ export default function Returns() {
       </div>
       <SectionHelp section="/returns" />
 
+      <ScanBar ref={scanRef} onScan={onScan} flash={flash}
+        placeholder="Escanea la etiqueta de la pieza que regresan (o la credencial del alumno) y Enter" />
+      {only && (
+        <div className="returns-only">
+          <span>{only.label}</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOnly(null)}><X size={14} /> Ver todos</button>
+        </div>
+      )}
+
       <div className="inv-filters">
         <div className="inv-search-wrap">
           <input className="form-input" placeholder="Buscar por No. control, nombre o ID..."
@@ -57,7 +104,7 @@ export default function Returns() {
       ) : (
         <div className="returns-grid">
           {filtered.map(l => (
-            <div key={l.id} className="return-card" onClick={() => setDetailId(l.id)}
+            <div key={l.id} className="return-card" onClick={() => open(l.id, only?.code || null)}
               style={l.is_overdue ? { borderColor: 'var(--color-out-of-service)' } : undefined}>
               <div className="return-card-header">
                 <span className="return-card-id">Préstamo #{l.id}</span>
@@ -87,7 +134,8 @@ export default function Returns() {
       )}
 
       {detailId && (
-        <LoanDetail loanId={detailId} onClose={() => { setDetailId(null); load(); }} />
+        <LoanDetail loanId={detailId} scanCode={scanCode}
+          onClose={() => { setDetailId(null); setScanCode(null); setOnly(null); load(); setTimeout(() => scanRef.current?.focus(), 50); }} />
       )}
     </div>
   );
