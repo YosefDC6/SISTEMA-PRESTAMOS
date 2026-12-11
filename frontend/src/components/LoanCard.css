@@ -1,8 +1,8 @@
 /* Tarjeta digital del préstamo (panel del personal y portal del alumno) */
 .loan-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
 }
 .loan-card {
   --lc-surface: var(--color-surface, var(--c-white, #fff));
@@ -11,12 +11,12 @@
   --lc-line: var(--color-border, var(--c-e2e8f0, #e2e8f0));
   --lc-tone: #2f7d5b;
   --lc-tone-bg: #e6f5ee;
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; flex-direction: column; gap: 8px;
   width: 100%; min-width: 0; text-align: left;
-  padding: 14px 16px 12px;
+  padding: 10px 12px;
   background: var(--lc-surface); color: var(--lc-text);
   border: 1px solid var(--lc-line); border-left: 5px solid var(--lc-tone);
-  border-radius: 14px;
+  border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   font: inherit;
 }
@@ -53,8 +53,8 @@ button.loan-card:focus-visible { outline: 2px solid var(--lc-tone); outline-offs
 .loan-card-student small { color: var(--lc-muted); font-size: 0.78rem; overflow-wrap: anywhere; }
 
 .loan-card-items {
-  list-style: none; margin: 0; padding: 8px 10px;
-  display: grid; gap: 5px;
+  list-style: none; margin: 0; padding: 6px 8px;
+  display: grid; gap: 3px;
   border: 1px dashed var(--lc-line); border-radius: 10px;
 }
 .loan-card-items li { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; min-width: 0; }
@@ -87,3 +87,22 @@ button.loan-card:focus-visible { outline: 2px solid var(--lc-tone); outline-offs
 }
 .view-switch button + button { border-left: 1px solid var(--color-border); }
 .view-switch button.on { background: var(--color-primary); color: #fff; font-weight: 600; }
+
+/* Grupos por urgencia */
+.loan-groups { display: flex; flex-direction: column; gap: 18px; }
+.loan-group-head {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  background: none; border: none; padding: 0 0 8px; margin: 0; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 0.95rem; color: var(--color-text); text-align: left;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.loan-group-head svg { transition: transform 0.15s; color: var(--color-text-muted); }
+.loan-group-head.closed svg { transform: rotate(-90deg); }
+.loan-group-count {
+  min-width: 24px; padding: 1px 8px; border-radius: 12px; text-align: center;
+  background: var(--color-surface-alt); color: var(--color-text-muted); font-size: 0.78rem;
+}
+.loan-group--overdue .loan-group-count { background: #fde8e8; color: #c53030; }
+.loan-group--soon .loan-group-count { background: #fdf3dc; color: #b7791f; }
+.loan-group-body { padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.loan-group-more { display: flex; gap: 8px; flex-wrap: wrap; }

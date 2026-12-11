@@ -285,7 +285,8 @@ copia de seguridad de la base de datos: respáldala aparte si quieres conservar 
   todo el material que tienen en su poder.
 - **Tarjetas de préstamo**: en *Préstamos* cada préstamo se ve como una tarjeta parecida a la hoja
   "Solicitud de material" (folio, alumno, material, aula y fecha límite), con color según su estado; lo
-  vencido sale primero. El botón **Tabla** regresa a la vista anterior. Los alumnos ven las mismas tarjetas
+  vencido sale primero. Se agrupan por urgencia y cada grupo enseña pocas tarjetas ("Mostrar más"); el botón
+  **Tabla** regresa a la vista anterior. Los alumnos ven las mismas tarjetas
   en su inicio.
 - **Historial por artículo** (botón de reloj en *Inventario*): quién lo pidió, cuándo, quién lo
   prestó y en qué estado lo regresaron.

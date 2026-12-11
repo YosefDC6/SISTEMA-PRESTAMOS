@@ -5,6 +5,7 @@ import { formatDateTime, dueLabel } from '../utils/dates';
 import './LoanCard.css';
 
 const SOON_MS = 24 * 3600 * 1000;
+const MAX_ITEMS = 3; // la tarjeta muestra pocos renglones; el detalle tiene todo
 
 export function loanTone(l) {
   if (l.status === 'returned') return { key: 'returned', label: 'Devuelto', Icon: CheckCircle2 };
@@ -30,13 +31,11 @@ export default function LoanCard({ loan: l, showStudent = true, onOpen }) {
       onClick={onOpen ? () => onOpen(l.id) : undefined}
       aria-label={onOpen ? `Ver préstamo ${l.id}` : undefined}>
       <div className="loan-card-head">
-        <span className="loan-card-title"><ClipboardList size={15} /> Solicitud de material</span>
-        <span className="loan-card-folio">#{l.id}</span>
-      </div>
-
-      <div className={`loan-card-status loan-card-status--${tone.key}`}>
-        <tone.Icon size={14} /> {tone.label}
-        {l.source === 'paper' && <span className="loan-card-paper"><FileText size={12} /> en papel</span>}
+        <span className={`loan-card-status loan-card-status--${tone.key}`}>
+          <tone.Icon size={13} /> {tone.label}
+          {l.source === 'paper' && <span className="loan-card-paper" title="Solicitud en papel"><FileText size={12} /></span>}
+        </span>
+        <span className="loan-card-folio" title="Folio del préstamo">#{l.id}</span>
       </div>
 
       {showStudent && (
@@ -51,7 +50,7 @@ export default function LoanCard({ loan: l, showStudent = true, onOpen }) {
 
       <ul className="loan-card-items">
         {items.length === 0 && <li className="loan-card-empty">Sin material</li>}
-        {items.slice(0, 6).map((it, i) => {
+        {items.slice(0, MAX_ITEMS).map((it, i) => {
           const back = it.quantity - (it.pending ?? it.quantity);
           return (
             <li key={i} className={it.pending === 0 ? 'done' : ''}>
@@ -62,7 +61,7 @@ export default function LoanCard({ loan: l, showStudent = true, onOpen }) {
             </li>
           );
         })}
-        {items.length > 6 && <li className="loan-card-more">y {items.length - 6} más…</li>}
+        {items.length > MAX_ITEMS && <li className="loan-card-more">y {items.length - MAX_ITEMS} más…</li>}
       </ul>
 
       <div className="loan-card-foot">
@@ -70,7 +69,6 @@ export default function LoanCard({ loan: l, showStudent = true, onOpen }) {
         <span title={l.created_at ? `Prestado ${formatDateTime(l.created_at)}` : undefined}>
           <CalendarClock size={13} /> {l.status === 'returned' ? `Prestado ${formatDateTime(l.created_at)}` : dueLabel(l.due_date, l.status)}
         </span>
-        {l.user_name && <span className="loan-card-by">Prestó: {l.user_name}</span>}
       </div>
     </Tag>
   );

@@ -323,6 +323,9 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 
 - `LoanCard`: tarjeta tipo "Solicitud de material" en Préstamos (con vista de tabla) y en el inicio del alumno.
   `GET /api/loans` trae ahora el material de cada préstamo y la carrera.
+- Con muchos préstamos no se satura: las tarjetas se agrupan (Vencidos, Vencen en menos de 24 h, Al corriente,
+  Devueltos), cada grupo se puede plegar y enseña pocas a la vez con "Mostrar más"; la tarjeta muestra hasta 3
+  materiales y el detalle tiene todo.
 
 ## Importador de Excel como asistente
 

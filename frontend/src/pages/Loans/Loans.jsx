@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Plus, Search, ShoppingCart, Trash2, Eye, ScanLine, FileText, LayoutGrid, List } from 'lucide-react';
-import LoanCard, { LoanCardGrid } from '../../components/LoanCard';
+import LoanCard, { LoanCardGrid, loanTone } from '../../components/LoanCard';
+import { ChevronDown } from 'lucide-react';
 import { loansAPI } from '../../api/loans';
 import { inventoryAPI } from '../../api/inventory';
 import Badge from '../../components/ui/Badge';
@@ -19,6 +20,56 @@ const byUrgency = (a, b) => {
   const due = (l) => (l.due_date ? new Date(l.due_date).getTime() : Infinity);
   return rank(a) - rank(b) || (rank(a) === 2 ? new Date(b.created_at) - new Date(a.created_at) : due(a) - due(b));
 };
+
+// Tarjetas agrupadas por urgencia. Cada grupo enseña pocas tarjetas y se abre
+// de a poco ("Mostrar más"), así la página no se llena aunque haya muchos préstamos.
+const GROUPS = [
+  { key: 'overdue', label: 'Vencidos', open: true, page: 8 },
+  { key: 'soon', label: 'Vencen en menos de 24 h', open: true, page: 8 },
+  { key: 'current', label: 'Al corriente', open: true, page: 4 },
+  { key: 'returned', label: 'Devueltos', open: false, page: 4 },
+];
+const PAGE = 8;
+
+function LoanGroups({ loans, onOpen, onTable }) {
+  const [shown, setShown] = useState({});
+  const [closed, setClosed] = useState(() => Object.fromEntries(GROUPS.map(g => [g.key, !g.open])));
+  const groupOf = (l) => { const k = loanTone(l).key; return k === 'active' || k === 'partial' ? 'current' : k; };
+  const sorted = [...loans].sort(byUrgency);
+  return (
+    <div className="loan-groups">
+      {GROUPS.map(g => {
+        const list = sorted.filter(l => groupOf(l) === g.key);
+        if (!list.length) return null;
+        const n = shown[g.key] || g.page;
+        const isClosed = closed[g.key];
+        return (
+          <section key={g.key} className={`loan-group loan-group--${g.key}`}>
+            <button type="button" className={`loan-group-head${isClosed ? ' closed' : ''}`} aria-expanded={!isClosed}
+              onClick={() => setClosed(c => ({ ...c, [g.key]: !c[g.key] }))}>
+              <ChevronDown size={16} /> {g.label} <span className="loan-group-count">{list.length}</span>
+            </button>
+            {!isClosed && (
+              <div className="loan-group-body">
+                <LoanCardGrid>
+                  {list.slice(0, n).map(l => <LoanCard key={l.id} loan={l} onOpen={onOpen} />)}
+                </LoanCardGrid>
+                {list.length > n && (
+                  <div className="loan-group-more">
+                    <Button variant="secondary" size="sm" onClick={() => setShown(s => ({ ...s, [g.key]: n + PAGE }))}>
+                      Mostrar {Math.min(PAGE, list.length - n)} más (quedan {list.length - n})
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={onTable}>Ver todo en tabla</Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Loans() {
   const [loans, setLoans] = useState([]);
@@ -88,9 +139,7 @@ export default function Loans() {
       ) : loans.length === 0 ? (
         <div className="empty-state"><ShoppingCart size={48} /><p>No se encontraron préstamos</p></div>
       ) : view === 'cards' ? (
-        <LoanCardGrid>
-          {[...loans].sort(byUrgency).map(l => <LoanCard key={l.id} loan={l} onOpen={setDetailLoan} />)}
-        </LoanCardGrid>
+        <LoanGroups loans={loans} onOpen={setDetailLoan} onTable={() => pickView('table')} />
       ) : (
         <div className="inv-table-wrap">
           <table className="inv-table">
