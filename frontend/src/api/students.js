@@ -27,6 +27,8 @@ export const studentsAPI = {
 
   // Estudiante autenticado
   getMe: () => unwrap(axios.get('/api/students/me')),
+  // Solicitudes en papel: quién es por el nombre escrito
+  byName: (q) => client.get('/students/by-name', { params: { q } }).then(r => r.data),
   // Material sin devolver (con fecha límite)
   myLoans: () => client.get('/students/me/loans').then(r => r.data),
   // Correo para avisos de devolución

@@ -4,7 +4,7 @@ import {
   register, loginStudent, getMe, changePassword, refreshStudent, myLoans,
   listStudents, getStudent, toggleStudentStatus,
   requestResetPassword, resetStudentPassword,
-  mySessions, closeMySessions, logoutStudent, deleteStudent, myNotifications, readMyNotifications, updateMyEmail, lookupStudent, forgiveLate,
+  mySessions, closeMySessions, logoutStudent, deleteStudent, myNotifications, readMyNotifications, updateMyEmail, lookupStudent, forgiveLate, findByName,
 } from './students.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authenticateStudent } from '../../middleware/authenticateStudent.js';
@@ -37,6 +37,7 @@ router.post('/me/notifications/read', authenticateStudent, readMyNotifications);
 // ── Rutas de administración (admin / aux) ───────────────────────────
 router.get('/', authenticate, authorize('admin', 'aux'), listStudents);
 router.get('/lookup', authenticate, authorize('admin', 'aux'), lookupStudent);
+router.get('/by-name', authenticate, authorize('admin', 'aux'), findByName);
 router.post('/', authenticate, authorize('admin', 'aux'), createStudentAccount);
 router.post('/:id/send-reset', authenticate, authorize('admin', 'aux'), staffSendReset);
 router.post('/:id/temp-password', authenticate, authorize('admin'), requireConfirm, staffTempPassword);

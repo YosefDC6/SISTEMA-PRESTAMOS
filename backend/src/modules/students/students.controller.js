@@ -15,6 +15,7 @@ import { logSecurityEvent } from '../../utils/securityEvents.js';
 import { scrubAuditValues } from '../../utils/scrub.js';
 import { mailConfig, emailFor, EMAIL_RE } from '../mail/mail.service.js';
 import { lateInfo } from '../../utils/lateness.js';
+import { bestNameMatches, nameTokens } from '../../utils/nameMatch.js';
 import { afterRegister, welcome, passwordChangedNotice, sendResetLink } from './accounts.controller.js';
 
 // Las cuentas nuevas quedan "pendientes" hasta que el personal las active desde
@@ -562,6 +563,43 @@ export const lookupStudent = async (req, res, next) => {
     }
     const s = r.rows[0];
     res.json({ found: true, ...s, late: await lateInfo(pool, s.id) });
+  } catch (err) { next(err); }
+};
+
+// ─── BUSCAR POR NOMBRE (solicitudes en papel) ───────────────────────
+/**
+ * GET /students/by-name?q=Alan Josue Garcia
+ * Las solicitudes en papel solo traen el nombre. Busca a quién corresponde:
+ * en las cuentas de alumnos y en préstamos anteriores de alumnos sin cuenta
+ * (que dieron su número de control). Tolera acentos, orden y letras mal leídas.
+ */
+export const findByName = async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').slice(0, 120);
+    if (nameTokens(q).length === 0) return res.json([]);
+    const accounts = (await pool.query(
+      `SELECT id, control_number, full_name, career, status FROM students`)).rows
+      .map((s) => ({ ...s, source: 'account' }));
+    // Alumnos sin cuenta: el último nombre con que pidió cada número de control
+    const known = new Set(accounts.map((a) => a.control_number.toUpperCase()));
+    const past = (await pool.query(
+      `SELECT DISTINCT ON (UPPER(student_id)) student_id AS control_number,
+              requester_name AS full_name, requester_career AS career, created_at
+         FROM loans
+        WHERE student_db_id IS NULL AND NULLIF(TRIM(requester_name), '') IS NOT NULL
+          AND student_id ~ '[0-9]'
+        ORDER BY UPPER(student_id), created_at DESC`)).rows
+      .filter((p) => !known.has(p.control_number.toUpperCase()))
+      .map((p) => ({ id: null, control_number: p.control_number, full_name: p.full_name, career: p.career, status: null, source: 'loan' }));
+
+    const top = bestNameMatches(q, [...accounts, ...past]);
+    // Préstamos vencidos: conviene saberlo antes de prestar
+    for (const m of top) {
+      m.overdue_loans = (await pool.query(
+        `SELECT COUNT(*)::int AS n FROM loans l WHERE UPPER(l.student_id) = UPPER($1) AND ${overdueExpr('l')}`,
+        [m.control_number])).rows[0].n;
+    }
+    res.json(top);
   } catch (err) { next(err); }
 };
 

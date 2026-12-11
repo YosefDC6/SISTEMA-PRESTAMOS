@@ -105,6 +105,68 @@ function MaterialsModal({ open, onClose, materials, items, onSaved, canEdit }) {
   );
 }
 
+// ── Nombre con sugerencias de la base ───────────────────────────────
+/**
+ * Campo del nombre: mientras se escribe, sugiere alumnos con nombre parecido
+ * (cuentas y préstamos anteriores) para llenar el número de control.
+ */
+function NameSearch({ value, disabled, onType, onPick }) {
+  const [list, setList] = useState(null);     // null = sin buscar
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const seq = useRef(0);
+
+  useEffect(() => {
+    const q = value.trim();
+    if (!open || q.replace(/[^a-zA-ZÀ-ÿ]/g, '').length < 3) { setList(null); return undefined; }
+    const my = ++seq.current;
+    const t = setTimeout(() => {
+      studentsAPI.byName(q).then((r) => { if (my === seq.current) { setList(r); setActive(0); } }).catch(() => {});
+    }, 250);
+    return () => clearTimeout(t);
+  }, [value, open]);
+
+  const pick = (m) => { onPick(m); setOpen(false); setList(null); };
+  const onKey = (e) => {
+    if (!list?.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(list.length - 1, a + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+    else if (e.key === 'Enter') { e.preventDefault(); pick(list[active]); }
+    else if (e.key === 'Escape') setOpen(false);
+  };
+
+  return (
+    <div className="paper-name-search">
+      <input className="form-input" value={value} disabled={disabled} autoComplete="off"
+        placeholder="Escribe el nombre que viene en la hoja" role="combobox" aria-expanded={!!list?.length}
+        onChange={(e) => { onType(e.target.value); setOpen(true); }}
+        onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} onKeyDown={onKey} />
+      {open && list && (
+        <ul className="paper-name-list" role="listbox">
+          {list.length === 0 && (
+            <li className="paper-name-none">Nadie con ese nombre. Si trae credencial, escribe el número de control; si no, se guarda solo con el nombre.</li>
+          )}
+          {list.map((m, i) => (
+            <li key={`${m.control_number}-${m.source}`} role="option" aria-selected={i === active}
+              className={i === active ? 'active' : ''} onMouseDown={(e) => { e.preventDefault(); pick(m); }}
+              onMouseEnter={() => setActive(i)}>
+              <span className="paper-name-main">
+                <strong>{m.full_name}</strong>
+                <code>{m.control_number}</code>
+              </span>
+              <span className="paper-name-meta">
+                {m.career || 'Sin carrera'}
+                {m.source === 'loan' ? ' · sin cuenta, de un préstamo anterior' : m.status && m.status !== 'active' ? ' · cuenta sin activar' : ''}
+                {m.overdue_loans > 0 && <em> · {m.overdue_loans} vencido{m.overdue_loans > 1 ? 's' : ''}</em>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // ── Una solicitud detectada ──────────────────────────────────────────
 function SlipCard({ entry, mode, materials, items, onChange, onSave, onDiscard }) {
   const { form } = entry;
@@ -154,20 +216,33 @@ function SlipCard({ entry, mode, materials, items, onChange, onSave, onDiscard }
 
         <div className="paper-form">
           <div className="paper-grid">
+            <div className="form-group paper-name-group">
+              <label className="form-label">Nombre (como viene en la hoja){!form.student_id && ' *'}</label>
+              {entry.nameImage && (
+                <img className="paper-name-img" src={entry.nameImage} alt="Nombre escrito a mano en la solicitud" />
+              )}
+              <NameSearch value={form.requester_name} disabled={disabled}
+                onType={(v) => set({ requester_name: v })}
+                onPick={(m) => set({
+                  requester_name: m.full_name, student_id: m.control_number,
+                  requester_career: m.career || form.requester_career,
+                  student_match: { full_name: m.full_name, career: m.career, fromName: true, source: m.source },
+                })} />
+            </div>
             <div className="form-group">
-              <label className="form-label">No. de control {mode === 'active' ? '* (credencial)' : ''}</label>
+              <label className="form-label">No. de control {mode === 'active' ? '*' : ''}</label>
               <div className="paper-inline">
                 <input className="form-input" value={form.student_id} disabled={disabled} inputMode="numeric"
                   onChange={(e) => set({ student_id: e.target.value, student_match: null })} onBlur={lookup}
-                  placeholder={mode === 'active' ? 'De la credencial' : 'Si se conoce'} />
+                  placeholder="Se llena al elegir el nombre" />
                 <button type="button" className="inv-action-btn" title="Buscar estudiante" onClick={lookup}><Search size={15} /></button>
               </div>
-              {form.student_match && <span className="form-hint paper-ok">Registrado: {form.student_match.full_name}</span>}
+              {form.student_match && (
+                <span className="form-hint paper-ok">
+                  {form.student_match.source === 'loan' ? 'Sin cuenta; número de un préstamo anterior' : `Registrado: ${form.student_match.full_name}`}
+                </span>
+              )}
               {form.student_match === false && <span className="form-hint">No está registrado en el sistema; se guarda igual.</span>}
-            </div>
-            <div className="form-group">
-              <label className="form-label">Nombre completo{!form.student_id && ' *'}</label>
-              <input className="form-input" value={form.requester_name} disabled={disabled} onChange={(e) => set({ requester_name: e.target.value })} />
             </div>
             <div className="form-group">
               <label className="form-label">Carrera</label>
@@ -376,11 +451,16 @@ export default function PaperRequests() {
             ctx.strokeStyle = color;
             ctx.strokeRect((b.x0 - x0) * k, (b.y0 - y0) * k, (b.x1 - b.x0) * k, (b.y1 - b.y0) * k);
           };
+          // Renglón del nombre (letra a mano), para leerlo junto al campo
+          const nb = s.fields.name.box;
+          const hY = nb.y1 - nb.y0;
+          const nameCrop = cropCanvas(wc, { x0: nb.x0 - 6, x1: nb.x1, y0: nb.y0 - hY * 0.1, y1: nb.y1 + hY * 0.3 }, 900, 2);
           s.cells.forEach((c) => c.filled && mark(c.box, '#e67e22'));
           s.others.forEach((o) => o.filled && mark(o.box, '#8e44ad'));
           return {
             key: ++keySeq, photoName: current.name, index: s.index, used: s.used, aligned: s.aligned,
             image: toJpeg(crop, 900_000), preview: view.toDataURL('image/jpeg', 0.85),
+            nameImage: s.fields.name.filled ? nameCrop.toDataURL('image/jpeg', 0.85) : null,
             form: newForm(s, { date: defaultDate }), status: 'pending', error: '',
           };
         });
@@ -405,7 +485,7 @@ export default function PaperRequests() {
     const fail = (msg) => update(entry.key, { ...entry, error: msg });
     if (problems.length) return fail(problems.join('. '));
     if (!list.length) return fail('Escribe la cantidad de al menos un material.');
-    if (mode === 'active' && !f.student_id.trim()) return fail('Escribe el número de control (de la credencial).');
+    if (mode === 'active' && !f.student_id.trim()) return fail('Falta el número de control: elige al alumno en las sugerencias del nombre o escríbelo de la credencial.');
     if (!f.student_id.trim() && !f.requester_name.trim()) return fail('Escribe el número de control o el nombre.');
     if (mode === 'historical' && !f.date) return fail('Escribe la fecha de la solicitud.');
     if (f.classroom === 'other' && !f.classroom_description.trim()) return fail('Escribe cuál aula.');

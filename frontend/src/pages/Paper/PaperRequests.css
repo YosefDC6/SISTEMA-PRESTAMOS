@@ -97,3 +97,26 @@
   display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
   font-size: 0.84rem; color: var(--color-success, #2f9d68); font-weight: 500;
 }
+
+/* Nombre: recorte de la letra a mano y sugerencias de la base */
+.paper-name-group { grid-column: 1 / -1; }
+.paper-name-img {
+  display: block; width: 100%; max-height: 64px; object-fit: contain; object-position: left center;
+  background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  margin-bottom: 6px;
+}
+.paper-name-search { position: relative; }
+.paper-name-list {
+  position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px);
+  list-style: none; margin: 0; padding: 4px; max-height: 280px; overflow-y: auto;
+  background: var(--color-surface); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+}
+.paper-name-list li { padding: 8px 10px; border-radius: 8px; cursor: pointer; display: grid; gap: 2px; }
+.paper-name-list li.active { background: var(--color-primary-bg); }
+.paper-name-main { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.paper-name-main strong { font-size: 0.9rem; font-weight: 600; color: var(--color-text); min-width: 0; overflow-wrap: anywhere; }
+.paper-name-main code { font-size: 0.8rem; color: var(--color-text-muted); flex-shrink: 0; }
+.paper-name-meta { font-size: 0.78rem; color: var(--color-text-muted); }
+.paper-name-meta em { font-style: normal; color: var(--color-error, #c0392b); font-weight: 600; }
+.paper-name-list li.paper-name-none { cursor: default; font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.45; }

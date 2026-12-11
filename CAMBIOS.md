@@ -578,6 +578,15 @@ el sistema funciona exactamente como antes.
   toman el veredicto de su tipo.
 - Para scripts sigue funcionando `Authorization: Bearer …`.
 
+## Solicitudes en papel: foto girada y nombre → número de control
+
+- Si la foto viene de lado o al revés, se endereza sola (prueba las 4 orientaciones y ve en cuál encajan
+  las líneas de la tabla). También decide si es hoja completa o solicitud suelta.
+- La hoja solo trae el nombre: al escribirlo, el sistema sugiere a quién corresponde (cuentas de alumnos y
+  alumnos sin cuenta que ya pidieron material con su número de control). No importan acentos, el orden de
+  nombres y apellidos ni una letra mal leída. Al elegirlo se llenan el número de control y la carrera.
+- Arriba del campo se ve el recorte del nombre escrito a mano, para no tener que abrir la foto.
+
 ## Mantenimiento técnico (diciembre)
 
 - **Node 20 o más nuevo** es obligatorio ahora. Si el equipo tiene uno más viejo, `npm start` lo dice y no
