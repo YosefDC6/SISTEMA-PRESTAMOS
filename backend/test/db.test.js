@@ -195,3 +195,21 @@ test('retrasos: con 3 devoluciones tarde se bloquea y al perdonar se quita', { s
   assert.equal(info.late_count, 0);
   assert.equal(info.blocked_until, null);
 });
+
+test('sesión: cambiar la vista o la red es la misma persona; cambiar las dos a la vez se rechaza', { skip }, async () => {
+  process.env.JWT_SECRET ||= 'secreto-de-prueba-para-las-sesiones-1234567890';
+  const { authenticateStudent } = await import('../src/middleware/authenticateStudent.js');
+  const { startStudentSession } = await import('../src/modules/students/studentSessions.js');
+  const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+  const IPH = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+  const st = (await pool.query(`INSERT INTO students (control_number, full_name, password_hash) VALUES ('99990077', 'Sesion Prueba', 'x') RETURNING *`)).rows[0];
+  const token = await startStudentSession({ headers: { 'user-agent': WIN }, ip: '192.168.1.70' }, st, false);
+  const hit = (ua, ip) => new Promise((resolve) => {
+    const res = { status: (c) => ({ json: () => resolve(c) }) };
+    authenticateStudent({ headers: { authorization: `Bearer ${token}`, 'user-agent': ua }, ip }, res, () => resolve(200));
+  });
+  assert.equal(await hit(IPH, '192.168.1.70'), 200, 'vista de celular en la misma red');
+  assert.equal(await hit(WIN, '10.0.0.5'), 200, 'mismo navegador en otra red');
+  assert.equal(await hit(IPH, '172.20.0.9'), 401, 'otro navegador y otra red');
+  assert.equal(await hit(WIN, '10.0.0.5'), 401, 'la sesión copiada queda cerrada');
+});

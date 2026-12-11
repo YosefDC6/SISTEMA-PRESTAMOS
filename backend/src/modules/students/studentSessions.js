@@ -38,16 +38,24 @@ const touched = new Map();
 /** En cada petición: la sesión debe existir y no estar cerrada. null = bien. */
 export async function checkStudentSession(req, decoded) {
   if (!decoded.sid) return 'Vuelve a iniciar sesión.';
-  const r = await pool.query('SELECT student_id, revoked_at FROM student_sessions WHERE id = $1', [decoded.sid]);
+  const r = await pool.query('SELECT student_id, revoked_at, ip FROM student_sessions WHERE id = $1', [decoded.sid]);
   const s = r.rows[0];
   if (!s || s.student_id !== decoded.id || s.revoked_at) return 'Se cerró la sesión en este dispositivo.';
   const now = Date.now();
-  if (now - (touched.get(decoded.sid) || 0) > 5 * 60 * 1000) {
+  // Si cambió de red se guarda enseguida (sirve para saber que sigue siendo la misma persona)
+  if (s.ip !== ipOf(req) || now - (touched.get(decoded.sid) || 0) > 5 * 60 * 1000) {
     touched.set(decoded.sid, now);
     pool.query('UPDATE student_sessions SET last_seen_at = NOW(), ip = $2 WHERE id = $1', [decoded.sid, ipOf(req)])
       .catch(() => {});
   }
   return null;
+}
+
+/** ¿La petición viene de la misma red (IP) donde se usó la sesión por última vez? */
+export async function sessionFromSameNetwork(req, sid) {
+  const r = await pool.query('SELECT ip FROM student_sessions WHERE id = $1', [sid]);
+  const ip = r.rows[0]?.ip;
+  return !!ip && ip === ipOf(req);
 }
 
 /** Cierra sesiones del alumno: una (id), o todas menos la actual (exceptId). */

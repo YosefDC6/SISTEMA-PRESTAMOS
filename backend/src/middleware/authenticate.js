@@ -2,7 +2,7 @@ import pool from '../config/db.js';
 import { logSecurityEvent, onceEvery, ipOf } from '../utils/securityEvents.js';
 import { extractBearer, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
 import { checkRequestDevice } from '../modules/devices/devices.service.js';
-import { browserTag, deviceNameFromUA } from '../utils/devices.js';
+import { browserTag, deviceNameFromUA, devicesEnabled } from '../utils/devices.js';
 import { staffNeedsHttps, httpsUrlFor } from '../utils/secure.js';
 
 /**
@@ -41,15 +41,21 @@ export const authenticate = async (req, res, next) => {
       return res.status(401).json({ error: 'La cuenta no está activa.' });
     if (!tokenMatchesPassword(decoded, u.password_hash))
       return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
-    // La sesión solo vale en el navegador donde se abrió (una sesión copiada no sirve)
-    if (decoded.ub && decoded.ub !== browserTag(req.headers['user-agent'])) {
-      logSecurityEvent(req, { type: 'sesion_robada', severity: 'alta', userId: u.id,
-        detail: `Una sesión de «${decoded.username}» se usó desde otro navegador (${deviceNameFromUA(req.headers['user-agent'])}); se rechazó` });
-      return res.status(401).json({ error: 'La sesión se abrió en otro navegador. Vuelve a iniciar sesión.' });
-    }
     const deviceError = await checkRequestDevice(req, decoded);
     if (deviceError) return res.status(401).json({ error: deviceError, code: 'DEVICE' });
-    req.session = { remember: !!decoded.rem, dev: decoded.dev ?? null, ub: decoded.ub ?? null };
+    // La sesión vale en el navegador donde se abrió. Si el navegador "se presenta"
+    // distinto (vista de celular, modo escritorio, actualización) pero es el mismo
+    // equipo autorizado (o la misma red), es la misma persona: se acepta sin alarma.
+    if (decoded.ub && decoded.ub !== browserTag(req.headers['user-agent'])) {
+      const sameDevice = devicesEnabled() && decoded.dev;      // ya pasó la revisión del equipo
+      const sameNet = decoded.lip && decoded.lip === ipOf(req);
+      if (!sameDevice && !sameNet) {
+        logSecurityEvent(req, { type: 'sesion_robada', severity: 'alta', userId: u.id,
+          detail: `Una sesión de «${decoded.username}» llegó desde otro navegador y otra red (${deviceNameFromUA(req.headers['user-agent'])}); se rechazó` });
+        return res.status(401).json({ error: 'Por seguridad, vuelve a iniciar sesión en este equipo.' });
+      }
+    }
+    req.session = { remember: !!decoded.rem, dev: decoded.dev ?? null, ub: decoded.ub ?? null, lip: decoded.lip ?? null };
     req.user = { id: u.id, username: u.username, full_name: u.full_name, role: u.role };
     next();
   } catch (err) {

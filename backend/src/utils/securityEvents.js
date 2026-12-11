@@ -18,7 +18,7 @@ export const EVENT_LABELS = {
   fuerza_bruta: 'Cuenta bloqueada por contraseñas',
   limite_peticiones: 'Demasiadas peticiones',
   token_invalido: 'Sesión falsa o alterada',
-  sesion_robada: 'Sesión usada desde otro navegador',
+  sesion_robada: 'Sesión copiada a otro equipo',
   equipo_no_autorizado: 'Equipo no autorizado',
 };
 

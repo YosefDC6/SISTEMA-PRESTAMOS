@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import pool from '../../config/db.js';
+import { ipOf } from '../../utils/securityEvents.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import { badRequest, cleanText, validatePassword } from '../../utils/http.js';
 import { signStaffToken, signConfirmToken, wantsRemember } from '../../utils/tokens.js';
@@ -56,7 +57,7 @@ export const login = async (req, res, next) => {
 
     await pool.query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
     const remember = wantsRemember(req.body);
-    const token = signStaffToken(user, { remember, dev: device.dev, ub: browserTag(req.headers['user-agent']) });
+    const token = signStaffToken(user, { remember, dev: device.dev, ub: browserTag(req.headers['user-agent']), lip: ipOf(req) });
     await logAudit(user.id, 'login', 'user', user.id, { username: user.username, remember, device: device.dev });
 
     res.json({

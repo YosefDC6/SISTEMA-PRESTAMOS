@@ -450,6 +450,16 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - «Cada sección» se arma con las mismas ayudas de **¿Cómo se usa?** (`utils/sectionHelp.js`): si cambias una
   pantalla y su ayuda, el manual se actualiza solo.
 
+## Sesiones sin falsas alarmas al cambiar de vista o de red
+
+- Antes, si el navegador «se presentaba» distinto (vista de celular en Chrome, modo escritorio en el
+  teléfono), el sistema lo tomaba como **sesión robada**, sacaba a la persona y lo marcaba en Seguridad.
+- Ahora la sesión solo se rechaza si cambian **a la vez** el navegador y la red, que es lo que pasa cuando
+  alguien copia una sesión ajena. Cambiar de vista en la misma red, o cambiar de red (Wi-Fi ↔ datos) con
+  el mismo navegador, sigue siendo la misma persona y no pasa nada.
+- En el personal, si el equipo está autorizado (equipos del personal), el cambio de vista nunca cuenta.
+- El evento en Seguridad ahora se llama «Sesión copiada a otro equipo».
+
 ## Correos para cuentas y pedidos (programados, APAGADOS)
 
 Todo queda listo pero apagado (`CORREOS=off`). Para encenderlo: `CORREOS=on` y los datos de un correo

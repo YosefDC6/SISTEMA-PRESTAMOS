@@ -1,7 +1,7 @@
 import pool from '../config/db.js';
 import { logSecurityEvent, onceEvery, ipOf } from '../utils/securityEvents.js';
 import { extractBearer, verifyStudentToken, tokenMatchesPassword } from '../utils/tokens.js';
-import { checkStudentSession, revokeStudentSessions } from '../modules/students/studentSessions.js';
+import { checkStudentSession, revokeStudentSessions, sessionFromSameNetwork } from '../modules/students/studentSessions.js';
 import { browserTag, deviceNameFromUA } from '../utils/devices.js';
 
 /**
@@ -34,12 +34,18 @@ export const authenticateStudent = async (req, res, next) => {
       return res.status(401).json({ error: 'La cuenta no está activa.' });
     if (!tokenMatchesPassword(decoded, s.password_hash))
       return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
-    // La sesión solo vale en el navegador donde se abrió (una sesión copiada no sirve)
+    // La sesión vale en el navegador donde se abrió. Si el navegador "se presenta"
+    // distinto (vista de celular, modo escritorio, actualización) pero sigue siendo
+    // la misma red, es la misma persona: se acepta sin alarma. Solo se rechaza si
+    // cambian a la vez el navegador y la red: eso sí parece una sesión copiada.
     if (decoded.ub && decoded.ub !== browserTag(req.headers['user-agent'])) {
-      logSecurityEvent(req, { type: 'sesion_robada', severity: 'alta', studentId: s.id,
-        detail: `Una sesión de «${decoded.control_number}» se usó desde otro navegador (${deviceNameFromUA(req.headers['user-agent'])}); se rechazó` });
-      if (decoded.sid) await revokeStudentSessions(s.id, { id: decoded.sid });
-      return res.status(401).json({ error: 'La sesión se abrió en otro navegador. Vuelve a iniciar sesión.' });
+      const sameNet = decoded.sid && await sessionFromSameNetwork(req, decoded.sid);
+      if (!sameNet) {
+        logSecurityEvent(req, { type: 'sesion_robada', severity: 'alta', studentId: s.id,
+          detail: `Una sesión de «${decoded.control_number}» llegó desde otro navegador y otra red (${deviceNameFromUA(req.headers['user-agent'])}); se rechazó` });
+        if (decoded.sid) await revokeStudentSessions(s.id, { id: decoded.sid });
+        return res.status(401).json({ error: 'Por seguridad, vuelve a iniciar sesión en este dispositivo.' });
+      }
     }
     const sessionError = await checkStudentSession(req, decoded);
     if (sessionError) return res.status(401).json({ error: sessionError });
