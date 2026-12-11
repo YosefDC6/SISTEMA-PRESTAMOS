@@ -107,7 +107,7 @@ export default function Manual() {
             <ul>
               <li>Entrega el material de los pedidos aprobados.</li>
               <li>Si alguien viene sin pedido: <Link to="/loans">Préstamos</Link> → Nuevo préstamo. Escanea las piezas y su credencial.</li>
-              <li>Cuando regresen material: <Link to="/returns">Devoluciones</Link> y escanea la etiqueta de la pieza. Revisa que venga completa y en buen estado; si no, márcala como dañada o para revisión.</li>
+              <li>Cuando regresen material: <Link to="/returns">Devoluciones</Link>: busca al alumno y abre su préstamo. Revisa que venga completa y en buen estado; si no, márcala como dañada o para revisión.</li>
               <li>A la hora de una reserva, entrégala desde Reservas.</li>
             </ul>
           </div>

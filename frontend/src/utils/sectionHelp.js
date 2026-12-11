@@ -65,11 +65,11 @@ export const SECTION_HELP = {
     menu: 'Recibir el material que regresan los alumnos',
     what: 'Cuando un alumno regresa material, aquí se registra la devolución y en qué estado llegó.',
     steps: [
-      'Escanea la etiqueta de una pieza que regresan: se abre el préstamo donde está, ya listo para devolverla. También puedes escanear la credencial del alumno o buscarlo.',
-      'Escanea las demás piezas que traiga (cada lectura suma 1) o escribe la cantidad, y elige el estado: funcional, dañado, incompleto o por revisión.',
+      'Busca el préstamo abierto del alumno (por número de control, nombre o número de préstamo) y dale clic.',
+      'Marca cuántas piezas regresó y su estado: funcional, dañado, incompleto o por revisión.',
       'Confirma: lo funcional vuelve a estar disponible y lo demás pasa a Mantenimiento.',
     ],
-    tips: ['Si varios préstamos tienen la misma pieza, se muestran solo esos para que elijas el del alumno.', 'Las piezas dañadas o incompletas aparecen en Mantenimiento y en el reporte "Daños y faltantes".'],
+    tips: ['Las piezas dañadas o incompletas aparecen en Mantenimiento y en el reporte "Daños y faltantes".'],
   },
   '/inventory': {
     menu: 'Todo lo del laboratorio y qué se presta',

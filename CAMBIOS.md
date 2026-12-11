@@ -450,12 +450,6 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - «Cada sección» se arma con las mismas ayudas de **¿Cómo se usa?** (`utils/sectionHelp.js`): si cambias una
   pantalla y su ayuda, el manual se actualiza solo.
 
-## Escáner en Devoluciones
-
-- En **Devoluciones** hay un lector arriba: escaneas la etiqueta de la pieza que regresan y se abre el
-  préstamo donde está, ya listo para devolver esa pieza. Cada pieza más que escanees suma 1.
-- Si varios préstamos tienen esa pieza, se muestran solo esos. También se puede escanear la credencial.
-
 ## Préstamo con la credencial
 
 - En **Nuevo préstamo**, escanea la credencial (o escribe el número): aparece el nombre, la carrera y si

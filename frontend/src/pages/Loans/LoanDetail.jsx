@@ -10,8 +10,6 @@ import DueDate from '../../components/ui/DueDate';
 import { toLocalInput, fromLocalInput, formatDateTime } from '../../utils/dates';
 import { RotateCcw, Plus, Trash2, Edit, Search } from 'lucide-react';
 import RequestPhoto from '../../components/RequestPhoto';
-import ScanBar from '../../components/ui/ScanBar';
-import { codeMatches } from '../../utils/scanCode';
 import './Loans.css';
 import './LoanDetail.css';
 
@@ -22,7 +20,7 @@ const CONDITIONS = [
   { value: 'review', label: 'Por revisión' },
 ];
 
-export default function LoanDetail({ loanId, onClose, scanCode = null }) {
+export default function LoanDetail({ loanId, onClose }) {
   const { isStaff } = useAuth();
   const [loan, setLoan] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,7 +29,6 @@ export default function LoanDetail({ loanId, onClose, scanCode = null }) {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [scanFlash, setScanFlash] = useState(null);
 
   // Edit mode states
   const [editMode, setEditMode] = useState(false);
@@ -48,22 +45,14 @@ export default function LoanDetail({ loanId, onClose, scanCode = null }) {
     setLoading(true);
     loansAPI.get(loanId).then(d => {
       setLoan(d);
-      // Si se llegó escaneando una pieza, solo esa va marcada (1 unidad); lo demás en 0
-      const scanned = scanCode && d.status !== 'returned'
-        ? d.items.find(i => i.quantity > i.returned_qty && codeMatches(scanCode, i.item_code, i.general_code, i.inventory_number))
-        : null;
       setReturnItems(d.items.map(i => ({
         loan_item_id: i.id, item_id: i.item_id,
-        name: i.item_name, code: i.item_code, alt: [i.general_code, i.inventory_number],
+        name: i.item_name, code: i.item_code,
         quantity: i.quantity, returned_qty: i.returned_qty,
         pending: i.quantity - i.returned_qty,
-        qty_to_return: scanned ? (i.id === scanned.id ? 1 : 0) : Math.max(0, i.quantity - i.returned_qty),
+        qty_to_return: Math.max(0, i.quantity - i.returned_qty),
         condition: 'functional',
       })));
-      if (scanned) {
-        setReturnMode(true);
-        setScanFlash({ ok: true, text: `${scanned.item_name}: 1 de ${scanned.quantity - scanned.returned_qty}. Escanea las demás piezas que traiga.` });
-      }
     }).catch(console.error).finally(() => setLoading(false));
   };
 
@@ -120,16 +109,6 @@ export default function LoanDetail({ loanId, onClose, scanCode = null }) {
     } finally {
       setSaving(false);
     }
-  };
-
-  // Cada escaneo suma una pieza de ese artículo a la devolución
-  const onScanReturn = (code) => {
-    const row = returnItems.find(r => r.pending > 0 && codeMatches(code, r.code, r.alt));
-    if (!row) return setScanFlash({ ok: false, text: `«${code}» no está pendiente en este préstamo.` });
-    if (row.qty_to_return >= row.pending) return setScanFlash({ ok: false, text: `Ya marcaste las ${row.pending} piezas de ${row.name}.` });
-    const n = row.qty_to_return + 1;
-    setReturnItems(ri => ri.map(r => r.loan_item_id === row.loan_item_id ? { ...r, qty_to_return: n } : r));
-    setScanFlash({ ok: true, text: `${row.name}: ${n} de ${row.pending}` });
   };
 
   const handleReturn = async () => {
@@ -396,7 +375,6 @@ export default function LoanDetail({ loanId, onClose, scanCode = null }) {
                   <p className="form-hint" style={{ marginTop: -6, marginBottom: 10 }}>
                     Escribe cuántas piezas regresó y en qué estado. Si regresó menos de lo que se llevó, el préstamo queda <strong>parcial</strong> y podrás registrar el resto después.
                   </p>
-                  <ScanBar compact onScan={onScanReturn} flash={scanFlash} placeholder="Escanea cada pieza que regresa (suma 1)" />
                   <ul className="return-legend">
                     <li><strong>Funcional:</strong> regresa bien; vuelve a estar disponible para prestar.</li>
                     <li><strong>Incompleto</strong> o <strong>Por revisión:</strong> se aparta (no se presta) hasta que alguien la revise en Inventario.</li>
