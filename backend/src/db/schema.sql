@@ -317,3 +317,26 @@ CREATE TABLE IF NOT EXISTS security_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_security_events_created ON security_events (created_at DESC);
+
+-- Conteo físico del inventario (ver migración 017)
+CREATE TABLE IF NOT EXISTS inventory_counts (
+  id SERIAL PRIMARY KEY,
+  status VARCHAR(10) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+  category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+  notes TEXT,
+  started_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  started_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  closed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  closed_at TIMESTAMP WITH TIME ZONE,
+  applied_at TIMESTAMP WITH TIME ZONE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_counts_one_open ON inventory_counts ((status)) WHERE status = 'open';
+CREATE TABLE IF NOT EXISTS inventory_count_lines (
+  count_id INTEGER NOT NULL REFERENCES inventory_counts(id) ON DELETE CASCADE,
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  counted_qty INTEGER NOT NULL DEFAULT 0 CHECK (counted_qty >= 0),
+  expected_qty INTEGER,
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (count_id, item_id)
+);

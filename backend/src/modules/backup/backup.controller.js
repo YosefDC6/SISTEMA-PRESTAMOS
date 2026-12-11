@@ -23,6 +23,8 @@ const TABLES = [
   'loan_items',
   'returns',
   'return_items',
+  'inventory_counts',
+  'inventory_count_lines',
   'form_materials',
   'staff_devices',
   'student_sessions',

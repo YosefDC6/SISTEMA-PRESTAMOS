@@ -73,6 +73,17 @@ export const SECTION_HELP = {
     ],
     tips: ['Lo que no se presta (mobiliario, equipo fijo) se queda aquí solo como inventario.', '"Dar de baja" lo oculta sin borrar su historial.', 'Los materiales de la hoja "Solicitud de material" quedan marcados como «Se presta».', 'Solo un administrador puede agregar o cambiar artículos; un auxiliar lo puede consultar.'],
   },
+  '/counts': {
+    menu: 'Contar lo que hay y compararlo con el sistema',
+    what: 'Cuenta físicamente el material del laboratorio y el sistema te dice qué falta, qué sobra y qué cuadra.',
+    steps: [
+      'Dale "Empezar" (todo el inventario o solo una categoría).',
+      'Escanea cada etiqueta con el lector (o "Foto" con el celular): cada lectura suma 1. También puedes escribir la cantidad.',
+      'Al terminar, revisa las listas "Faltan" y "Sobran" y descárgalas para Excel.',
+      'Si el conteo es correcto, un administrador puede "Ajustar inventario" para que el sistema quede igual a lo contado.',
+    ],
+    tips: ['"Debería haber" no incluye lo prestado: solo lo que tiene que estar en el laboratorio.', 'Solo puede haber un conteo abierto a la vez; varias personas pueden contar al mismo tiempo.'],
+  },
   '/reports': {
     menu: 'Descargar información para Excel y reportes bimestrales',
     what: 'Aquí sacas las cifras del laboratorio sin contar a mano: para tu reporte bimestral o para revisar a detalle en Excel.',
