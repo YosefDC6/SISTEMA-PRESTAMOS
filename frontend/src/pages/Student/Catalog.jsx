@@ -7,6 +7,7 @@ import {
   X, Filter
 } from 'lucide-react';
 import './Catalog.css';
+import { pl } from '../../utils/plural';
 
 const STATUS_MAP = {
   available:     { label: 'Disponible',       color: '#10b981', bg: '#d1fae5' },
@@ -245,7 +246,7 @@ export default function Catalog() {
             </div>
             <div className="catalog-cart-footer">
               <div className="catalog-cart-total">
-                <span>{cartCount} artículo(s) seleccionado(s)</span>
+                <span>{pl(cartCount, 'artículo seleccionado', 'artículos seleccionados')}</span>
               </div>
               <button className="catalog-cart-checkout" onClick={goToOrder}>
                 <CheckCircle size={16} />

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, ClipboardList, Clock, PackageX, GraduationCap, ShieldAlert, CheckCircle2, XCircle, X } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationsContext';
 import './NotificationBell.css';
+import { pl } from '../../utils/plural';
 
 const ICONS = {
   orders: ClipboardList, overdue: Clock, stock: PackageX, students: GraduationCap, security: ShieldAlert,
@@ -86,7 +87,7 @@ export default function NotificationBell({ variant = 'staff' }) {
         onClick={toggle}
         aria-label={unread ? `Notificaciones: ${unread} sin leer` : 'Notificaciones'}
         aria-expanded={open}
-        title={unread ? `${unread} notificación(es) sin leer` : 'Notificaciones'}
+        title={unread ? `${pl(unread, 'notificación', 'notificaciones')} sin leer` : 'Notificaciones'}
       >
         <Bell size={18} />
         {unread > 0 && <span className="notif-bell-count">{unread > 99 ? '99+' : unread}</span>}

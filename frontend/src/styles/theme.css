@@ -195,3 +195,57 @@ code, .inv-code, kbd { font-family: var(--font-code); }
   .sdash-stat-value { font-size: 1.3rem !important; }
   .sdash-stat-label { font-size: 0.74rem !important; }
 }
+
+/* ── Etiquetas de rol ─────────────────────────────────────────────── */
+.badge-admin { background: rgba(74, 20, 38, 0.1); color: var(--vino); }
+.badge-aux { background: var(--color-primary-bg); color: var(--color-primary-dark); }
+[data-theme="dark"] .badge-admin { background: rgba(232, 184, 74, 0.14); color: var(--oro-claro); }
+
+/* Pestañas, títulos de tarjeta y detalle con la misma voz */
+.detail-label { font-size: 0.78rem; }
+.card-title, .dash-card-title, .section-title { font-weight: 700; }
+
+/* ── Inicio: préstamos abiertos como renglones con LED ────────────── */
+.dash-loan-row {
+  display: flex; align-items: center; gap: 12px; padding: 11px 20px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.dash-loan-row:last-child { border-bottom: none; }
+.dash-loan-led { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #2f9d68; }
+.dash-loan-row--soon .dash-loan-led, .dash-loan-row--partial .dash-loan-led { background: #d49a1e; }
+.dash-loan-row--overdue .dash-loan-led { background: #d23b3b; box-shadow: 0 0 0 3px rgba(210, 59, 59, 0.15); }
+.dash-loan-main { display: grid; min-width: 0; flex: 1; }
+.dash-loan-main strong { font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-loan-main small { font-size: 0.78rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-loan-due { font-size: 0.8rem; color: var(--color-text-muted); white-space: nowrap; }
+.dash-loan-row--overdue .dash-loan-due { color: #c53030; font-weight: 600; }
+.dash-loan-row--soon .dash-loan-due { color: #a8740f; font-weight: 600; }
+.dash-card-title { font-family: var(--font-ui); font-size: 0.98rem; font-weight: 700; }
+.loans-more { display: flex; justify-content: center; margin-top: 18px; }
+
+/* ── Celular: tablas con desplazamiento y filtros apilados ────────── */
+@media (max-width: 768px) {
+  .inv-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .inv-table { min-width: 720px; }
+  .inv-filters { flex-direction: column; align-items: stretch; }
+  .inv-filters > * { width: 100%; flex: 1 1 auto !important; min-width: 0 !important; }
+  .inv-lend-filter, .view-switch { display: flex; }
+  .inv-lend-filter button, .view-switch button { flex: 1; justify-content: center; }
+  .flex-between { flex-wrap: wrap; gap: 12px; }
+  .page-title { font-size: 1.25rem; }
+}
+@media (max-width: 768px) {
+  .sidebar-logo-text { font-size: 0.82rem; white-space: nowrap; }
+  .inv-table .inv-name { min-width: 150px; }
+  .inv-table td, .inv-table th { padding: 10px 12px; }
+}
+@media (max-width: 768px) {
+  .sidebar-logo-text { font-family: var(--font-ui); font-size: 0.95rem; font-weight: 700; letter-spacing: 0; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .stat-card { padding: 12px !important; gap: 10px !important; }
+  .stat-card-icon { width: 38px !important; height: 38px !important; }
+  .stat-card-value { font-size: 1.35rem !important; }
+}
+@media (max-width: 768px) { .sidebar-logo { max-width: 190px !important; } }
+@media (max-width: 768px) { .sidebar-logo-text { font-size: 0.84rem; } .sidebar-logo { max-width: 200px !important; } }
+@media (max-width: 420px) { .sidebar-footer .sidebar-user-info { display: none; } }

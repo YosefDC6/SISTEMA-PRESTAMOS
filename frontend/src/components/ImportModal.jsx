@@ -7,6 +7,7 @@ import {
 } from '../utils/spreadsheet';
 import FileViewer from './import/FileViewer';
 import './ImportModal.css';
+import { pl } from '../utils/plural';
 
 const MAX_ROWS = 2000;
 const PREVIEW_ROWS = 100;
@@ -524,7 +525,7 @@ export default function ImportModal({
           <div className="imp-file-info">
             <FileSpreadsheet size={18} />
             <span className="imp-file-name">{fileName}</span>
-            <span className="imp-file-rows">{dataRows.length} fila(s) con datos{ignored ? ` · ${ignored} de totales o títulos repetidos se ignoran` : ''}</span>
+            <span className="imp-file-rows">{pl(dataRows.length, 'fila', 'filas')} con datos{ignored ? ` · ${ignored} de totales o títulos repetidos se ignoran` : ''}</span>
             <Button size="sm" variant="secondary" icon={showFile ? <EyeOff size={14} /> : <Eye size={14} />}
               onClick={() => setShowFile((v) => !v)} aria-expanded={showFile}>
               {showFile ? 'Ocultar mi archivo' : 'Ver mi archivo'}
@@ -715,7 +716,7 @@ export default function ImportModal({
                   );
                 })}
                 <div className="imp-summary">
-                  <span className="imp-pill imp-pill--ok"><CheckCircle size={13} /> {counts.ok} lista(s) para importar</span>
+                  <span className="imp-pill imp-pill--ok"><CheckCircle size={13} /> {pl(counts.ok, 'lista', 'listas')} para importar</span>
                   {counts.skip > 0 && <span className="imp-pill imp-pill--skip">{counts.skip} se dejarán fuera</span>}
                   {counts.error > 0 && <span className="imp-pill imp-pill--error"><AlertTriangle size={13} /> {counts.error} por completar</span>}
                   {counts.error > 0 && (
@@ -734,7 +735,7 @@ export default function ImportModal({
                     <p className="imp-text"><strong>¿Les falta el mismo dato a varias filas?</strong> Escríbelo una vez y se pone en todas las celdas vacías de esa columna (las que ya tienen dato no cambian):</p>
                     {emptyByField.map(({ f, n }) => (
                       <div key={f.key} className="imp-fill-row">
-                        <span className="imp-fill-label"><strong>{f.label}</strong>{f.required && <em className="imp-req">obligatorio</em>}<small>{fills[f.key] !== undefined ? `rellenado con "${fills[f.key]}"` : `${n} fila(s) sin dato`}</small></span>
+                        <span className="imp-fill-label"><strong>{f.label}</strong>{f.required && <em className="imp-req">obligatorio</em>}<small>{fills[f.key] !== undefined ? `rellenado con "${fills[f.key]}"` : pl(n, "fila sin dato", "filas sin dato")}</small></span>
                         {isPickType(f) ? (
                           <select className="form-input form-select" value={fillDraft[f.key] ?? fills[f.key] ?? ''}
                             onChange={(e) => setFillDraft((d) => ({ ...d, [f.key]: e.target.value }))}>
@@ -870,10 +871,10 @@ export default function ImportModal({
           <h4>Importación terminada</h4>
           <p className="imp-text">Esto fue lo que pasó con cada fila de tu archivo:</p>
           <div className="imp-summary">
-            <span className="imp-pill imp-pill--ok">{result.created} agregado(s) como nuevos</span>
-            {result.updated > 0 && <span className="imp-pill imp-pill--ok">{result.updated} actualizado(s) con tu archivo</span>}
+            <span className="imp-pill imp-pill--ok">{pl(result.created, 'agregado', 'agregados')} como nuevos</span>
+            {result.updated > 0 && <span className="imp-pill imp-pill--ok">{pl(result.updated, 'actualizado', 'actualizados')} con tu archivo</span>}
             {result.lendable > 0 && <span className="imp-pill imp-pill--ok">{result.lendable} se prestan</span>}
-            {result.new_categories > 0 && <span className="imp-pill imp-pill--ok">{result.new_categories} categoría(s) nueva(s)</span>}
+            {result.new_categories > 0 && <span className="imp-pill imp-pill--ok">{pl(result.new_categories, 'categoría nueva', 'categorías nuevas')}</span>}
             {result.reactivated > 0 && <span className="imp-pill imp-pill--ok">{result.reactivated} estaban dados de baja y se reactivaron</span>}
             {result.skipped > 0 && <span className="imp-pill imp-pill--skip">{result.skipped} ya existían y no se cambiaron</span>}
             {result.errors?.length > 0 && <span className="imp-pill imp-pill--error">{result.errors.length} no se pudieron importar</span>}

@@ -6,6 +6,7 @@ import Modal from '../../components/ui/Modal';
 import Badge from '../../components/ui/Badge';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+import { pl } from '../../utils/plural';
 function CategoryModal({ open, onClose, onSaved, category }) {
   const [form, setForm] = useState({ name: '', description: '' });
   const [loading, setLoading] = useState(false);
@@ -64,7 +65,7 @@ export default function Categories() {
     <div className="animate-fade-in">
       <div className="flex-between" style={{ marginBottom: 24 }}>
         <div><h1 className="page-title">Categorías</h1>
-          <p className="page-subtitle">{cats.length} categoría(s)</p></div>
+          <p className="page-subtitle">{pl(cats.length, 'categoría', 'categorías')}</p></div>
         <Button data-guide="cat-new" icon={<Plus size={16} />} onClick={() => { setEditing(null); setModalOpen(true); }}>Nueva categoría</Button>
       </div>
       <SectionHelp section="/categories" />

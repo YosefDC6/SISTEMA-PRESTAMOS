@@ -19,6 +19,7 @@ import ItemHistoryModal from './ItemHistoryModal';
 import './Inventory.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+import { pl } from '../../utils/plural';
 // Columnas que entiende "Importar Excel" (aliases = otros nombres con los que suelen venir)
 const IMPORT_FIELDS = [
   { key: 'code', label: 'Código', aliases: ['clave', 'id', 'codigo interno'], hint: 'Vacío = código automático' },
@@ -87,8 +88,8 @@ export default function Inventory() {
       const sortedAllItems = [...allItems].sort((a, b) => a.name.localeCompare(b.name));
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
-      const burgundyColor = [65, 24, 24];
-      const goldColor = [156, 106, 11];
+      const burgundyColor = [74, 20, 38];
+      const goldColor = [168, 116, 15];
 
       doc.setFillColor(...burgundyColor);
       doc.rect(0, 0, 297, 24, 'F');
@@ -99,7 +100,7 @@ export default function Inventory() {
       doc.text('LABORATORIO DE REDES', 15, 10);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
-      doc.text('Sistema de Gestión de Inventario', 15, 15);
+      doc.text('Sistema de préstamos e inventario', 15, 15);
 
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(14);
@@ -173,7 +174,7 @@ export default function Inventory() {
         theme: 'striped',
         headStyles: { fillColor: burgundyColor, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9, halign: 'left' },
         bodyStyles: { fontSize: 8.5, textColor: [45, 45, 58] },
-        alternateRowStyles: { fillColor: [250, 246, 244] },
+        alternateRowStyles: { fillColor: [246, 243, 245] },
         columnStyles: {
           code: { cellWidth: 24, fontStyle: 'bold' },
           name: { cellWidth: 42 },
@@ -290,7 +291,7 @@ export default function Inventory() {
       <div className="flex-between" style={{ marginBottom: 24 }}>
         <div>
           <h1 className="page-title">Inventario</h1>
-          <p className="page-subtitle">Todo lo del laboratorio · {sortedItems.length} artículo(s){filterLend === '' ? ` · ${items.filter(i => i.lendable !== false).length} se prestan` : ''}</p>
+          <p className="page-subtitle">Todo lo del laboratorio · {pl(sortedItems.length, 'artículo', 'artículos')}{filterLend === '' ? ` · ${items.filter(i => i.lendable !== false).length} se prestan` : ''}</p>
         </div>
         <div className="flex-gap" style={{ flexWrap: 'wrap' }}>
           <Button
@@ -419,7 +420,7 @@ export default function Inventory() {
                         <div className="units-chips">
                           {item.loaned_qty > 0 && <span className="units-chip" style={{ background: 'var(--color-loaned-bg)', color: 'var(--color-loaned)' }}>{item.loaned_qty} prest.</span>}
                           {item.review_qty > 0 && <span className="units-chip units-chip--review">{item.review_qty} revisión</span>}
-                          {item.damaged_qty > 0 && <span className="units-chip units-chip--damaged">{item.damaged_qty} dañada(s)</span>}
+                          {item.damaged_qty > 0 && <span className="units-chip units-chip--damaged">{item.damaged_qty} {item.damaged_qty === 1 ? 'dañada' : 'dañadas'}</span>}
                         </div>
                       )}
                     </td>

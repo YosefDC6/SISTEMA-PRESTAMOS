@@ -26,7 +26,7 @@
 .saved-account-forget:hover { opacity: 1; background: rgba(0, 0, 0, 0.06); }
 
 .saved-accounts--staff { --saved-accent: var(--color-primary, #9c6a0b); color: var(--color-text, var(--c-222, #222)); }
-.saved-accounts--student { --saved-accent: #0ea5e9; }
+.saved-accounts--student { --saved-accent: var(--color-primary); }
 
 /* Casilla "Recordarme" en ambos logins */
 .remember-row { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; }

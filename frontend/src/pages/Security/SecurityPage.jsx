@@ -4,6 +4,7 @@ import Button from '../../components/ui/Button';
 import SectionHelp from '../../components/ui/SectionHelp';
 import { securityAPI } from '../../api/security';
 import './SecurityPage.css';
+import { pl } from '../../utils/plural';
 
 const SEVERITY = { alta: 'Alta', media: 'Media', baja: 'Baja', info: 'Informativa' };
 const formatDate = (d) => new Date(d).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
@@ -51,7 +52,7 @@ export default function SecurityPage() {
         <div className={`sec-card ${week ? 'warn' : 'ok'}`}>
           {week ? <ShieldAlert size={26} /> : <ShieldCheck size={26} />}
           <div>
-            <strong>{week ? `${week} evento(s) en los últimos 7 días` : 'Sin alertas en los últimos 7 días'}</strong>
+            <strong>{week ? `${pl(week, 'evento', 'eventos')} en los últimos 7 días` : 'Sin alertas en los últimos 7 días'}</strong>
             <span>{week ? 'Todos fueron bloqueados o registrados. Revisa abajo de dónde vinieron.' : 'No se detectó ningún intento de ataque.'}</span>
           </div>
         </div>

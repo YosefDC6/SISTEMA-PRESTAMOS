@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Clock } from 'lucide-react';
 import { studentsAPI } from '../api/students';
 import { formatDateTime } from '../utils/dates';
+import { pl } from '../utils/plural';
 
 const REFRESH_MS = 5 * 60 * 1000;
 const SOON_MS = 24 * 3600 * 1000;
@@ -60,7 +61,7 @@ export default function StudentDueBanner() {
           {overdue.length
             ? <><strong>Material vencido:</strong> {itemsText(first)} (debía devolverse {dueText(first.due_date)}). Mientras no lo entregues no podrás hacer pedidos nuevos.</>
             : <><strong>Debes devolver</strong> {itemsText(first)} <strong>{dueText(first.due_date)}</strong>.</>}
-          {more > 0 && <> Y {more} préstamo(s) más.</>}
+          {more > 0 && <> Y {pl(more, 'préstamo', 'préstamos')} más.</>}
         </span>
       </span>
       <Link to="/student/dashboard" className={`btn btn-sm ${overdue.length ? 'btn-danger' : 'btn-secondary'}`}>Ver detalle</Link>

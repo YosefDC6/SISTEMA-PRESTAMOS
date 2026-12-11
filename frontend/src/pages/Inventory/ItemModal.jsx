@@ -161,7 +161,7 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
             <label className="form-label">Cantidad (piezas) *</label>
             <input className="form-input" type="number" min={outUnits} value={form.total_qty} onChange={e => set('total_qty', e.target.value)} required />
             {item && outUnits > 0
-              ? <span className="form-hint">{outUnits} pieza(s) están prestadas, en revisión o dañadas; no puede ser menos.</span>
+              ? <span className="form-hint">{outUnits === 1 ? '1 pieza está prestada, en revisión o dañada' : `${outUnits} piezas están prestadas, en revisión o dañadas`}; no puede ser menos.</span>
               : <span className="form-hint">Todas las que hay en el laboratorio.</span>}
           </div>
         </div>

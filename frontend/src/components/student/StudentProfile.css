@@ -121,7 +121,7 @@
   overflow: hidden;
 }
 .sp-data > div { background: var(--color-surface); padding: 10px 12px; min-width: 0; }
-.sp-data dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-light); }
+.sp-data dt { font-size: 0.72rem;   color: var(--color-text-light); }
 .sp-data dd { margin: 2px 0 0; font-size: 0.9rem; font-weight: 500; overflow-wrap: anywhere; }
 .sp-data dd.mono { font-family: monospace; }
 @media (max-width: 480px) { .sp-data { grid-template-columns: 1fr; } }

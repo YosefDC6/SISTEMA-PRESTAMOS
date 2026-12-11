@@ -346,6 +346,15 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   cerrada por defecto ("¿Cómo se usa?").
 - Portal de alumnos con los mismos colores y letras (antes azul y verde); cifras del alumno en un renglón en el celular.
 
+## Pulido general
+
+- Inicio: préstamos abiertos como renglones con LED (rojo vencido, ámbar por vencer) y la fecha igual que en las
+  tarjetas ("Venció hace 18 h"); la cifra "Artículos para prestar" (antes "Disponibles").
+- Plurales correctos en todo el sistema ("1 artículo", "3 artículos") con `utils/plural.js`.
+- Préstamos se cargan de 100 en 100 con "Cargar más" (usa la paginación que ya tenía `/api/loans`).
+- Celular: tablas con desplazamiento, filtros apilados, cifras de Inicio en dos columnas y logo completo.
+- Sin mayúsculas ni azules sueltos en el resto de pantallas; etiquetas de rol y PDF del inventario en vino y oro.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

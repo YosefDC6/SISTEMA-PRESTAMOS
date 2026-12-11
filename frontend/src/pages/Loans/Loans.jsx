@@ -14,6 +14,7 @@ import { defaultDueInput, fromLocalInput, formatDateTime } from '../../utils/dat
 import './Loans.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+import { pl } from '../../utils/plural';
 // En tarjetas, primero lo vencido y lo que vence antes; lo devuelto al final
 const byUrgency = (a, b) => {
   const rank = (l) => (l.status === 'returned' ? 2 : l.is_overdue ? 0 : 1);
@@ -30,6 +31,7 @@ const GROUPS = [
   { key: 'returned', label: 'Devueltos', open: false, page: 4 },
 ];
 const PAGE = 8;
+const PAGE_SIZE = 100;
 
 function LoanGroups({ loans, onOpen, onTable }) {
   const [shown, setShown] = useState({});
@@ -84,14 +86,27 @@ export default function Loans() {
   const [view, setView] = useState(() => { try { return localStorage.getItem('lab.loans.view') || 'cards'; } catch { return 'cards'; } });
   const pickView = (v) => { setView(v); try { localStorage.setItem('lab.loans.view', v); } catch { /* nada */ } };
 
+  // Se cargan de 100 en 100: con años de historial "Todos" no se vuelve lento
+  const [total, setTotal] = useState(0);
+  const [moreBusy, setMoreBusy] = useState(false);
+  const params = useCallback((offset) => {
+    const p = { student_id: search || undefined, limit: PAGE_SIZE, offset };
+    if (filterStatus === 'overdue') p.overdue = 'true';
+    else if (filterStatus) p.status = filterStatus;
+    return p;
+  }, [filterStatus, search]);
   const load = useCallback(() => {
     setLoading(true);
-    const params = { student_id: search || undefined };
-    if (filterStatus === 'overdue') params.overdue = 'true';
-    else if (filterStatus) params.status = filterStatus;
-    loansAPI.list(params)
-      .then(setLoans).catch(console.error).finally(() => setLoading(false));
-  }, [filterStatus, search]);
+    loansAPI.page(params(0))
+      .then(({ rows, total: t }) => { setLoans(rows); setTotal(t); })
+      .catch(console.error).finally(() => setLoading(false));
+  }, [params]);
+  const loadMore = () => {
+    setMoreBusy(true);
+    loansAPI.page(params(loans.length))
+      .then(({ rows, total: t }) => { setLoans((l) => [...l, ...rows.filter((x) => !l.some((y) => y.id === x.id))]); setTotal(t); })
+      .catch(console.error).finally(() => setMoreBusy(false));
+  };
 
   useEffect(() => {
     const t = setTimeout(load, 300);
@@ -106,8 +121,8 @@ export default function Loans() {
         <div>
           <h1 className="page-title">Préstamos</h1>
           <p className="page-subtitle">
-            {loans.length} préstamo(s)
-            {overdueCount > 0 && filterStatus !== 'overdue' && <> · <span style={{ color: 'var(--color-out-of-service)', fontWeight: 600 }}>{overdueCount} vencido(s)</span></>}
+            {total > loans.length ? `${loans.length} de ${pl(total, 'préstamo', 'préstamos')}` : pl(loans.length, 'préstamo', 'préstamos')}
+            {overdueCount > 0 && filterStatus !== 'overdue' && <> · <span style={{ color: 'var(--color-out-of-service)', fontWeight: 600 }}>{pl(overdueCount, 'vencido', 'vencidos')}</span></>}
           </p>
         </div>
         <Button data-guide="loans-new" icon={<Plus size={16} />} onClick={() => setCartOpen(true)}>Nuevo préstamo</Button>
@@ -160,8 +175,8 @@ export default function Loans() {
                   </td>
                   <td>{l.classroom === 'other' ? l.classroom_description : `Aula ${l.classroom}`}</td>
                   <td>
-                    {l.total_items} artículo(s)
-                    {l.status === 'partial' && <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{l.pending_items} pendiente(s)</div>}
+                    {pl(l.total_items, 'artículo', 'artículos')}
+                    {l.status === 'partial' && <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{l.pending_items} {l.pending_items === 1 ? 'pendiente' : 'pendientes'}</div>}
                   </td>
                   <td>{l.user_name}</td>
                   <td>{formatDateTime(l.created_at)}</td>
@@ -177,6 +192,14 @@ export default function Loans() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {!loading && total > loans.length && (
+        <div className="loans-more">
+          <Button variant="secondary" loading={moreBusy} onClick={loadMore}>
+            Cargar {Math.min(PAGE_SIZE, total - loans.length)} más (faltan {total - loans.length})
+          </Button>
         </div>
       )}
 

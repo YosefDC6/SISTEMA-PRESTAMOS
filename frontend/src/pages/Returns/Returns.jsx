@@ -69,7 +69,7 @@ export default function Returns() {
               </div>
               <div className="return-card-meta">
                 <span>Aula {l.classroom === 'other' ? l.classroom_description : l.classroom}</span>
-                <span>{l.pending_items} de {l.total_items} pendiente(s)</span>
+                <span>{l.pending_items} de {l.total_items} {l.pending_items === 1 ? 'pendiente' : 'pendientes'}</span>
               </div>
               <div style={{ margin: '6px 0' }}>
                 <DueDate due={l.due_date} status={l.status} overdue={l.is_overdue} />

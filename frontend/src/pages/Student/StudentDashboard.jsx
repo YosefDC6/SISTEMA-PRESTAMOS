@@ -10,6 +10,7 @@ import { formatDateTime, dueLabel } from '../../utils/dates';
 import { useMyLoans } from '../../components/StudentDueBanner';
 import LoanCard, { LoanCardGrid } from '../../components/LoanCard';
 import './StudentDashboard.css';
+import { pl } from '../../utils/plural';
 
 const statusConfig = {
   pending:  { label: 'Pendiente',  color: '#f59e0b', bg: '#fef3c7', icon: Clock },
@@ -134,7 +135,7 @@ export default function StudentDashboard() {
                     <span className="sdash-order-date">{formatDate(order.created_at)}</span>
                     <span className="sdash-order-classroom">Aula {order.classroom}</span>
                     <span className="sdash-order-items">
-                      {order.items?.filter(i => i.item_id).length || 0} artículo(s)
+                      {pl(order.items?.filter(i => i.item_id).length || 0, 'artículo', 'artículos')}
                     </span>
                   </div>
                   <span

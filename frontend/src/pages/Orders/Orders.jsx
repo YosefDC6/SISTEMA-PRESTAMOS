@@ -12,6 +12,7 @@ import { defaultDueInput, fromLocalInput } from '../../utils/dates';
 import './Orders.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+import { pl } from '../../utils/plural';
 const STATUS_LABELS = {
   pending:   { label: 'Pendiente', color: 'review' },
   approved:  { label: 'Aprobado',  color: 'available' },
@@ -62,7 +63,7 @@ function ApproveModal({ open, onClose, order, onDone }) {
           <div className="alert-banner alert-banner--danger" style={{ marginBottom: 0 }}>
             <span className="alert-banner-content">
               <AlertTriangle size={16} />
-              Este estudiante tiene {order.student_overdue_loans} préstamo(s) vencido(s) sin devolver.
+              Este estudiante tiene {pl(order.student_overdue_loans, 'préstamo vencido', 'préstamos vencidos')} sin devolver.
             </span>
           </div>
         )}
@@ -180,7 +181,7 @@ function OrderRow({ order, onApprove, onCancel }) {
             <code className="orders-student-control">{order.control_number}</code>
             {order.career && <span className="orders-student-career">{order.career}</span>}
             {order.student_overdue_loans > 0 && (
-              <Badge value="overdue" style={{ marginTop: 4 }}>{order.student_overdue_loans} vencido(s)</Badge>
+              <Badge value="overdue" style={{ marginTop: 4 }}>{pl(order.student_overdue_loans, 'vencido', 'vencidos')}</Badge>
             )}
           </div>
         </td>

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { formatDateTime, dueLabel } from '../../utils/dates';
 import './MyOrders.css';
+import { pl } from '../../utils/plural';
 
 const statusConfig = {
   pending:  { label: 'Pendiente',  color: '#d97706', bg: '#fef3c7', Icon: Clock },
@@ -217,7 +218,7 @@ export default function MyOrders() {
         <div className="alert-banner alert-banner--danger">
           <span className="alert-banner-content">
             <AlertTriangle size={16} />
-            Tienes {overdue.length} préstamo(s) con la fecha de devolución vencida. Devuelve el material en el laboratorio; mientras tanto no puedes hacer pedidos nuevos.
+            Tienes {pl(overdue.length, 'préstamo', 'préstamos')} con la fecha de devolución vencida. Devuelve el material en el laboratorio; mientras tanto no puedes hacer pedidos nuevos.
           </span>
         </div>
       )}

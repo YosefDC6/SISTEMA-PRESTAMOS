@@ -2,7 +2,7 @@
 .audit-entity {
   display: inline-block;
   padding: 2px 8px; border-radius: 10px;
-  font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: 0.7rem; font-weight: 600;  
 }
 .audit-entity--user { background: var(--c-f0eeff, #f0eeff); color: var(--color-primary); }
 .audit-entity--item { background: var(--color-available-bg); color: var(--color-available); }

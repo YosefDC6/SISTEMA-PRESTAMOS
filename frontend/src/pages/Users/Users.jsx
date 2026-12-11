@@ -15,6 +15,7 @@ import './Users.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
 import PasswordRules from '../../components/ui/PasswordRules';
+import { pl } from '../../utils/plural';
 const STUDENT_STATUS = {
   active: { badge: 'available', label: 'Activo' },
   inactive: { badge: 'out_of_service', label: 'Inactivo' },
@@ -191,7 +192,7 @@ function StudentDetailModal({ open, onClose, student }) {
                     {detail.orders.map(order => (
                       <tr key={order.id}>
                         <td><code className="inv-code">#{order.id}</code></td>
-                        <td>{(order.items || []).filter(i => i.item_id).length} artículo(s)</td>
+                        <td>{pl((order.items || []).filter(i => i.item_id).length, 'artículo', 'artículos')}</td>
                         <td>Aula {order.classroom}</td>
                         <td>
                           <Badge value={orderStatusColor[order.status] || 'review'}>{orderStatusLabel[order.status] || order.status}</Badge>
@@ -433,7 +434,7 @@ export default function UsersPage() {
                                 Solicitud de restablecimiento
                               </Badge>
                             )}
-                            {s.overdue_loans > 0 && <Badge value="overdue">{s.overdue_loans} vencido(s)</Badge>}
+                            {s.overdue_loans > 0 && <Badge value="overdue">{pl(s.overdue_loans, 'vencido', 'vencidos')}</Badge>}
                           </div>
                         </td>
                         <td><code className="inv-code">{s.control_number}</code></td>

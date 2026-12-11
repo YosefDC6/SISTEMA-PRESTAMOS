@@ -20,6 +20,7 @@ import './PaperForm.css';
 import './PaperRequests.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
+import { pl } from '../../utils/plural';
 const KINDS = { sheet: 'Hoja completa (10 solicitudes)', slip: 'Una solicitud recortada' };
 
 // ¿Hoja completa o solicitud suelta? Por la forma del cuadrilátero detectado.
@@ -450,7 +451,7 @@ export default function PaperRequests() {
         <div className="alert-banner alert-banner--warning">
           <span className="alert-banner-content">
             <AlertTriangle size={16} />
-            <span>{unmapped} material(es) del formato no tienen artículo asignado. {isAdmin ? 'Asígnalos en "Materiales del formato".' : 'Pide a un administrador que los asigne.'}</span>
+            <span>{pl(unmapped, 'material', 'materiales')} del formato sin artículo asignado. {isAdmin ? 'Asígnalos en "Materiales del formato".' : 'Pide a un administrador que los asigne.'}</span>
           </span>
         </div>
       )}
@@ -478,7 +479,7 @@ export default function PaperRequests() {
       {current && (
         <div className="paper-adjust">
           <div className="paper-adjust-bar">
-            <span className="paper-adjust-title">{current.name}{photos.length ? ` · faltan ${photos.length} foto(s)` : ''}</span>
+            <span className="paper-adjust-title">{current.name}{photos.length ? ` · faltan ${pl(photos.length, 'foto', 'fotos')}` : ''}</span>
             <select className="form-input form-select paper-kind" value={current.kind} onChange={(e) => setCurrent({ ...current, kind: e.target.value })}>
               {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>

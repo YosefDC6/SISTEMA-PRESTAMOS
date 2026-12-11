@@ -21,6 +21,7 @@ import './HistoryPage.css';
 
 
 import SectionHelp from '../../components/ui/SectionHelp';
+import { pl } from '../../utils/plural';
 export default function HistoryPage() {
   const [logs, setLogs] = useState([]);
   const [users, setUsers] = useState([]);
@@ -47,7 +48,7 @@ export default function HistoryPage() {
     <div className="animate-fade-in">
       <div style={{ marginBottom: 24 }}>
         <h1 className="page-title">Historial de auditoría</h1>
-        <p className="page-subtitle">{logs.length} registro(s)</p>
+        <p className="page-subtitle">{pl(logs.length, 'registro', 'registros')}</p>
       </div>
       <SectionHelp section="/history" />
 

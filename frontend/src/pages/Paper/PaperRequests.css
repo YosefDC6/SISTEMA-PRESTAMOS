@@ -27,11 +27,11 @@
 .corner-editor { position: relative; width: 100%; max-width: 900px; margin: 0 auto; touch-action: none; user-select: none; }
 .corner-editor img { display: block; width: 100%; height: auto; max-height: 72vh; object-fit: contain; border-radius: 6px; }
 .corner-editor svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.corner-poly { fill: rgba(14, 165, 233, 0.12); stroke: #0ea5e9; }
+.corner-poly { fill: rgba(168, 116, 15, 0.12); stroke: var(--color-primary); }
 .corner-top { stroke: #f59e0b; stroke-linecap: round; }
 .corner-handle { cursor: grab; }
-.corner-handle circle:not(.corner-hit) { fill: rgba(255, 255, 255, 0.85); stroke: #0ea5e9; }
-.corner-handle--drag circle:not(.corner-hit) { fill: #0ea5e9; }
+.corner-handle circle:not(.corner-hit) { fill: rgba(255, 255, 255, 0.85); stroke: var(--color-primary); }
+.corner-handle--drag circle:not(.corner-hit) { fill: var(--color-primary); }
 .corner-hit { fill: transparent; }
 
 .paper-results { display: flex; flex-direction: column; gap: 14px; }

@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, ArrowLeftRight, Wrench, AlertTriangle, Clock, ClipboardList, TrendingDown, UserPlus } from 'lucide-react';
+import { Package, ArrowLeftRight, Wrench, AlertTriangle, ClipboardList, TrendingDown, UserPlus } from 'lucide-react';
 import { inventoryAPI } from '../../api/inventory';
 import { useAuth } from '../../context/AuthContext';
 import Badge from '../../components/ui/Badge';
-import DueDate from '../../components/ui/DueDate';
+import { loanTone } from '../../components/LoanCard';
+import { dueLabel } from '../../utils/dates';
 import { ACTION_LABELS } from '../../utils/auditLabels';
 import './Dashboard.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
 import GuideButton from '../../components/guide/GuideButton';
+import { pl } from '../../utils/plural';
 function StatCard({ icon: Icon, label, value, color, sub, onClick }) {
   return (
     <div
@@ -87,7 +89,7 @@ export default function Dashboard() {
         <div className="alert-banner alert-banner--danger">
           <span className="alert-banner-content">
             <AlertTriangle size={18} />
-            <span><strong>{stats.overdue_loans} préstamo(s) vencido(s)</strong> con material sin devolver.</span>
+            <span><strong>{pl(stats.overdue_loans, 'préstamo vencido', 'préstamos vencidos')}</strong> con material sin devolver.</span>
           </span>
           <button className="btn btn-danger btn-sm" onClick={() => navigate('/loans', { state: { filter: 'overdue' } })}>
             Ver vencidos
@@ -103,7 +105,7 @@ export default function Dashboard() {
               <AlertTriangle size={18} />
             </span>
             <div>
-              <strong>Solicitudes de restablecimiento pendientes:</strong> Hay {stats.pending_resets} estudiante(s) solicitando un cambio de contraseña.
+              <strong>Solicitudes de restablecimiento pendientes:</strong> Hay {pl(stats.pending_resets, 'estudiante', 'estudiantes')} solicitando un cambio de contraseña.
             </div>
           </div>
           <button
@@ -119,7 +121,7 @@ export default function Dashboard() {
         <div className="alert-banner alert-banner--info">
           <span className="alert-banner-content">
             <UserPlus size={18} />
-            <span>{stats.pending_students} cuenta(s) de estudiante esperando activación.</span>
+            <span>{pl(stats.pending_students, 'cuenta de estudiante espera', 'cuentas de estudiante esperan')} activación.</span>
           </span>
           <button className="btn btn-secondary btn-sm" onClick={() => navigate('/users', { state: { activeTab: 'students' } })}>
             Revisar
@@ -132,9 +134,9 @@ export default function Dashboard() {
           <span className="alert-banner-content">
             <Wrench size={18} />
             <span>
-              {stats.review_units > 0 && <><strong>{stats.review_units}</strong> unidad(es) por revisar</>}
+              {stats.review_units > 0 && <><strong>{stats.review_units}</strong> {stats.review_units === 1 ? 'pieza' : 'piezas'} por revisar</>}
               {stats.review_units > 0 && stats.damaged_units > 0 && ' y '}
-              {stats.damaged_units > 0 && <><strong>{stats.damaged_units}</strong> dañada(s)</>}
+              {stats.damaged_units > 0 && <><strong>{stats.damaged_units}</strong> {stats.damaged_units === 1 ? 'dañada' : 'dañadas'}</>}
               {' '}fuera del stock disponible.
             </span>
           </span>
@@ -143,9 +145,9 @@ export default function Dashboard() {
       )}
 
       <div className="stats-grid">
-        <StatCard icon={Package} label="Disponibles" value={stats.available} color="green" onClick={() => navigate('/inventory', { state: { status: 'available' } })} />
+        <StatCard icon={Package} label="Artículos para prestar" value={stats.available} color="green" onClick={() => navigate('/inventory', { state: { status: 'available' } })} />
         <StatCard icon={ArrowLeftRight} label="Préstamos abiertos" value={stats.active_loans} color="blue"
-          sub={stats.overdue_loans > 0 ? `${stats.overdue_loans} vencido(s)` : undefined}
+          sub={stats.overdue_loans > 0 ? pl(stats.overdue_loans, 'vencido', 'vencidos') : undefined}
           onClick={() => navigate('/loans')} />
         <StatCard icon={ClipboardList} label="Pedidos pendientes" value={stats.pending_orders} color="purple" onClick={() => navigate('/orders')} />
         <StatCard icon={Wrench} label="Por revisión" value={stats.review} color="orange" onClick={() => navigate('/inventory', { state: { status: 'review' } })} />
@@ -161,24 +163,23 @@ export default function Dashboard() {
           {data?.active_loans?.length === 0
             ? <p className="dash-empty">No hay préstamos abiertos.</p>
             : <div className="dash-list">
-                {data?.active_loans?.map(l => (
-                  <div key={l.id} className="dash-loan-item" style={l.is_overdue ? { borderLeft: '3px solid var(--color-out-of-service)', paddingLeft: 17 } : undefined}>
-                    <div className="dash-loan-student">
-                      No. Control: <strong>{l.student_id}</strong>
-                      {l.student_name && <span style={{ color: 'var(--color-text-muted)' }}> · {l.student_name}</span>}
+                {data?.active_loans?.map(l => {
+                  const tone = loanTone(l);
+                  return (
+                    <div key={l.id} className={`dash-loan-row dash-loan-row--${tone.key}`}>
+                      <span className="dash-loan-led" aria-hidden="true" />
+                      <div className="dash-loan-main">
+                        <strong>{l.student_name || `No. ${l.student_id}`}</strong>
+                        <small>
+                          {[l.student_name && l.student_id !== 'S/N' ? `No. ${l.student_id}` : null,
+                            l.classroom === 'other' ? l.classroom_description : `Aula ${l.classroom}`,
+                            pl(l.item_count, 'artículo', 'artículos')].filter(Boolean).join(' · ')}
+                        </small>
+                      </div>
+                      <span className="dash-loan-due">{dueLabel(l.due_date, l.status)}</span>
                     </div>
-                    <div className="dash-loan-meta">
-                      <span className="dash-badge-aula">Aula {l.classroom === 'other' ? l.classroom_description : l.classroom}</span>
-                      <span>{l.item_count} artículo(s)</span>
-                      {l.status === 'partial' && <Badge value="partial" />}
-                    </div>
-                    <div className="dash-loan-date">
-                      {l.due_date
-                        ? <DueDate due={l.due_date} status={l.status} overdue={l.is_overdue} />
-                        : <><Clock size={12} /> {formatDate(l.created_at)}</>}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
           }
         </div>
