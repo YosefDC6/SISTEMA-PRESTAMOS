@@ -13,15 +13,16 @@ export const colLetter = (i) => {
   return s;
 };
 
+// label: lo que dice la columna "Qué pasa" en cada fila · chip: el resumen de arriba
 const KIND = {
-  above:   { label: 'Arriba de los títulos', note: 'Se ignora' },
-  header:  { label: 'Títulos de las columnas', note: '' },
-  section: { label: 'Título de sección', note: 'Se usa como categoría' },
-  ignored: { label: 'Total o títulos repetidos', note: 'Se ignora' },
-  empty:   { label: 'Vacía', note: '' },
-  ok:      { label: 'Se importa', note: '' },
-  skip:    { label: 'Se salta', note: '' },
-  error:   { label: 'Tiene un problema', note: '' },
+  above:   { label: 'Se ignora (encabezado del archivo)', chip: 'se ignoran (arriba de los títulos)' },
+  header:  { label: 'Títulos de las columnas', chip: 'fila de títulos' },
+  section: { label: 'Categoría', chip: 'categorías' },
+  ignored: { label: 'Se ignora (total o títulos repetidos)', chip: 'se ignoran (totales o títulos repetidos)' },
+  empty:   { label: '', chip: '' },
+  ok:      { label: 'Se importa', chip: 'se importan' },
+  skip:    { label: 'Se salta', chip: 'se saltan' },
+  error:   { label: 'No se importa', chip: 'con problema' },
 };
 
 /**
@@ -41,15 +42,27 @@ export default function FileViewer({ rows = [], roles = [], status, columns, hea
     if (r !== 'data') return r || 'empty';
     return status?.get(i + 1)?.status || 'ok';
   };
-  const present = new Set(shown.map((_, i) => kindOf(i)));
-  const legend = ['header', 'ok', 'section', 'skip', 'error', 'ignored', 'above'].filter((k) => present.has(k));
+  const tally = {};
+  shown.forEach((_, i) => { const k = kindOf(i); tally[k] = (tally[k] || 0) + 1; });
+  const legend = ['ok', 'error', 'skip', 'section', 'header', 'ignored', 'above'].filter((k) => tally[k]);
+
+  // Texto de la columna "Qué pasa"
+  const whatHappens = (i, k, r) => {
+    const st = status?.get(i + 1);
+    if (k === 'section') {
+      const name = r.map((c) => String(c ?? '').trim()).find(Boolean) || '';
+      return <><b>Categoría:</b> {name}</>;
+    }
+    if (k === 'error' || k === 'skip') return <><b>{KIND[k].label}:</b> {st?.reason || 'revisa los datos'}</>;
+    return KIND[k]?.label || '';
+  };
 
   return (
     <div className="fv" style={{ '--fv-zoom': zoom }}>
       <div className="fv-legend">
         {sheetName && <span className="fv-sheet">Hoja «{sheetName}»</span>}
         {legend.map((k) => (
-          <span key={k} className={`fv-chip fv-k-${k}`}><i />{KIND[k].label}{KIND[k].note && <em> · {KIND[k].note}</em>}</span>
+          <span key={k} className={`fv-chip fv-k-${k}`}><i /><b>{tally[k]}</b> {KIND[k].chip}</span>
         ))}
       </div>
       <div className="fv-scroll">
@@ -57,10 +70,11 @@ export default function FileViewer({ rows = [], roles = [], status, columns, hea
           <thead>
             <tr>
               <th className="fv-corner" />
+              <th className="fv-what-h">Qué pasa con la fila</th>
               {Array.from({ length: nCols }, (_, c) => (
-                <th key={c} className={columns?.has(c) ? 'is-used' : ''}>
+                <th key={c} className={columns?.has(c) ? 'is-used' : 'is-unused'}>
                   <span className="fv-letter">{colLetter(c)}</span>
-                  {columns?.has(c) && <span className="fv-field">→ {columns.get(c)}</span>}
+                  <span className="fv-field">{columns?.has(c) ? `→ ${columns.get(c)}` : 'no se usa'}</span>
                 </th>
               ))}
             </tr>
@@ -68,18 +82,18 @@ export default function FileViewer({ rows = [], roles = [], status, columns, hea
           <tbody>
             {shown.map((r, i) => {
               const k = kindOf(i);
-              const st = status?.get(i + 1);
               const canPick = onPickHeader && i < 25 && i !== headerIdx && r.some((c) => String(c ?? '').trim());
               return (
-                <tr key={i} className={`fv-k-${k}`} title={(k === 'error' || k === 'skip') ? st?.reason : KIND[k]?.label}>
+                <tr key={i} className={`fv-k-${k}`}>
                   <th className="fv-num">
                     {canPick
                       ? <button type="button" onClick={() => onPickHeader(i)} title="Usar esta fila como títulos de las columnas">{i + 1}</button>
                       : <span>{i + 1}</span>}
                   </th>
+                  <td className="fv-what">{whatHappens(i, k, r)}</td>
                   {Array.from({ length: nCols }, (_, c) => {
                     const v = String(r[c] ?? '');
-                    return <td key={c} className={columns?.has(c) && k !== 'above' ? 'is-used' : ''}>{v.length > 60 ? `${v.slice(0, 60)}…` : v}</td>;
+                    return <td key={c} className={columns?.has(c) ? 'is-used' : 'is-unused'}>{v.length > 60 ? `${v.slice(0, 60)}…` : v}</td>;
                   })}
                 </tr>
               );
@@ -89,7 +103,7 @@ export default function FileViewer({ rows = [], roles = [], status, columns, hea
       </div>
       <p className="fv-foot">
         {rows.length > MAX_VIEW_ROWS && `Se muestran las primeras ${MAX_VIEW_ROWS} de ${rows.length} filas. `}
-        Pasa el mouse sobre una fila en amarillo o rojo para ver el motivo. Si los títulos no están en la fila correcta, da clic en el número de la fila donde sí están.
+        Las columnas en gris no se importan. Si la fila de títulos no es la correcta, da clic en el número de la fila donde sí están.
       </p>
     </div>
   );

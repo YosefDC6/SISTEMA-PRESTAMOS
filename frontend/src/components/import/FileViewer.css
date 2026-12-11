@@ -1,31 +1,79 @@
-.fv { border: 1px solid var(--color-border, #e3e3e3); border-radius: 10px; overflow: hidden; background: #fff; margin-bottom: 16px; }
-.fv-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--color-border, #e3e3e3); background: #fafafa; font-size: .78rem; }
-.fv-sheet { font-weight: 600; margin-right: 4px; }
-.fv-chip { display: inline-flex; align-items: center; gap: 5px; }
-.fv-chip i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); background: #fff; }
-.fv-chip em { font-style: normal; color: #777; }
-.fv-scroll { max-height: 380px; overflow: auto; }
-.fv-grid { border-collapse: separate; border-spacing: 0; font-size: calc(.78rem * var(--fv-zoom, 1)); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width: 100%; }
-.fv-grid th, .fv-grid td { border-right: 1px solid #e6e6e6; border-bottom: 1px solid #e6e6e6; padding: 3px 8px; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
-.fv-grid thead th { position: sticky; top: 0; z-index: 2; background: #f0f0f0; font-weight: 600; text-align: center; vertical-align: top; }
-.fv-grid thead th.is-used { background: #e3ecff; }
-.fv-letter { display: block; color: #555; }
-.fv-field { display: block; font-family: var(--font-sans, system-ui, sans-serif); font-size: .72rem; color: #2747a8; font-weight: 600; }
-.fv-corner { left: 0; z-index: 3 !important; }
-.fv-num { position: sticky; left: 0; z-index: 1; background: #f0f0f0 !important; color: #555; text-align: center !important; font-weight: 500; min-width: 38px; }
-.fv-num button { border: 0; background: none; color: #2747a8; cursor: pointer; text-decoration: underline dotted; font: inherit; padding: 0; }
-.fv-grid td.is-used { box-shadow: inset 2px 0 0 rgba(39, 71, 168, .18); }
-tr.fv-k-header td, .fv-chip.fv-k-header i { background: #dbe6ff; }
-tr.fv-k-header td { font-weight: 700; }
-tr.fv-k-section td, .fv-chip.fv-k-section i { background: #efe4fb; }
-tr.fv-k-section td { font-weight: 600; color: #5b2d8a; }
-tr.fv-k-skip td, .fv-chip.fv-k-skip i { background: #fff4d6; }
-tr.fv-k-error td, .fv-chip.fv-k-error i { background: #ffe1e1; }
-.fv-chip.fv-k-ignored i, .fv-chip.fv-k-above i { background: #f1f1f1; }
-tr.fv-k-ignored td, tr.fv-k-above td { color: #9a9a9a; }
-tr.fv-k-ignored td { text-decoration: line-through; }
+/* Visor del Excel. Tiene sus propios colores (no hereda los del tema) para que
+   siempre se lea igual, en modo claro y en oscuro. */
+.fv {
+  --fv-bg: #ffffff; --fv-text: #1f1a1c; --fv-muted: #6b6466; --fv-faint: #a39c9e;
+  --fv-line: #e4e0e1; --fv-head: #f3f1f1; --fv-bar: #faf9f9;
+  --fv-used-h: #e6edff; --fv-used-t: #22409e; --fv-unused: #f6f5f5;
+  --fv-hdr: #dbe5ff; --fv-hdr-t: #1d3a8f;
+  --fv-sec: #efe5fb; --fv-sec-t: #5b2d8a;
+  --fv-ok-t: #1e7a46; --fv-ok-m: #2fa463;
+  --fv-skip: #fff5d9; --fv-skip-t: #7a5a00;
+  --fv-err: #ffe5e5; --fv-err-t: #a11d1d;
+  border: 1px solid var(--fv-line); border-radius: 10px; overflow: hidden; margin-bottom: 16px;
+  background: var(--fv-bg); color: var(--fv-text);
+}
+[data-theme="dark"] .fv {
+  --fv-bg: #1c1719; --fv-text: #f1ecee; --fv-muted: #b5abaf; --fv-faint: #7d7377;
+  --fv-line: #362e31; --fv-head: #262023; --fv-bar: #221c1f;
+  --fv-used-h: #1f2a4a; --fv-used-t: #a9bcff; --fv-unused: #201b1d;
+  --fv-hdr: #22305a; --fv-hdr-t: #c9d6ff;
+  --fv-sec: #34264a; --fv-sec-t: #dcc6ff;
+  --fv-ok-t: #6fd59a; --fv-ok-m: #3fbf78;
+  --fv-skip: #3d3214; --fv-skip-t: #f3d27a;
+  --fv-err: #4a2020; --fv-err-t: #ffb3b3;
+}
+
+.fv-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 10px 14px;
+  border-bottom: 1px solid var(--fv-line); background: var(--fv-bar); font-size: .85rem; color: var(--fv-text); }
+.fv-sheet { font-weight: 600; margin-right: 6px; }
+.fv-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px;
+  border: 1px solid var(--fv-line); background: var(--fv-bg); }
+.fv-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--fv-faint); }
+.fv-chip b { font-variant-numeric: tabular-nums; }
+.fv-chip.fv-k-ok i { background: var(--fv-ok-m); }
+.fv-chip.fv-k-error i { background: var(--fv-err-t); }
+.fv-chip.fv-k-skip i { background: var(--fv-skip-t); }
+.fv-chip.fv-k-section i { background: var(--fv-sec-t); }
+.fv-chip.fv-k-header i { background: var(--fv-hdr-t); }
+
+.fv-scroll { max-height: 380px; overflow: auto; background: var(--fv-bg); }
+.fv-grid { border-collapse: separate; border-spacing: 0; min-width: 100%;
+  font-size: calc(.82rem * var(--fv-zoom, 1)); font-family: var(--font-ui, system-ui, sans-serif); color: var(--fv-text); }
+.fv-grid th, .fv-grid td { border-right: 1px solid var(--fv-line); border-bottom: 1px solid var(--fv-line);
+  padding: 4px 9px; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; text-align: left;
+  color: var(--fv-text); background: var(--fv-bg); }
+/* Encabezado: letra de la columna y a qué dato va */
+.fv-grid thead th { position: sticky; top: 0; z-index: 2; background: var(--fv-head); text-align: left; vertical-align: top; }
+.fv-grid thead th.is-used { background: var(--fv-used-h); }
+.fv-letter { display: block; font-size: .78em; color: var(--fv-muted); font-weight: 600; }
+.fv-field { display: block; font-weight: 700; color: var(--fv-used-t); }
+.fv-grid thead th.is-unused .fv-field { color: var(--fv-faint); font-weight: 500; font-style: italic; }
+.fv-grid td.is-unused { background: var(--fv-unused); color: var(--fv-faint); }
+
+/* Números de fila y columna "Qué pasa" (fijas al moverse a la derecha) */
+.fv-corner { left: 0; z-index: 4 !important; }
+.fv-num { position: sticky; left: 0; z-index: 1; background: var(--fv-head) !important; color: var(--fv-muted) !important;
+  text-align: center !important; font-weight: 600; box-sizing: border-box; width: 40px; min-width: 40px; max-width: 40px !important;
+  padding-left: 0 !important; padding-right: 0 !important; }
+.fv-num button { border: 0; background: none; color: var(--fv-used-t); cursor: pointer; text-decoration: underline dotted; font: inherit; padding: 0; }
+.fv-what-h, .fv-what { position: sticky; left: 40px; z-index: 1; min-width: 210px; max-width: 300px !important;
+  box-shadow: 2px 0 0 var(--fv-line); }
+.fv-grid thead th.fv-what-h { z-index: 3; color: var(--fv-muted); font-weight: 600; vertical-align: bottom; }
+.fv-what { font-weight: 600; white-space: normal !important; line-height: 1.3; }
+.fv-what b { font-weight: 700; }
+
+/* Qué se hace con cada fila */
+tr.fv-k-ok .fv-what { color: var(--fv-ok-t); }
+tr.fv-k-ok .fv-what::before { content: '✓ '; }
+tr.fv-k-header td { background: var(--fv-hdr); color: var(--fv-hdr-t); font-weight: 700; }
+tr.fv-k-section td { background: var(--fv-sec); color: var(--fv-sec-t); font-weight: 600; }
+tr.fv-k-skip td { background: var(--fv-skip); color: var(--fv-skip-t); }
+tr.fv-k-error td { background: var(--fv-err); color: var(--fv-err-t); }
+tr.fv-k-ignored td, tr.fv-k-above td { color: var(--fv-faint); }
+tr.fv-k-ignored td:not(.fv-what) { text-decoration: line-through; }
+tr.fv-k-ignored .fv-what, tr.fv-k-above .fv-what { font-weight: 500; font-style: italic; }
 tr.fv-k-empty td { height: 18px; }
-.fv-foot { margin: 0; padding: 8px 12px; font-size: .76rem; color: #666; border-top: 1px solid var(--color-border, #e3e3e3); background: #fafafa; }
+.fv-foot { margin: 0; padding: 9px 14px; font-size: .8rem; color: var(--fv-muted); border-top: 1px solid var(--fv-line); background: var(--fv-bar); }
 
 /* ── A pantalla completa ─────────────────────────────────────────── */
 .fv-full-backdrop {
@@ -51,6 +99,6 @@ tr.fv-k-empty td { height: 18px; }
 .fv-full-zoom span { min-width: 44px; text-align: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .fv-full .fv { flex: 1; display: flex; flex-direction: column; margin: 0; border: none; border-radius: 0; min-height: 0; }
 .fv-full .fv-scroll { flex: 1; max-height: none; min-height: 0; }
-.fv-full .fv-grid th, .fv-full .fv-grid td { padding: calc(5px * var(--fv-zoom, 1)) calc(10px * var(--fv-zoom, 1)); max-width: 420px; }
+.fv-full .fv-grid th, .fv-full .fv-grid td { padding: calc(6px * var(--fv-zoom, 1)) calc(11px * var(--fv-zoom, 1)); max-width: 420px; }
+.fv-full .fv-what-h, .fv-full .fv-what { min-width: 260px; }
 @media (max-width: 600px) { .fv-full-backdrop { padding: 0; } .fv-full { border-radius: 0; } }
-.fv-full .fv-grid { font-family: var(--font-ui, system-ui, sans-serif); }
