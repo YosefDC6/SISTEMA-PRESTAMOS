@@ -378,6 +378,12 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Migración `016`: `loans.registered_at` guarda cuándo se capturó de verdad cada préstamo (la pone el servidor).
   En una solicitud vieja en papel, el detalle muestra la fecha de la hoja y "Capturado en el sistema el …".
 
+## Portal de alumnos en azul
+
+- El portal de alumnos (login, registro, inicio, catálogo, pedidos) usa azul en claro y en oscuro; el panel del
+  personal se queda en vino y oro. Se activa con `html:has(.student-layout|.sauth-page)` en `theme.css`, y las
+  tarjetas de acción del alumno usan `--st-card1` / `--st-card2`.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

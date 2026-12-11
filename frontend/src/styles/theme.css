@@ -284,3 +284,36 @@ code, .inv-code, kbd { font-family: var(--font-code); }
   background: var(--color-primary); color: #fff; font-size: 0.7rem; font-weight: 700;
 }
 [data-theme="dark"] .student-nav-cart { color: #1b1208; }
+
+/* ═══ Portal de alumnos: azul (el panel del personal se queda en vino y oro) ═══
+   Se activa cuando la página es del portal (su menú o su pantalla de entrada). */
+html:has(.student-layout), html:has(.sauth-page) {
+  --color-primary: #2f6fd6;
+  --color-primary-dark: #2258b0;
+  --color-primary-light: #b3cdf5;
+  --color-primary-bg: rgba(47, 111, 214, 0.10);
+  --vino: #14234a;
+  --vino-noche: #0a1430;
+  --oro: #2f6fd6;
+  --oro-claro: #ff9b7a;
+  --st-card1: #2f6fd6;
+  --st-card1-text: #ffffff;
+  --st-card2: #14234a;
+  --focus-ring: 0 0 0 3px rgba(47, 111, 214, 0.28);
+}
+html[data-theme="dark"]:has(.student-layout), html[data-theme="dark"]:has(.sauth-page) {
+  --color-primary: #6ea2f2;
+  --color-primary-dark: #99bdf6;
+  --color-primary-light: #284a80;
+  --color-primary-bg: rgba(110, 162, 242, 0.14);
+  --vino: #0f1b3a;
+  --vino-noche: #070f24;
+  --st-card1: #4f8be8;
+  --st-card2: #0f1b3a;
+  --focus-ring: 0 0 0 3px rgba(110, 162, 242, 0.3);
+}
+html[data-theme="dark"]:has(.student-layout) .btn-primary,
+html[data-theme="dark"]:has(.sauth-page) .btn-primary { color: #0b1630; }
+/* Fondo del login de alumnos */
+.sauth-page .sauth-blob-1 { background: radial-gradient(circle, #9cc0f7, #2f6fd6) !important; }
+.sauth-page .sauth-blob-2 { background: radial-gradient(circle, #ffd0bf, #ff9b7a) !important; }

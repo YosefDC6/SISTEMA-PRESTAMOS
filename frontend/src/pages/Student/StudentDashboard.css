@@ -119,12 +119,12 @@
 .sdash-action-card:hover::before { opacity: 1; }
 
 .sdash-action-catalog {
-  background: var(--color-primary);
-  color: white;
+  background: var(--st-card1, var(--color-primary));
+  color: var(--st-card1-text, white);
 }
 
 .sdash-action-order {
-  background: var(--vino, #4a1426);
+  background: var(--st-card2, var(--vino, #4a1426));
   color: white;
 }
 
