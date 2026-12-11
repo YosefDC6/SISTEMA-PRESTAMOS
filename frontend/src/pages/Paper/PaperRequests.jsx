@@ -14,7 +14,7 @@ import {
   detectCorners, toGray, warpRGBA, analyze, canonicalSize, FORM_MATERIALS,
 } from '../../utils/slipReader';
 import { loadImage, rotateCanvas, canvasData, imageDataToCanvas, cropCanvas, toJpeg } from '../../utils/imageTools';
-import { dayInput, fromLocalInput } from '../../utils/dates';
+import { dayInput, fromLocalInput, toLocalInput } from '../../utils/dates';
 import '../Inventory/Inventory.css';
 import './PaperForm.css';
 import './PaperRequests.css';
@@ -199,7 +199,7 @@ function SlipCard({ entry, mode, materials, items, onChange, onSave, onDiscard }
             ) : (
               <div className="form-group">
                 <label className="form-label">Fecha límite</label>
-                <input type="datetime-local" className="form-input" value={form.due} disabled={disabled} onChange={(e) => set({ due: e.target.value })} />
+                <input type="datetime-local" min={toLocalInput(new Date())} className="form-input" value={form.due} disabled={disabled} onChange={(e) => set({ due: e.target.value })} />
                 <span className="form-hint">Vacío = hoy a las 23:59</span>
               </div>
             )}

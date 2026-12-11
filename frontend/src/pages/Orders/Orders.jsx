@@ -8,7 +8,7 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import DueDate from '../../components/ui/DueDate';
-import { defaultDueInput, fromLocalInput } from '../../utils/dates';
+import { defaultDueInput, fromLocalInput, toLocalInput } from '../../utils/dates';
 import './Orders.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
@@ -102,7 +102,7 @@ function ApproveModal({ open, onClose, order, onDone }) {
 
         <div className="form-group">
           <label className="form-label">Fecha límite de devolución</label>
-          <input type="datetime-local" className="form-input" value={due} onChange={e => setDue(e.target.value)} />
+          <input type="datetime-local" min={toLocalInput(new Date())} className="form-input" value={due} onChange={e => setDue(e.target.value)} />
           <span className="form-hint">Si la dejas vacía, vence hoy a las 23:59.</span>
         </div>
 

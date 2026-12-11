@@ -83,6 +83,18 @@ export function parseOptionalDate(value, fieldLabel = 'La fecha') {
 }
 
 /**
+ * Fecha límite de un préstamo: no puede quedar en el pasado (se deja un margen
+ * de 2 minutos por diferencias de reloj). La fecha real del préstamo siempre la
+ * pone el servidor (created_at / registered_at), nunca el navegador.
+ */
+export function parseDueDate(value) {
+  const d = parseOptionalDate(value, 'La fecha límite');
+  if (d && d.getTime() < Date.now() - 2 * 60 * 1000)
+    throw badRequest('La fecha límite ya pasó: elige una fecha y hora a partir de ahora.');
+  return d;
+}
+
+/**
  * Paginación opcional: si no se envía `limit`, regresa null y el endpoint
  * conserva el comportamiento anterior (todas las filas).
  */

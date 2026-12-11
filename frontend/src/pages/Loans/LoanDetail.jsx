@@ -11,6 +11,7 @@ import { toLocalInput, fromLocalInput, formatDateTime } from '../../utils/dates'
 import { RotateCcw, Plus, Trash2, Edit, Search } from 'lucide-react';
 import RequestPhoto from '../../components/RequestPhoto';
 import './Loans.css';
+import './LoanDetail.css';
 
 const CONDITIONS = [
   { value: 'functional', label: 'Funcional' },
@@ -258,7 +259,7 @@ export default function LoanDetail({ loanId, onClose }) {
                   </div>
                   <div className="form-group">
                     <label className="form-label">Fecha límite de devolución</label>
-                    <input type="datetime-local" className="form-input" value={editDue}
+                    <input type="datetime-local" min={toLocalInput(new Date())} className="form-input" value={editDue}
                       onChange={e => setEditDue(e.target.value)} />
                   </div>
                   <div className="form-group">
@@ -275,23 +276,56 @@ export default function LoanDetail({ loanId, onClose }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {loan.is_overdue && (
                 <div className="alert-banner alert-banner--danger" style={{ marginBottom: 0 }}>
-                  <span>Este préstamo está <strong>vencido</strong>. La fecha límite era {formatDateTime(loan.due_date)}.</span>
+                  <span>Este préstamo está <strong>vencido</strong>. La fecha límite era el {formatDateTime(loan.due_date)}</span>
                 </div>
               )}
               <div className="detail-info-grid">
-                <div><span className="detail-label">No. Control</span><span className="detail-value">{loan.student_id}</span></div>
-                {loan.source === 'paper' && <div><span className="detail-label">Origen</span><span className="detail-value">Solicitud en papel</span></div>}
-                {loan.requester_career && !loan.student_db_id && <div><span className="detail-label">Carrera</span><span className="detail-value">{loan.requester_career}</span></div>}
-                {loan.student_name && <div><span className="detail-label">Estudiante</span><span className="detail-value">{loan.student_name}</span></div>}
-                <div><span className="detail-label">Aula</span><span className="detail-value">{loan.classroom === 'other' ? loan.classroom_description : `Aula ${loan.classroom}`}</span></div>
-                <div><span className="detail-label">Responsable</span><span className="detail-value">{loan.user_name}</span></div>
-                <div><span className="detail-label">Fecha</span><span className="detail-value">{formatDateTime(loan.created_at)}</span></div>
-                <div><span className="detail-label">Fecha límite</span><DueDate due={loan.due_date} status={loan.status} overdue={loan.is_overdue} /></div>
-                <div><span className="detail-label">Estado</span><Badge value={loan.status} /></div>
-                {loan.order_id && <div><span className="detail-label">Pedido</span><span className="detail-value">#{loan.order_id}</span></div>}
-                {loan.notes && <div style={{ gridColumn: '1/-1' }}><span className="detail-label">Notas</span><span className="detail-value">{loan.notes}</span></div>}
-                {isStaff && <RequestPhoto loan={loan} onChanged={load} />}
+                <div className="detail-field detail-field--wide">
+                  <span className="detail-label">Estudiante</span>
+                  <span className="detail-value">{loan.student_name || 'Sin nombre registrado'}</span>
+                  <span className="detail-sub">
+                    {[loan.student_id && loan.student_id !== 'S/N' ? `No. de control ${loan.student_id}` : 'Sin número de control',
+                      !loan.student_db_id ? loan.requester_career : null].filter(Boolean).join(' · ')}
+                  </span>
+                </div>
+                <div className="detail-field">
+                  <span className="detail-label">Estado</span>
+                  <span><Badge value={loan.status} /></span>
+                  {loan.source === 'paper' && <span className="detail-sub">Solicitud en papel</span>}
+                </div>
+                <div className="detail-field">
+                  <span className="detail-label">Aula</span>
+                  <span className="detail-value">{loan.classroom === 'other' ? loan.classroom_description : `Aula ${loan.classroom}`}</span>
+                </div>
+                <div className="detail-field">
+                  <span className="detail-label">Fecha del préstamo</span>
+                  <span className="detail-value">{formatDateTime(loan.created_at)}</span>
+                  {loan.registered_at && Math.abs(new Date(loan.registered_at) - new Date(loan.created_at)) > 3600000 && (
+                    <span className="detail-sub">Capturado en el sistema el {formatDateTime(loan.registered_at)}</span>
+                  )}
+                </div>
+                <div className="detail-field">
+                  <span className="detail-label">Fecha límite</span>
+                  <DueDate due={loan.due_date} status={loan.status} overdue={loan.is_overdue} />
+                </div>
+                <div className="detail-field">
+                  <span className="detail-label">Prestó</span>
+                  <span className="detail-value">{loan.user_name}</span>
+                </div>
+                {loan.order_id && (
+                  <div className="detail-field">
+                    <span className="detail-label">Pedido</span>
+                    <span className="detail-value">#{loan.order_id}</span>
+                  </div>
+                )}
+                {loan.notes && (
+                  <div className="detail-field detail-field--full">
+                    <span className="detail-label">Notas</span>
+                    <span className="detail-value detail-value--text">{loan.notes}</span>
+                  </div>
+                )}
               </div>
+              {isStaff && <RequestPhoto loan={loan} onChanged={load} />}
 
               <div className="divider" />
 

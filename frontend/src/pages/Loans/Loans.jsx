@@ -10,7 +10,7 @@ import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import DueDate from '../../components/ui/DueDate';
 import LoanDetail from './LoanDetail';
-import { defaultDueInput, fromLocalInput, formatDateTime } from '../../utils/dates';
+import { defaultDueInput, fromLocalInput, formatDateTime, toLocalInput } from '../../utils/dates';
 import './Loans.css';
 
 import SectionHelp from '../../components/ui/SectionHelp';
@@ -383,7 +383,7 @@ function LoanCart({ open, onClose, onCreated }) {
             )}
             <div className="form-group">
               <label className="form-label">Fecha límite de devolución</label>
-              <input type="datetime-local" className="form-input" value={form.due_date}
+              <input type="datetime-local" min={toLocalInput(new Date())} className="form-input" value={form.due_date}
                 onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} />
               <span className="form-hint">Si la dejas vacía, vence hoy a las 23:59.</span>
             </div>

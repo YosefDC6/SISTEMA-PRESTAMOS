@@ -368,6 +368,16 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
   Sobrevive al cambiar de pantalla o recargar, se sincroniza entre pestañas y se vacía al enviar el pedido.
   El menú del portal muestra cuántas piezas hay en el carrito.
 
+## Detalle del préstamo ordenado y fechas límite sin trampas
+
+- `LoanDetail.css` nunca se importaba: los datos salían pegados ("No. Control22151208"). Ahora se carga y el
+  detalle va en celdas (etiqueta arriba, valor abajo), con el estudiante y su número de control juntos.
+- La fecha límite no puede quedar en el pasado: los selectores no dejan elegir antes de ahora y el servidor lo
+  rechaza al prestar, aprobar un pedido, capturar una solicitud en papel o cambiarla al modificar un préstamo
+  (`parseDueDate`). Dejarla igual en un préstamo ya vencido sí se permite.
+- Migración `016`: `loans.registered_at` guarda cuándo se capturó de verdad cada préstamo (la pone el servidor).
+  En una solicitud vieja en papel, el detalle muestra la fecha de la hoja y "Capturado en el sistema el …".
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

@@ -2,8 +2,7 @@ import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import {
   badRequest, notFound, cleanText, validateClassroom, parseItemList,
-  parseOptionalDate, parsePagination, toPositiveInt,
-} from '../../utils/http.js';
+  parseOptionalDate, parsePagination, toPositiveInt, parseDueDate } from '../../utils/http.js';
 import {
   lockItemsForLoan, takeStock, giveBackStock, resolveDueDate, overdueExpr,
 } from '../../utils/stock.js';
@@ -119,7 +118,7 @@ export const createLoan = async (req, res, next) => {
     const classroom_description = validateClassroom(classroom, req.body.classroom_description);
     const notes = cleanText(req.body.notes, 2000);
     const items = parseItemList(req.body.items);
-    const requestedDue = parseOptionalDate(req.body.due_date, 'La fecha límite');
+    const requestedDue = parseDueDate(req.body.due_date);
 
     client = await pool.connect();
     await client.query('BEGIN');
@@ -172,10 +171,13 @@ export const updateLoan = async (req, res, next) => {
     await client.query('BEGIN');
 
     // 1. El préstamo existe
-    const loanCheck = await client.query('SELECT id, created_at FROM loans WHERE id = $1 FOR UPDATE', [id]);
+    const loanCheck = await client.query('SELECT id, created_at, due_date FROM loans WHERE id = $1 FOR UPDATE', [id]);
     if (!loanCheck.rows.length) throw notFound('Préstamo no encontrado.');
     if (newDue && newDue < loanCheck.rows[0].created_at)
       throw badRequest('La fecha límite no puede ser anterior a la fecha del préstamo.');
+    // Si la cambian, no puede quedar en el pasado (dejarla igual sí se permite)
+    const oldDue = loanCheck.rows[0].due_date;
+    if (newDue && (!oldDue || Math.abs(newDue - new Date(oldDue)) > 60 * 1000)) parseDueDate(newDue.toISOString());
 
     // 2. Artículos actuales
     const currentItems = (await client.query(

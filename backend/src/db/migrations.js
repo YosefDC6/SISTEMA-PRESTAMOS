@@ -410,4 +410,15 @@ export const migrations = [
       END $$;
     `,
   },
+  {
+    // Fecha y hora reales en que se capturó cada préstamo (la pone el servidor).
+    // created_at es la fecha del préstamo (en una solicitud vieja, la de la hoja).
+    id: '016_prestamo_fecha_real',
+    sql: `
+      ALTER TABLE loans ADD COLUMN IF NOT EXISTS registered_at TIMESTAMP WITH TIME ZONE;
+      UPDATE loans SET registered_at = created_at WHERE registered_at IS NULL;
+      ALTER TABLE loans ALTER COLUMN registered_at SET DEFAULT NOW();
+      ALTER TABLE loans ALTER COLUMN registered_at SET NOT NULL;
+    `,
+  },
 ];

@@ -2,8 +2,7 @@ import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import {
   badRequest, notFound, cleanText, validateClassroom, parseItemList,
-  parseOptionalDate, parsePagination, toPositiveInt,
-} from '../../utils/http.js';
+  parseOptionalDate, parsePagination, toPositiveInt, parseDueDate } from '../../utils/http.js';
 import { checkSoon } from '../notifications/notifications.service.js';
 import { notifyStudent } from '../students/studentNotifications.js';
 import { lockItemsForLoan, takeStock, resolveDueDate, overdueExpr } from '../../utils/stock.js';
@@ -207,7 +206,7 @@ export const approveOrder = async (req, res, next) => {
     const id = toPositiveInt(req.params.id);
     if (!id) throw notFound('Pedido no encontrado.');
     const staffId = req.user.id;
-    const requestedDue = parseOptionalDate(req.body?.due_date, 'La fecha límite');
+    const requestedDue = parseDueDate(req.body?.due_date);
 
     client = await pool.connect();
     await client.query('BEGIN');

@@ -6,8 +6,7 @@
 import pool from '../../config/db.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import {
-  badRequest, notFound, cleanText, validateClassroom, parseItemList, parseOptionalDate, toPositiveInt,
-} from '../../utils/http.js';
+  badRequest, notFound, cleanText, validateClassroom, parseItemList, parseOptionalDate, toPositiveInt, parseDueDate } from '../../utils/http.js';
 import { lockItemsForLoan, takeStock, resolveDueDate, LAB_TZ } from '../../utils/stock.js';
 import { storePrivateImage, privateImagePath, deletePrivateImage } from '../../utils/images.js';
 
@@ -108,7 +107,7 @@ export const createFromPaper = async (req, res, next) => {
     let loanId;
     if (mode === 'active') {
       await lockItemsForLoan(client, items);
-      const dueDate = await resolveDueDate(client, parseOptionalDate(b.due_date, 'La fecha límite'));
+      const dueDate = await resolveDueDate(client, parseDueDate(b.due_date));
       loanId = (await client.query(
         `INSERT INTO loans (student_id, student_db_id, classroom, classroom_description, user_id, notes, due_date,
                             source, requester_name, requester_career, request_image)

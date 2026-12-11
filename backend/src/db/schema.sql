@@ -147,7 +147,8 @@ CREATE TABLE IF NOT EXISTS loans (
   requester_name VARCHAR(255),      -- nombre escrito en la solicitud (si no hay estudiante registrado)
   requester_career VARCHAR(150),
   request_image VARCHAR(100),       -- foto de la solicitud (carpeta privada, ver utils/images.js)
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  registered_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW() -- cuándo se capturó de verdad
 );
 
 CREATE TABLE IF NOT EXISTS loan_items (
