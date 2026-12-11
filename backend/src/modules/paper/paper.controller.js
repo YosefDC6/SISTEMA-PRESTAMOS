@@ -203,3 +203,18 @@ export const getImage = async (req, res, next) => {
     res.sendFile(file, (err) => { if (err && !res.headersSent) next(notFound('No se encontró el archivo de la foto.')); });
   } catch (err) { next(err); }
 };
+
+/** Quita la foto de la solicitud de un préstamo (por ejemplo, si se adjuntó la equivocada). */
+export const removeImage = async (req, res, next) => {
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) throw notFound('Préstamo no encontrado.');
+    const loan = (await pool.query('SELECT id, request_image FROM loans WHERE id = $1', [id])).rows[0];
+    if (!loan) throw notFound('Préstamo no encontrado.');
+    if (!loan.request_image) return res.json({ message: 'Este préstamo no tenía foto.' });
+    await pool.query('UPDATE loans SET request_image = NULL WHERE id = $1', [id]);
+    await deletePrivateImage(FOLDER, loan.request_image);
+    await logAudit(req.user.id, 'remove_request_image', 'loan', id, {});
+    res.json({ message: 'Foto de la solicitud quitada.' });
+  } catch (err) { next(err); }
+};

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileImage, Upload } from 'lucide-react';
+import { FileImage, Upload, Trash2 } from 'lucide-react';
 import { paperAPI } from '../api/paper';
 import { loadImage, toJpeg } from '../utils/imageTools';
 import '../pages/Paper/PaperRequests.css';
@@ -42,6 +42,19 @@ export default function RequestPhoto({ loan, onChanged }) {
     }
   };
 
+  const remove = async () => {
+    if (!window.confirm('¿Quitar la foto de la solicitud de este préstamo? El préstamo no cambia.')) return;
+    setBusy(true); setError('');
+    try {
+      await paperAPI.removeImage(loan.id);
+      if (url) URL.revokeObjectURL(url);
+      setUrl(null); setOpen(false);
+      onChanged?.();
+    } catch (e) {
+      setError(e?.error || 'No se pudo quitar la foto.');
+    } finally { setBusy(false); }
+  };
+
   return (
     <div style={{ gridColumn: '1/-1' }}>
       <span className="detail-label">Solicitud en papel</span>
@@ -54,6 +67,11 @@ export default function RequestPhoto({ loan, onChanged }) {
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => fileRef.current?.click()} disabled={busy}>
           <Upload size={14} /> {loan.request_image ? 'Reemplazar foto' : 'Adjuntar foto'}
         </button>
+        {loan.request_image && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={remove} disabled={busy}>
+            <Trash2 size={14} /> Quitar foto
+          </button>
+        )}
         {busy && <span className="spinner" />}
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => attach(e.target.files?.[0])} />
       </div>

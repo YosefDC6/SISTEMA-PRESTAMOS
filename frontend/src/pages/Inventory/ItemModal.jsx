@@ -250,7 +250,7 @@ export default function ItemModal({ open, onClose, onSaved, item, categories }) 
           <textarea className="form-input" value={form.observations} onChange={e => set('observations', e.target.value)} rows={2} placeholder="Ej. Le falta un tornillo a una pieza" />
           <span className="form-hint">Notas internas: solo las ve el personal.</span>
         </div>
-        {form.lendable && <div className="form-group">
+        {(form.lendable || form.image_url) && <div className="form-group">
           <label className="form-label">Imagen para catálogo <span style={{ fontSize: 11, fontWeight: 400, color: '#94a3b8' }}>(opcional, máx. 500 KB)</span></label>
           {form.image_url ? (
             <div style={{ position: 'relative', display: 'inline-block' }}>

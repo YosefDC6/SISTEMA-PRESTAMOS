@@ -5,7 +5,7 @@ import Button from './ui/Button';
 import {
   readSpreadsheet, ACCEPTED_EXTENSIONS, normalizeText, toIsoDate, toCsvText,
 } from '../utils/spreadsheet';
-import FileViewer from './import/FileViewer';
+import FileViewer, { FileViewerFull } from './import/FileViewer';
 import './ImportModal.css';
 import { pl } from '../utils/plural';
 
@@ -526,9 +526,8 @@ export default function ImportModal({
             <FileSpreadsheet size={18} />
             <span className="imp-file-name">{fileName}</span>
             <span className="imp-file-rows">{pl(dataRows.length, 'fila', 'filas')} con datos{ignored ? ` · ${ignored} de totales o títulos repetidos se ignoran` : ''}</span>
-            <Button size="sm" variant="secondary" icon={showFile ? <EyeOff size={14} /> : <Eye size={14} />}
-              onClick={() => setShowFile((v) => !v)} aria-expanded={showFile}>
-              {showFile ? 'Ocultar mi archivo' : 'Ver mi archivo'}
+            <Button size="sm" variant="secondary" icon={<Eye size={14} />} onClick={() => setShowFile(true)}>
+              Ver mi archivo
             </Button>
             {sheets.length > 1 && (
               <select className="form-input form-select imp-sheet" value={sheetIdx} onChange={(e) => setSheetIdx(Number(e.target.value))}>
@@ -537,8 +536,9 @@ export default function ImportModal({
             )}
           </div>
 
-          {step === 'columns' && showFile && sheet && (
-            <FileViewer rows={sheet.rows} roles={roles} status={rowStatus} columns={usedColumns}
+          {sheet && (
+            <FileViewerFull open={showFile} onClose={() => setShowFile(false)} fileName={fileName}
+              rows={sheet.rows} roles={roles} status={rowStatus} columns={usedColumns}
               headerIdx={headerIdx} sheetName={sheets.length > 1 ? sheet.name : ''}
               onPickHeader={(i) => { setHeaderOverride(i); setEdits({}); }} />
           )}

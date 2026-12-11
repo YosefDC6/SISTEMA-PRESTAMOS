@@ -484,7 +484,8 @@ export default function PaperRequests() {
               {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <Button variant="secondary" icon={<RotateCw size={15} />} onClick={rotate} disabled={busy}>Girar</Button>
-            <Button variant="secondary" onClick={nextPhoto} disabled={busy}>Saltar</Button>
+            <Button variant="secondary" icon={<Trash2 size={15} />} onClick={nextPhoto} disabled={busy}>Quitar esta foto</Button>
+            {photos.length > 0 && <Button variant="secondary" icon={<X size={15} />} onClick={() => { setPhotos([]); setCurrent(null); }} disabled={busy}>Quitar todas</Button>}
             <Button icon={<ScanLine size={15} />} onClick={read} loading={busy}>Leer solicitudes</Button>
           </div>
           <p className="form-hint" style={{ margin: '0 0 8px' }}>
