@@ -91,3 +91,9 @@
   .paper-other { grid-template-columns: minmax(0, 1fr) 64px auto; }
   .paper-other .paper-item-name { grid-column: 1 / -1; }
 }
+
+/* Aviso de foto enderezada sola */
+.paper-turned {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
+  font-size: 0.84rem; color: var(--color-success, #2f9d68); font-weight: 500;
+}

@@ -343,7 +343,7 @@ export function analyze(gray, mode, scale) {
     return {
       index,
       box: { x0: px(0), y0: py(0), x1: px(SLIP.w), y1: py(SLIP.h) },
-      aligned, cells, others, fields, used,
+      aligned, fit: Math.min(fx.contrast, fy.contrast), cells, others, fields, used,
     };
   });
 }
@@ -352,3 +352,40 @@ export function analyze(gray, mode, scale) {
 export const canonicalSize = (mode) => (mode === 'sheet'
   ? { width: Math.round(PAGE.w * 2), height: Math.round(PAGE.h * 2), scale: 2 }
   : { width: Math.round(SLIP.w * 3.2), height: Math.round(SLIP.h * 3.2), scale: 3.2 });
+
+// ── Orientación ─────────────────────────────────────────────────────
+/**
+ * ¿La foto viene girada y es hoja completa o solicitud suelta?
+ * Prueba las 4 orientaciones (qué esquina detectada es la de arriba a la
+ * izquierda del formato) con los tipos cuya forma cuadra con el papel, y se
+ * queda con la que mejor encaja con las líneas impresas de la tabla. La tabla
+ * no es simétrica, así que al revés o de lado no encaja.
+ *  rgba: ImageData de la foto; corners: las de detectCorners.
+ * Regresa { kind, turns }: turns = cuartos de vuelta a la derecha para enderezarla.
+ */
+export function detectOrientation(rgba, corners) {
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let best = null;
+  for (const kind of ['slip', 'sheet']) {
+    const expected = kind === 'sheet' ? PAGE.h / PAGE.w : SLIP.h / SLIP.w;
+    for (let r = 0; r < 4; r++) {
+      const c = [0, 1, 2, 3].map((i) => corners[(i + r) % 4]);
+      const w = (d(c[0], c[1]) + d(c[3], c[2])) / 2;
+      const h = (d(c[0], c[3]) + d(c[1], c[2])) / 2;
+      // Hoja (1.29) y solicitud de lado (1.95) difieren 0.41: con 0.3 no se confunden
+      if (!w || !h || Math.abs(Math.log((h / w) / expected)) > 0.3) continue;
+      // Versión chica: basta para ver si las líneas encajan
+      const scale = kind === 'sheet' ? 1.2 : 2;
+      const page = kind === 'sheet' ? PAGE : SLIP;
+      const warped = warpRGBA(rgba, c, Math.round(page.w * scale), Math.round(page.h * scale));
+      const slips = analyze(toGray(warped), kind, scale);
+      const fits = slips.map((x) => x.fit).sort((a, b) => b - a);
+      // Hoja: cuentan las mejores 6 (alguna puede salir borrosa o tapada)
+      const top = kind === 'sheet' ? fits.slice(0, 6) : fits;
+      const score = top.reduce((a, b) => a + b, 0) / top.length;
+      if (!best || score > best.score) best = { kind, r, score };
+    }
+  }
+  if (!best) return null;
+  return { kind: best.kind, turns: (4 - best.r) % 4, score: best.score };
+}

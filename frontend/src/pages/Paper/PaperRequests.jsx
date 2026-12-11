@@ -11,7 +11,7 @@ import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import CornerEditor from './CornerEditor';
 import {
-  detectCorners, toGray, warpRGBA, analyze, canonicalSize, FORM_MATERIALS,
+  detectCorners, detectOrientation, toGray, warpRGBA, analyze, canonicalSize, FORM_MATERIALS,
 } from '../../utils/slipReader';
 import { loadImage, rotateCanvas, canvasData, imageDataToCanvas, cropCanvas, toJpeg } from '../../utils/imageTools';
 import { dayInput, fromLocalInput, toLocalInput } from '../../utils/dates';
@@ -305,10 +305,23 @@ export default function PaperRequests() {
   }, []);
   const unmapped = materials.filter((m) => !m.item_id).length;
 
+  // Abre la foto y, si viene de lado o al revés, la endereza sola
+  // (prueba las 4 orientaciones y ve en cuál encajan las líneas de la tabla).
   const openPhoto = async (file) => {
-    const canvas = await loadImage(file);
-    const corners = detectCorners(toGray(canvasData(canvas)));
-    return { name: file.name || 'Foto', canvas, src: canvas.toDataURL('image/jpeg', 0.8), corners, kind: guessKind(corners) };
+    let canvas = await loadImage(file);
+    let corners = detectCorners(toGray(canvasData(canvas)));
+    let kind = guessKind(corners);
+    let turned = 0;
+    const o = detectOrientation(canvasData(canvas), corners);
+    if (o) {
+      kind = o.kind;
+      turned = o.turns;
+      if (turned) {
+        for (let i = 0; i < turned; i++) canvas = rotateCanvas(canvas);
+        corners = detectCorners(toGray(canvasData(canvas)));
+      }
+    }
+    return { name: file.name || 'Foto', canvas, src: canvas.toDataURL('image/jpeg', 0.8), corners, kind, turned };
   };
 
   const addFiles = async (fileList) => {
@@ -338,7 +351,7 @@ export default function PaperRequests() {
   const rotate = () => {
     const canvas = rotateCanvas(current.canvas);
     const corners = detectCorners(toGray(canvasData(canvas)));
-    setCurrent({ ...current, canvas, src: canvas.toDataURL('image/jpeg', 0.8), corners, kind: guessKind(corners) });
+    setCurrent({ ...current, canvas, src: canvas.toDataURL('image/jpeg', 0.8), corners, kind: guessKind(corners), turned: 0 });
   };
 
   const read = () => {
@@ -488,6 +501,9 @@ export default function PaperRequests() {
             {photos.length > 0 && <Button variant="secondary" icon={<X size={15} />} onClick={() => { setPhotos([]); setCurrent(null); }} disabled={busy}>Quitar todas</Button>}
             <Button icon={<ScanLine size={15} />} onClick={read} loading={busy}>Leer solicitudes</Button>
           </div>
+          {current.turned > 0 && (
+            <p className="paper-turned"><RotateCw size={14} /> La foto venía {current.turned === 2 ? 'al revés' : 'de lado'}; ya se enderezó. Si quedó mal, usa «Girar».</p>
+          )}
           <p className="form-hint" style={{ margin: '0 0 8px' }}>
             Arrastra los 4 círculos a las esquinas {current.kind === 'sheet' ? 'de la hoja' : 'de la solicitud (la línea punteada)'}.
             La línea gruesa debe quedar arriba, del lado de «Fecha / Aula».
