@@ -16,6 +16,14 @@ export const studentsAPI = {
     unwrap(axios.post('/api/students/refresh', null, { headers: { Authorization: `Bearer ${token}` } })),
   logout: (token) =>
     unwrap(axios.post('/api/students/logout', null, { headers: { Authorization: `Bearer ${token}` } })),
+  // Enlaces de los correos
+  verifyEmail: (token) => client.post('/students/verify-email', { token }).then(r => r.data),
+  resetWithToken: (token, password) => client.post('/students/reset-with-token', { token, password }).then(r => r.data),
+  // Personal: cuentas y correos
+  createAccount: (data) => client.post('/students', data).then(r => r.data),
+  sendReset: (id) => client.post(`/students/${id}/send-reset`).then(r => r.data),
+  tempPassword: (id) => client.post(`/students/${id}/temp-password`).then(r => r.data),
+  mailLog: (id) => client.get(`/students/${id}/mail-log`).then(r => r.data),
   requestReset: (control_number) =>
     unwrap(axios.post('/api/students/request-reset', { control_number })),
 

@@ -14,6 +14,7 @@ import { logSecurityEvent } from '../../utils/securityEvents.js';
 import { scrubAuditValues } from '../../utils/scrub.js';
 import { mailConfig, emailFor, EMAIL_RE } from '../mail/mail.service.js';
 import { lateInfo } from '../../utils/lateness.js';
+import { afterRegister, welcome, passwordChangedNotice, sendResetLink } from './accounts.controller.js';
 
 // Las cuentas nuevas quedan "pendientes" hasta que el personal las active desde
 // Usuarios → Estudiantes (así nadie se registra con el número de control de
@@ -61,10 +62,15 @@ export const register = async (req, res, next) => {
 
     await logAudit(null, 'student_register', 'student', result.rows[0].id, { control_number, status });
     if (status === 'pending') checkSoon();
+    // Con correos encendidos: enlace al correo de la escuela para confirmar (y activar) la cuenta
+    const mail = await afterRegister(result.rows[0]).catch(() => ({ sent_to: null }));
     res.status(201).json({
-      message: status === 'pending'
-        ? 'Registro recibido. Tu cuenta debe ser activada por el personal del laboratorio antes de iniciar sesión.'
-        : 'Registro exitoso.',
+      message: mail.sent_to
+        ? `Te enviamos un correo a ${mail.sent_to}. Ábrelo y dale al botón para ${status === 'pending' && mailConfig().verifyActivates ? 'activar tu cuenta' : 'confirmar tu correo'}.`
+        : status === 'pending'
+          ? 'Registro recibido. Tu cuenta debe ser activada por el personal del laboratorio antes de iniciar sesión.'
+          : 'Registro exitoso.',
+      sent_to: mail.sent_to,
       requires_approval: status === 'pending',
       student: result.rows[0],
     });
@@ -113,7 +119,8 @@ export const loginStudent = async (req, res, next) => {
         control_number: student.control_number,
         career: student.career,
         group_name: student.group_name,
-        role: 'student'
+        role: 'student',
+        must_change_password: !!student.must_change_password,
       }
     });
   } catch (err) { next(err); }
@@ -124,7 +131,7 @@ export const getMe = async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT s.id, s.control_number, s.full_name, s.career, s.group_name, s.status, s.created_at, s.last_login,
-              s.email, s.email_notices,
+              s.email, s.email_notices, s.email_verified_at, s.must_change_password, s.password_changed_at,
               (SELECT COUNT(*)::int FROM loans l WHERE l.student_db_id = s.id AND ${overdueExpr('l')}) AS overdue_loans,
               (SELECT COUNT(*)::int FROM loans l WHERE l.student_db_id = s.id AND l.status IN ('active','partial')) AS open_loans
        FROM students s WHERE s.id = $1`,
@@ -167,7 +174,8 @@ export const changePassword = async (req, res, next) => {
     if (!valid) return res.status(400).json({ error: 'Contraseña actual incorrecta.' }); // 400: un 401 cerraría la sesión en el frontend
 
     const hash = await bcrypt.hash(newPassword, 12);
-    await pool.query('UPDATE students SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
+    await pool.query('UPDATE students SET password_hash = $1, must_change_password = FALSE, password_changed_at = NOW() WHERE id = $2', [hash, req.user.id]);
+    passwordChangedNotice(student).catch(() => {});
     // La contraseña nueva ya invalida los demás tokens; además se marcan como
     // cerradas para que no aparezcan en "Dispositivos".
     const closed = await revokeStudentSessions(req.user.id, { exceptId: req.session.sid ?? null });
@@ -338,8 +346,10 @@ export const getStudent = async (req, res, next) => {
     const id = toPositiveInt(req.params.id);
     if (!id) throw notFound('Estudiante no encontrado.');
     const student = await pool.query(
-      `SELECT id, control_number, full_name, career, group_name, status, created_at, last_login
-       FROM students WHERE id = $1`,
+      `SELECT s.id, s.control_number, s.full_name, s.career, s.group_name, s.status, s.created_at, s.last_login,
+              s.email, s.email_verified_at, s.must_change_password, s.password_changed_at, s.reset_password_requested,
+              u.full_name AS created_by_name
+       FROM students s LEFT JOIN users u ON u.id = s.created_by WHERE s.id = $1`,
       [id]
     );
     if (!student.rows.length) throw notFound('Estudiante no encontrado.');
@@ -372,7 +382,9 @@ export const getStudent = async (req, res, next) => {
       [id]
     );
 
-    res.json({ ...student.rows[0], orders: orders.rows, loans: loans.rows, late: await lateInfo(pool, id) });
+    const cfg = mailConfig();
+    res.json({ ...student.rows[0], orders: orders.rows, loans: loans.rows, late: await lateInfo(pool, id),
+      mail_enabled: cfg.enabled, effective_email: emailFor({ ...student.rows[0], email_notices: true }, cfg) });
   } catch (err) { next(err); }
 };
 
@@ -380,7 +392,7 @@ export const toggleStudentStatus = async (req, res, next) => {
   try {
     const id = toPositiveInt(req.params.id);
     if (!id) throw notFound('Estudiante no encontrado.');
-    const cur = await pool.query('SELECT status FROM students WHERE id = $1', [id]);
+    const cur = await pool.query('SELECT * FROM students WHERE id = $1', [id]);
     if (!cur.rows.length) throw notFound('Estudiante no encontrado.');
 
     // pending → active, active → inactive, inactive → active
@@ -390,6 +402,8 @@ export const toggleStudentStatus = async (req, res, next) => {
       [newStatus, id]
     );
     await logAudit(req.user.id, newStatus === 'active' ? 'activate_student' : 'deactivate_student', 'student', id, { status: newStatus });
+    // Bienvenida por correo al activar una cuenta nueva
+    if (cur.rows[0].status === 'pending' && newStatus === 'active') await welcome(cur.rows[0]).catch(() => {});
     res.json(result.rows[0]);
   } catch (err) { next(err); }
 };
@@ -455,6 +469,24 @@ export const requestResetPassword = async (req, res, next) => {
       'SELECT id, full_name, control_number FROM students WHERE control_number = $1',
       [control_number]
     )).rows[0];
+
+    // Con correos encendidos: enlace para que el alumno ponga una nueva él mismo.
+    // Se manda en segundo plano para que la respuesta tarde lo mismo exista o no la cuenta.
+    if (mailConfig().enabled) {
+      if (student) {
+        (async () => {
+          const full = (await pool.query('SELECT * FROM students WHERE id = $1', [student.id])).rows[0];
+          const mailed = await sendResetLink(full).catch(() => false);
+          await logAudit(null, mailed ? 'request_reset_mail' : 'request_reset_password', 'student', student.id, { control_number: student.control_number });
+          if (!mailed) {
+            await pool.query(`UPDATE students SET reset_requested_at = CASE WHEN reset_password_requested THEN reset_requested_at ELSE NOW() END,
+                                                  reset_password_requested = TRUE WHERE id = $1`, [student.id]);
+            checkSoon();
+          }
+        })().catch(() => {});
+      }
+      return res.json({ message: 'Si el número de control está registrado, te enviamos un correo con un enlace para poner una contraseña nueva. Si no te llega en unos minutos (revisa también "No deseado"), acude al laboratorio.' });
+    }
 
     if (student) {
       // La hora solo se pone la primera vez: repetir la solicitud no vuelve a avisar.

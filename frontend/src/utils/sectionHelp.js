@@ -159,10 +159,12 @@ export const SECTION_HELP = {
     what: 'Administra quién puede entrar al sistema: personal del laboratorio, alumnos y los equipos desde donde el personal puede entrar.',
     steps: [
       'Personal: crea cuentas para auxiliares y administradores.',
-      'Estudiantes: activa las cuentas nuevas (revisa que el número de control sea de verdad de esa persona).',
+      'Estudiantes: activa las cuentas nuevas (revisa que el número de control sea de verdad de esa persona) o crea una con "Nueva cuenta": queda con contraseña provisional que el alumno cambia al entrar.',
+      'Si un alumno olvidó su contraseña, abre su historial: ahí le pones una provisional (o le mandas un enlace por correo, si están encendidos).',
       'Equipos del personal: aprueba solo los equipos que sepas de quién son.',
     ],
     tips: [
+      'Las contraseñas no se guardan de forma legible: nadie puede verlas, ni el administrador.',
       'Para borrar una cuenta por completo, primero desactívala; luego aparece el botón de borrar.',
       'Un alumno con material sin devolver no se puede borrar.',
     ],

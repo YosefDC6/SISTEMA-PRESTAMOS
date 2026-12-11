@@ -1,3 +1,4 @@
+import { verifyEmail, resetWithToken, createStudentAccount, staffSendReset, staffTempPassword, studentMailLog } from './accounts.controller.js';
 import { Router } from 'express';
 import {
   register, loginStudent, getMe, changePassword, refreshStudent, myLoans,
@@ -16,6 +17,9 @@ const router = Router();
 router.post('/register', register);
 router.post('/login', loginStudent);
 router.post('/request-reset', requestResetPassword);
+// Enlaces de los correos (activar cuenta, poner contraseña nueva)
+router.post('/verify-email', verifyEmail);
+router.post('/reset-with-token', resetWithToken);
 
 // ── Rutas del estudiante autenticado ────────────────────────────────
 router.get('/me', authenticateStudent, getMe);
@@ -33,6 +37,10 @@ router.post('/me/notifications/read', authenticateStudent, readMyNotifications);
 // ── Rutas de administración (admin / aux) ───────────────────────────
 router.get('/', authenticate, authorize('admin', 'aux'), listStudents);
 router.get('/lookup', authenticate, authorize('admin', 'aux'), lookupStudent);
+router.post('/', authenticate, authorize('admin', 'aux'), createStudentAccount);
+router.post('/:id/send-reset', authenticate, authorize('admin', 'aux'), staffSendReset);
+router.post('/:id/temp-password', authenticate, authorize('admin'), requireConfirm, staffTempPassword);
+router.get('/:id/mail-log', authenticate, authorize('admin', 'aux'), studentMailLog);
 router.get('/:id', authenticate, authorize('admin', 'aux'), getStudent);
 router.patch('/:id/forgive-late', authenticate, authorize('admin'), forgiveLate);
 router.patch('/:id/status', authenticate, authorize('admin', 'aux'), toggleStudentStatus);

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Plus, Edit2, Users, UserX, UserCheck, KeyRound, GraduationCap, ClipboardList, MonitorSmartphone, Trash2, Mail } from 'lucide-react';
+import { Plus, Edit2, Users, UserX, UserCheck, KeyRound, GraduationCap, ClipboardList, MonitorSmartphone, Trash2, Mail, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usersAPI } from '../../api/users';
 import { studentsAPI } from '../../api/students';
@@ -168,6 +168,8 @@ function StudentDetailModal({ open, onClose, student }) {
             <div><span className="students-detail-label">Registrado:</span> {formatDate(detail.created_at)}</div>
           </div>
 
+          <AccountSupport detail={detail} isAdmin={isAdmin} />
+
           {detail.late?.late_count > 0 && (
             <div className={`students-late${detail.late.blocked_until ? ' is-blocked' : ''}`}>
               <div>
@@ -265,6 +267,7 @@ export default function UsersPage() {
   const [students, setStudents] = useState([]);
   const [studentsLoading, setStudentsLoading] = useState(true);
   const [studentSearch, setStudentSearch] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
   const [studentStatusFilter, setStudentStatusFilter] = useState('');
   const [detailStudent, setDetailStudent] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null); // { user, isStudent }
@@ -365,7 +368,7 @@ export default function UsersPage() {
         {isAdmin && (
           <button className={`users-tab${tab === 'mail' ? ' active' : ''}`} onClick={() => setTab('mail')}>
             <Mail size={15} />
-            Avisos por correo
+            Correos
           </button>
         )}
       </div>
@@ -437,7 +440,9 @@ export default function UsersPage() {
               <option value="pending">Pendientes de activar</option>
               <option value="inactive">Inactivos</option>
             </select>
+            <Button size="sm" icon={<UserPlus size={15} />} onClick={() => setCreateOpen(true)} style={{ marginLeft: 'auto' }}>Nueva cuenta</Button>
           </div>
+          {createOpen && <CreateStudentModal onClose={() => setCreateOpen(false)} onDone={() => loadStudents()} />}
 
           {studentsLoading ? (
             <div className="flex-center" style={{ padding: 60 }}><span className="spinner spinner-lg" /></div>
@@ -552,5 +557,126 @@ export default function UsersPage() {
         <StudentDetailModal open={true} onClose={() => setDetailStudent(null)} student={detailStudent} />
       )}
     </div>
+  );
+}
+
+// ── Cuenta del alumno: correo, contraseña y correos enviados (soporte) ──
+function AccountSupport({ detail, isAdmin }) {
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState(null);
+  const [temp, setTemp] = useState(null);
+  const [log, setLog] = useState(null);
+  useEffect(() => {
+    if (detail.mail_enabled) studentsAPI.mailLog(detail.id).then(setLog).catch(() => setLog([]));
+  }, [detail.id, detail.mail_enabled]);
+  const run = async (kind) => {
+    setBusy(kind); setMsg(null); setTemp(null);
+    try {
+      if (kind === 'link') {
+        const r = await studentsAPI.sendReset(detail.id);
+        setMsg({ ok: `Le enviamos a ${r.sent_to} un enlace para poner una contraseña nueva (sirve 1 hora).` });
+      } else {
+        if (!window.confirm('Se le pondrá una contraseña provisional y tendrá que cambiarla al entrar. Su contraseña actual deja de servir. ¿Continuar?')) return;
+        const r = await studentsAPI.tempPassword(detail.id);
+        if (r.emailed_to) setMsg({ ok: `Le enviamos la contraseña provisional a ${r.emailed_to}.` });
+        else setTemp(r.temp_password);
+      }
+      if (detail.mail_enabled) studentsAPI.mailLog(detail.id).then(setLog).catch(() => {});
+    } catch (e) { setMsg({ error: e?.error || 'No se pudo.' }); }
+    finally { setBusy(''); }
+  };
+  const fmtD = (d) => (d ? new Date(d).toLocaleString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null);
+  const KIND = { verify: 'Confirmar correo', welcome: 'Bienvenida', created: 'Cuenta creada', reset: 'Enlace de contraseña', temp_password: 'Contraseña provisional',
+    password_changed: 'Contraseña cambiada', order_approved: 'Pedido aprobado', order_rejected: 'Pedido rechazado' };
+  return (
+    <div className="acct">
+      <div className="acct-grid">
+        <div><span className="students-detail-label">Correo</span>
+          <span>{detail.effective_email || 'Sin correo'}{detail.email_verified_at && <span className="acct-ok"> · confirmado</span>}{!detail.email && detail.effective_email && <span className="acct-muted"> (de la escuela)</span>}</span></div>
+        <div><span className="students-detail-label">Contraseña</span>
+          <span>{detail.must_change_password ? 'Provisional: la cambia al entrar' : detail.password_changed_at ? `La cambió el ${fmtD(detail.password_changed_at)}` : 'La que eligió al registrarse'}</span></div>
+        {detail.created_by_name && <div><span className="students-detail-label">Cuenta creada por</span><span>{detail.created_by_name}</span></div>}
+        {detail.reset_password_requested && <div><span className="students-detail-label">Ayuda</span><span className="acct-warn">Pidió restablecer su contraseña</span></div>}
+      </div>
+      <div className="acct-actions">
+        {detail.mail_enabled && detail.status === 'active' && detail.effective_email && (
+          <Button size="sm" variant="secondary" loading={busy === 'link'} onClick={() => run('link')}>Enviar enlace para contraseña nueva</Button>
+        )}
+        {isAdmin && <Button size="sm" variant="secondary" loading={busy === 'temp'} onClick={() => run('temp')}>Contraseña provisional</Button>}
+      </div>
+      <p className="acct-muted acct-note">Las contraseñas no se guardan en el sistema (solo una huella que no se puede leer), así que nadie puede verlas. Para ayudarle, mándale el enlace o una provisional.</p>
+      {msg?.ok && <div className="acct-msg ok">{msg.ok}</div>}
+      {msg?.error && <div className="acct-msg bad">{msg.error}</div>}
+      {temp && (
+        <div className="acct-temp">
+          <span>Contraseña provisional (dísela en persona; no se volverá a mostrar):</span>
+          <code>{temp}</code>
+          <Button size="sm" variant="secondary" onClick={() => navigator.clipboard?.writeText(temp)}>Copiar</Button>
+        </div>
+      )}
+      {detail.mail_enabled && log?.length > 0 && (
+        <details className="acct-log">
+          <summary>Correos que se le han enviado ({log.length})</summary>
+          <ul>
+            {log.map((m, i) => (
+              <li key={i} className={m.status === 'failed' ? 'bad' : ''}>
+                <span>{KIND[m.kind] || m.kind}</span><span>{m.to_email}</span><span>{fmtD(m.created_at)}{m.status === 'failed' ? ' · no salió' : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function CreateStudentModal({ onClose, onDone }) {
+  const [f, setF] = useState({ control_number: '', full_name: '', career: '', group_name: '', email: '' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const go = async (e) => {
+    e?.preventDefault();
+    setBusy(true); setError('');
+    try { const r = await studentsAPI.createAccount(f); setResult(r); onDone?.(); }
+    catch (err) { setError(err?.error || 'No se pudo crear.'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Modal open onClose={onClose} size="md" title={result ? 'Cuenta creada' : 'Nueva cuenta de estudiante'}
+      footer={result
+        ? <Button onClick={onClose}>Listo</Button>
+        : <><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button loading={busy} onClick={go}>Crear cuenta</Button></>}>
+      {result ? (
+        <div className="acct">
+          <p style={{ marginTop: 0 }}><strong>{result.student.full_name}</strong> ({result.student.control_number}) ya puede entrar al portal. Al entrar le pedirá poner su propia contraseña.</p>
+          {result.emailed_to
+            ? <div className="acct-msg ok">Le enviamos sus datos a {result.emailed_to}.</div>
+            : (
+              <div className="acct-temp">
+                <span>Contraseña provisional (dísela en persona; no se volverá a mostrar):</span>
+                <code>{result.temp_password}</code>
+                <Button size="sm" variant="secondary" onClick={() => navigator.clipboard?.writeText(result.temp_password)}>Copiar</Button>
+              </div>
+            )}
+        </div>
+      ) : (
+        <form onSubmit={go} className="acct-form">
+          <p className="acct-muted" style={{ marginTop: 0 }}>La cuenta queda activa con una contraseña provisional. Si hay correos, le llegan sus datos; si no, te la mostramos para que se la des.</p>
+          <div className="acct-form-row">
+            <div className="form-group"><label className="form-label">Número de control *</label><input className="form-input" value={f.control_number} onChange={set('control_number')} autoFocus required /></div>
+            <div className="form-group"><label className="form-label">Nombre completo *</label><input className="form-input" value={f.full_name} onChange={set('full_name')} required /></div>
+          </div>
+          <div className="acct-form-row">
+            <div className="form-group"><label className="form-label">Carrera</label><input className="form-input" value={f.career} onChange={set('career')} /></div>
+            <div className="form-group"><label className="form-label">Grupo</label><input className="form-input" value={f.group_name} onChange={set('group_name')} /></div>
+          </div>
+          <div className="form-group"><label className="form-label">Correo (opcional)</label><input type="email" className="form-input" value={f.email} onChange={set('email')} placeholder="Si lo dejas vacío se usa el de la escuela (si está configurado)" /></div>
+          {error && <div className="error-text">{error}</div>}
+          <button type="submit" hidden />
+        </form>
+      )}
+    </Modal>
   );
 }

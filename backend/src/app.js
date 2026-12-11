@@ -39,7 +39,8 @@ import { authenticate } from './middleware/authenticate.js';
 import { authorize } from './middleware/authorize.js';
 import { startNotifications } from './modules/notifications/notifications.service.js';
 import { startAutoBackup } from './modules/backup/autoBackup.service.js';
-import { startMailNotices } from './modules/mail/mail.service.js';
+import { startMailNotices, mailConfig } from './modules/mail/mail.service.js';
+import { setLocalBase } from './utils/baseUrl.js';
 import mailRoutes from './modules/mail/mail.routes.js';
 import reservationsRoutes from './modules/reservations/reservations.routes.js';
 import maintenanceRoutes from './modules/maintenance/maintenance.routes.js';
@@ -168,6 +169,8 @@ app.use('/api/auth/login', authLimiter);
 app.use('/api/students/login', studentLoginLimiter);
 app.use('/api/students/register', studentSignupLimiter);
 app.use('/api/students/request-reset', studentResetLimiter);
+// Enlaces de los correos: límite para que nadie pruebe enlaces al azar
+app.use(['/api/students/verify-email', '/api/students/reset-with-token'], studentLoginLimiter);
 
 // ── Imágenes subidas (artículos y avatares) ────────────────────────
 app.use(UPLOADS_URL, express.static(UPLOADS_DIR, {
@@ -226,7 +229,7 @@ app.get('/certificado-laboratorio.crt', (req, res) => {
 // ESCANER=on muestra todo lo del lector; por defecto está apagado y todo se captura a mano.
 app.get('/api/features', (req, res) => {
   const on = ['on', '1', 'true', 'si', 'sí', 'yes'].includes(String(process.env.ESCANER || '').trim().toLowerCase());
-  res.set('Cache-Control', 'no-cache').json({ scanner: on });
+  res.set('Cache-Control', 'no-cache').json({ scanner: on, mail: mailConfig().enabled });
 });
 
 app.get('/api/health', async (req, res) => {
@@ -265,6 +268,8 @@ app.use(errorHandler);
 
 function mostrarDirecciones(titulo) {
   const ips = ipsLocales();
+  // Para los enlaces de los correos
+  setLocalBase(conPuerto(MDNS_NOMBRE || ips[0]?.address || 'localhost', puerto80 ? 80 : PORT));
   if (!ips.length) { console.log('   Sin red local detectada: solo se puede abrir desde esta computadora.'); return; }
   console.log(titulo);
   const p = puerto80 ? 80 : PORT;

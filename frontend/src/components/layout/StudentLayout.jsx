@@ -1,3 +1,4 @@
+import ForcePasswordChange from '../student/ForcePasswordChange';
 import { NavLink } from 'react-router-dom';
 import {
   Home, BookOpen, ShoppingCart, ClipboardList, Network,
@@ -56,6 +57,7 @@ export default function StudentLayout({ children }) {
       </header>
 
       {/* Main content */}
+      <ForcePasswordChange />
       <main className="student-main">
         <StudentDueBanner />
         {children}

@@ -10,6 +10,7 @@ import Manual from './pages/Manual/Manual';
 import Maintenance from './pages/Maintenance/Maintenance';
 import Reservations from './pages/Reservations/Reservations';
 import Usage from './pages/Usage/Usage';
+import { StudentVerify, StudentResetPassword } from './pages/Student/StudentMailLink';
 import PaperRequests from './pages/Paper/PaperRequests';
 import Loans from './pages/Loans/Loans';
 import Returns from './pages/Returns/Returns';
@@ -77,6 +78,9 @@ function AppRoutes() {
       <Route path="/student/register" element={
         user ? <Navigate to="/student/dashboard" replace /> : <StudentRegister />
       } />
+      {/* Enlaces de los correos (activar cuenta, contraseña nueva) */}
+      <Route path="/student/verificar" element={<StudentVerify />} />
+      <Route path="/student/restablecer" element={<StudentResetPassword />} />
       {/* Entrada desde el QR de los salones */}
       <Route path="/student/qr" element={<StudentEntry />} />
       <Route path="/student/dashboard" element={

@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS students (
   email VARCHAR(255),                         -- para avisos de devolución (opcional)
   email_notices BOOLEAN NOT NULL DEFAULT TRUE,
   late_forgiven_at TIMESTAMP WITH TIME ZONE,   -- retrasos anteriores a esta fecha ya no cuentan
+  email_verified_at TIMESTAMP WITH TIME ZONE,  -- abrió el enlace del correo de la escuela
+  must_change_password BOOLEAN NOT NULL DEFAULT FALSE, -- contraseña provisional: la cambia al entrar
+  password_changed_at TIMESTAMP WITH TIME ZONE,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,  -- cuenta creada por el personal
   CONSTRAINT students_status_check CHECK (status IN ('active', 'inactive', 'pending'))
 );
 
@@ -399,3 +403,29 @@ CREATE TABLE IF NOT EXISTS maintenance_tickets (
   closed_at TIMESTAMP WITH TIME ZONE
 );
 CREATE INDEX IF NOT EXISTS maintenance_open ON maintenance_tickets (item_id) WHERE status = 'open';
+
+-- Correos: enlaces de un solo uso y registro de envíos
+-- Enlaces de un solo uso que se mandan por correo (se guarda solo su huella, no el enlace)
+CREATE TABLE IF NOT EXISTS student_tokens (
+  id SERIAL PRIMARY KEY,
+  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  kind VARCHAR(10) NOT NULL CHECK (kind IN ('verify', 'reset')),
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  sent_to VARCHAR(255),
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  used_at TIMESTAMP WITH TIME ZONE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS student_tokens_student ON student_tokens (student_id, kind);
+
+-- Qué correos salieron (para revisar en Usuarios → Correos)
+CREATE TABLE IF NOT EXISTS mail_log (
+  id SERIAL PRIMARY KEY,
+  to_email VARCHAR(255) NOT NULL,
+  kind VARCHAR(30) NOT NULL,
+  subject VARCHAR(255),
+  student_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'sent' CHECK (status IN ('sent', 'failed')),
+  error TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);

@@ -450,6 +450,33 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - «Cada sección» se arma con las mismas ayudas de **¿Cómo se usa?** (`utils/sectionHelp.js`): si cambias una
   pantalla y su ayuda, el manual se actualiza solo.
 
+## Correos para cuentas y pedidos (programados, APAGADOS)
+
+Todo queda listo pero apagado (`CORREOS=off`). Para encenderlo: `CORREOS=on` y los datos de un correo
+(`SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`) en `backend/.env`, y reiniciar. Con `CORREOS=off`
+el sistema funciona exactamente como antes.
+
+- **Registro con correo de la escuela:** al registrarse, al alumno le llega a su correo institucional
+  (`STUDENT_EMAIL_PATTERN`, ej. `L{control}@toluca.tecnm.mx`) un enlace para confirmar que es suyo. Al
+  abrirlo **la cuenta se activa sola**, sin ir al laboratorio (`CORREO_ACTIVA_CUENTAS=off` para que solo
+  quede como "correo confirmado" y la active el personal). `CORREO_PERSONAL` recibe aviso de cada registro.
+- **Bienvenida** cuando se activa la cuenta.
+- **«¿Olvidaste tu contraseña?»** manda un enlace (sirve 1 hora, una sola vez) para que el alumno ponga una
+  nueva él mismo, sin ir al laboratorio. Si no tiene correo, la solicitud llega al personal como antes.
+- **Pedido aprobado o rechazado** por correo, además de los avisos de devolución que ya existían.
+- **Aviso de seguridad** cuando se cambia la contraseña.
+- **Usuarios → Estudiantes → Nueva cuenta:** el personal crea la cuenta con una **contraseña provisional**
+  (funciona aunque los correos estén apagados: se muestra una vez para dársela en persona). Al entrar, el
+  alumno tiene que poner su propia contraseña.
+- En el historial de cada alumno, sección de **cuenta y soporte**: su correo (y si lo confirmó), cuándo
+  cambió su contraseña, quién creó la cuenta, **Enviar enlace para contraseña nueva**, **Contraseña
+  provisional** (admin) y los correos que se le han enviado.
+- **Usuarios → Correos** (antes «Avisos por correo»): si están encendidos, qué manda el sistema, prueba de
+  envío y los últimos correos que salieron o fallaron.
+- Las contraseñas **no se guardan ni se pueden ver** (solo su huella bcrypt): para ayudar a alguien se le
+  manda el enlace o una provisional.
+- Migración `020_correos_cuentas`.
+
 ## Lector de códigos de barras: apagado por ahora
 
 - Todo lo del lector queda programado pero **apagado**, porque por ahora todo se captura a mano:

@@ -1,4 +1,6 @@
 import pool from '../../config/db.js';
+import { mailStudent } from '../students/accounts.controller.js';
+import { T } from '../mail/templates.js';
 import { checkAgainstReservations } from '../../utils/reservations.js';
 import { logAudit } from '../../utils/auditHelper.js';
 import {
@@ -286,6 +288,9 @@ async function notifyApproved(order, items, dueDate) {
     title: `Tu pedido #${order.id} fue aprobado`,
     body: `Pasa al laboratorio por: ${what}.${due ? ` Devuélvelo a más tardar el ${due}.` : ''}`,
   });
+  // También por correo (si están encendidos)
+  await mailStudent(order.student_id, 'order_approved', (st, url) =>
+    T.orderApproved({ name: st.full_name, id: order.id, items: list, due: dueDate, url }));
 }
 
 // ─── ADMIN/AUX: Cancelar / rechazar pedido ───────────────────────────
@@ -307,6 +312,8 @@ export const cancelOrder = async (req, res, next) => {
       title: `Tu pedido #${id} fue rechazado`,
       body: reason ? `Motivo: ${reason}` : 'Si tienes dudas, pregunta en el laboratorio.',
     }).catch((e) => console.error('Aviso al alumno:', e.message));
+    mailStudent(result.rows[0].student_id, 'order_rejected', (st, url) =>
+      T.orderRejected({ name: st.full_name, id, reason, url })).catch(() => {});
     res.json({ message: 'Pedido cancelado.' });
   } catch (err) { next(err); }
 };

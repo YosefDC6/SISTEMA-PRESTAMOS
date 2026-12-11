@@ -4,13 +4,29 @@ import { Mail, Send, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import { mailAPI } from '../../api/mail';
 
-const ENV_SAMPLE = `SMTP_HOST=smtp.gmail.com
+const ENV_SAMPLE = `CORREOS=on
+SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=laboratorio.redes@gmail.com
 SMTP_PASS=contraseña-de-aplicación
 MAIL_FROM=laboratorio.redes@gmail.com
 # Si los alumnos tienen correo de la escuela con su número de control:
-STUDENT_EMAIL_PATTERN=L{control}@toluca.tecnm.mx`;
+STUDENT_EMAIL_PATTERN=L{control}@toluca.tecnm.mx
+# Correos del personal que reciben aviso de cada registro nuevo
+CORREO_PERSONAL=laboratorio.redes@toluca.tecnm.mx`;
+
+// Qué manda el sistema cuando los correos están encendidos
+const WHAT = [
+  ['Al registrarse', 'Enlace a su correo de la escuela para confirmar que es suyo. Al abrirlo la cuenta se activa sola, sin ir al laboratorio.'],
+  ['Cuenta activa', 'Bienvenida con la dirección del portal.'],
+  ['Olvidó su contraseña', 'Enlace para que ponga una nueva él mismo (sirve 1 hora).'],
+  ['Cuenta creada por el personal', 'Sus datos y una contraseña provisional que cambia al entrar.'],
+  ['Pedidos', 'Cuando se aprueba o se rechaza.'],
+  ['Préstamos', 'El día que vence y si se le pasa la fecha.'],
+  ['Seguridad', 'Aviso cuando se cambia su contraseña.'],
+];
+const KIND = { verify: 'Confirmar correo', welcome: 'Bienvenida', created: 'Cuenta creada', reset: 'Enlace de contraseña', temp_password: 'Contraseña provisional',
+  password_changed: 'Contraseña cambiada', order_approved: 'Pedido aprobado', order_rejected: 'Pedido rechazado', staff_new_student: 'Aviso al personal' };
 
 export default function MailTab() {
   const [st, setSt] = useState(null);
@@ -50,13 +66,19 @@ export default function MailTab() {
       <div className={`mail-state ${st.enabled ? 'is-on' : ''}`}>
         <span className="mail-state-icon"><Mail size={22} /></span>
         <div>
-          <strong>{st.enabled ? 'Los avisos por correo están activos' : 'Los avisos por correo están apagados'}</strong>
+          <strong>{st.enabled ? 'Los correos están encendidos' : 'Los correos están apagados'}</strong>
           <p>
             {st.enabled
-              ? <>Cada préstamo de un alumno recibe un correo la mañana del día que vence (desde las {st.hour}:00) y otro si se le pasa la fecha. Se envían por <code>{st.host}:{st.port}</code>.</>
-              : <>Para activarlos, agrega los datos de un correo en <code>backend/.env</code> y reinicia el sistema.</>}
+              ? <>Salen por <code>{st.host}:{st.port}</code>. Los avisos de devolución salen desde las {st.hour}:00.{st.verify_activates ? ' Al confirmar su correo, la cuenta del alumno se activa sola.' : ''}</>
+              : st.switch_on
+                ? <>Está puesto <code>CORREOS=on</code>, pero falta el servidor de correo (<code>SMTP_HOST</code>) en <code>backend/.env</code>.</>
+                : <>Ya están programados. Para encenderlos, pon <code>CORREOS=on</code> y los datos de un correo en <code>backend/.env</code> y reinicia el sistema. Mientras tanto todo funciona como hasta ahora.</>}
           </p>
         </div>
+      </div>
+
+      <div className="mail-what">
+        {WHAT.map(([t, d]) => <div key={t}><strong>{t}</strong><span>{d}</span></div>)}
       </div>
 
       {!st.enabled && (
@@ -69,8 +91,8 @@ export default function MailTab() {
       {st.enabled && (
         <>
           <div className="mail-facts">
-            <div><span>Enviados (7 días)</span><strong>{st.last7days.sent}</strong></div>
-            <div className={st.last7days.failed ? 'warn' : ''}><span>Fallaron</span><strong>{st.last7days.failed}</strong></div>
+            <div><span>Avisos de devolución (7 días)</span><strong>{st.last7days.sent}</strong></div>
+            <div className={st.last7days.failed ? 'warn' : ''}><span>Avisos que fallaron</span><strong>{st.last7days.failed}</strong></div>
             <div><span>Sin correo</span><strong>{st.last7days.no_email}</strong></div>
             <div><span>Alumnos con correo propio</span><strong>{st.students.own} de {st.students.total}</strong></div>
           </div>
@@ -92,6 +114,20 @@ export default function MailTab() {
             <Button type="button" variant="secondary" loading={busy === 'run'} icon={<RefreshCw size={15} />} onClick={run}>Revisar avisos ahora</Button>
           </form>
         </>
+      )}
+      {st.recent?.length > 0 && (
+        <div className="mail-log">
+          <strong>Últimos correos</strong>
+          <ul>
+            {st.recent.map((m, i) => (
+              <li key={i} className={m.status === 'failed' ? 'bad' : ''}>
+                <span>{KIND[m.kind] || m.kind}</span>
+                <span>{m.student_name || m.to_email}</span>
+                <span>{new Date(m.created_at).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{m.status === 'failed' ? ` · no salió: ${m.error || ''}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {msg?.ok && <div className="mail-msg ok"><CheckCircle2 size={18} /> <span>{msg.ok}</span></div>}
       {msg?.error && <div className="mail-msg error"><AlertCircle size={18} /> <span>{msg.error}</span></div>}

@@ -524,4 +524,38 @@ export const migrations = [
            AND NOT EXISTS (SELECT 1 FROM maintenance_tickets WHERE kind = 'damaged');
     `,
   },
+  {
+    id: '020_correos_cuentas',
+    sql: `
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMP WITH TIME ZONE;
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMP WITH TIME ZONE;
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS created_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+
+      -- Enlaces de un solo uso que se mandan por correo (se guarda solo su huella, no el enlace)
+      CREATE TABLE IF NOT EXISTS student_tokens (
+        id SERIAL PRIMARY KEY,
+        student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        kind VARCHAR(10) NOT NULL CHECK (kind IN ('verify', 'reset')),
+        token_hash CHAR(64) NOT NULL UNIQUE,
+        sent_to VARCHAR(255),
+        expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+        used_at TIMESTAMP WITH TIME ZONE,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS student_tokens_student ON student_tokens (student_id, kind);
+
+      -- Qué correos salieron (para revisar en Usuarios → Correos)
+      CREATE TABLE IF NOT EXISTS mail_log (
+        id SERIAL PRIMARY KEY,
+        to_email VARCHAR(255) NOT NULL,
+        kind VARCHAR(30) NOT NULL,
+        subject VARCHAR(255),
+        student_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
+        status VARCHAR(10) NOT NULL DEFAULT 'sent' CHECK (status IN ('sent', 'failed')),
+        error TEXT,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      );
+    `,
+  },
 ];

@@ -15,7 +15,13 @@ const on = (v) => ['1', 'true', 'on', 'yes', 'si', 'sí'].includes(String(v || '
 export const mailConfig = () => {
   const port = num(process.env.SMTP_PORT, 587);
   return {
-    enabled: !!process.env.SMTP_HOST,
+    // Interruptor general: CORREOS=on y un servidor de correo (SMTP_HOST)
+    switchOn: on(process.env.CORREOS),
+    enabled: on(process.env.CORREOS) && !!process.env.SMTP_HOST,
+    // Al abrir el enlace del correo de la escuela, la cuenta pendiente se activa sola
+    verifyActivates: !['off', 'no', 'false', '0'].includes(String(process.env.CORREO_ACTIVA_CUENTAS ?? 'on').trim().toLowerCase()),
+    // A quién del personal se avisa de registros nuevos (separados por coma)
+    staff: String(process.env.CORREO_PERSONAL || '').split(',').map((x) => x.trim()).filter((x) => EMAIL_RE.test(x)),
     host: process.env.SMTP_HOST || '',
     port,
     secure: process.env.SMTP_SECURE ? on(process.env.SMTP_SECURE) : port === 465,
@@ -104,7 +110,7 @@ export function buildNotice(kind, loan, cfg = mailConfig()) {
 
 export async function sendMail({ to, subject, text, html }) {
   const cfg = mailConfig();
-  if (!cfg.enabled) throw new Error('Los correos no están configurados (falta SMTP_HOST en backend/.env).');
+  if (!cfg.enabled) throw new Error(cfg.switchOn ? 'Falta SMTP_HOST en backend/.env.' : 'Los correos están apagados (CORREOS=on en backend/.env para encenderlos).');
   const t = await getTransport(cfg);
   return t.sendMail({ from: cfg.from ? `"${cfg.labName}" <${cfg.from}>` : undefined, to, subject, text, html });
 }
@@ -189,8 +195,16 @@ export async function mailStatus() {
            COUNT(*) FILTER (WHERE email IS NOT NULL AND email <> '' AND email_notices)::int AS own,
            COUNT(*) FILTER (WHERE NOT email_notices)::int AS opted_out
       FROM students WHERE status = 'active'`)).rows[0];
+  const recent = (await pool.query(
+    `SELECT m.to_email, m.kind, m.subject, m.status, m.error, m.created_at, s.full_name AS student_name
+       FROM mail_log m LEFT JOIN students s ON s.id = m.student_id ORDER BY m.created_at DESC LIMIT 25`)).rows;
   return {
     enabled: cfg.enabled,
+    switch_on: cfg.switchOn,
+    has_smtp: !!cfg.host,
+    verify_activates: cfg.verifyActivates,
+    staff_emails: cfg.staff.length,
+    recent,
     host: cfg.host,
     port: cfg.port,
     from: cfg.from,
@@ -211,4 +225,22 @@ export function startMailNotices(everyMs = 10 * 60 * 1000) {
     .catch((err) => console.error('⚠️  Avisos por correo:', err.message));
   setTimeout(run, 60 * 1000).unref();
   setInterval(run, everyMs).unref();
+}
+
+/**
+ * Manda un correo y lo anota en mail_log. Nunca lanza error: un correo que no
+ * sale no debe tumbar la acción que lo provocó (activar, aprobar, etc.).
+ * → true si salió.
+ */
+export async function deliver({ to, kind, studentId = null, subject, text, html }) {
+  if (!mailConfig().enabled || !to) return false;
+  try {
+    await sendMail({ to, subject, text, html });
+    await pool.query('INSERT INTO mail_log (to_email, kind, subject, student_id) VALUES ($1,$2,$3,$4)', [to, kind, subject, studentId]).catch(() => {});
+    return true;
+  } catch (err) {
+    await pool.query(`INSERT INTO mail_log (to_email, kind, subject, student_id, status, error) VALUES ($1,$2,$3,$4,'failed',$5)`,
+      [to, kind, subject, studentId, String(err.message || err).slice(0, 500)]).catch(() => {});
+    return false;
+  }
 }

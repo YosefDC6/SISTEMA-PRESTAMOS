@@ -30,6 +30,8 @@ const TABLES = [
   'reservations',
   'reservation_items',
   'maintenance_tickets',
+  'student_tokens',
+  'mail_log',
   'form_materials',
   'staff_devices',
   'student_sessions',

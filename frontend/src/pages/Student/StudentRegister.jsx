@@ -65,11 +65,13 @@ export default function StudentRegister() {
         </div>
         <div className="sauth-card sauth-success-card">
           <CheckCircle size={56} className="sauth-success-icon" />
-          <h2 className="sauth-success-title">{success.requiresApproval ? '¡Registro recibido!' : '¡Registro exitoso!'}</h2>
+          <h2 className="sauth-success-title">{success.sentTo ? 'Revisa tu correo' : success.requiresApproval ? '¡Registro recibido!' : '¡Registro exitoso!'}</h2>
           <p className="sauth-success-msg">
-            {success.requiresApproval
-              ? 'Tu cuenta debe ser activada por el personal del laboratorio. Acude con ellos y después podrás iniciar sesión.'
-              : 'Tu cuenta ha sido creada. Redirigiendo al inicio de sesión...'}
+            {success.sentTo
+              ? <>Te enviamos un correo a <strong>{success.sentTo}</strong>. Ábrelo y dale al botón para {success.requiresApproval ? 'activar tu cuenta' : 'confirmar tu correo'}. Si no aparece en unos minutos, revisa la carpeta «No deseado».</>
+              : success.requiresApproval
+                ? 'Tu cuenta debe ser activada por el personal del laboratorio. Acude con ellos y después podrás iniciar sesión.'
+                : 'Tu cuenta ha sido creada. Redirigiendo al inicio de sesión...'}
           </p>
           {success.requiresApproval && (
             <Link to="/student/login" className="sauth-link" style={{ marginTop: 12, display: 'inline-block' }}>Ir al inicio de sesión</Link>

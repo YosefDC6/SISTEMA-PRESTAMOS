@@ -28,3 +28,23 @@ test('buildNotice arma asunto, artículos y escapa el HTML', () => {
   assert.match(venc.subject, /ya venció/);
   assert.match(venc.text, /Préstamo #7/);
 });
+
+test('plantillas de cuenta: escapan el HTML y traen el enlace', async () => {
+  const { T } = await import('../src/modules/mail/templates.js');
+  const r = T.reset({ name: 'Ana <script>', url: 'http://prestamos.local/student/restablecer?t=abc' });
+  assert.ok(!r.html.includes('<script>'));
+  assert.ok(r.html.includes('restablecer?t=abc'));
+  assert.match(r.text, /restablecer\?t=abc/);
+  const c = T.created({ name: 'Beto', control: '123', temp: 'Abcd-2345-Efg', url: 'http://x/student/login' });
+  assert.match(c.text, /Abcd-2345-Efg/);
+});
+
+test('contraseña provisional: fácil de dictar y cumple las reglas', async () => {
+  const { tempPassword } = await import('../src/modules/students/accounts.controller.js');
+  const { passwordProblem } = await import('../src/utils/http.js');
+  for (let i = 0; i < 50; i++) {
+    const t = tempPassword();
+    assert.match(t, /^[A-HJ-NP-Z][a-hj-np-z]{3}-[2-9]{4}-[A-HJ-NP-Z][a-hj-np-z]{2}$/);
+    assert.equal(passwordProblem(t, { username: '22151208', name: 'Ana López' }), null);
+  }
+});
