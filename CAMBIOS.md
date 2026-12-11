@@ -450,15 +450,18 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - «Cada sección» se arma con las mismas ayudas de **¿Cómo se usa?** (`utils/sectionHelp.js`): si cambias una
   pantalla y su ayuda, el manual se actualiza solo.
 
-## Sesiones sin falsas alarmas al cambiar de vista o de red
+## Sesiones sin falsas alarmas (mismo criterio que Kozmok)
 
-- Antes, si el navegador «se presentaba» distinto (vista de celular en Chrome, modo escritorio en el
-  teléfono), el sistema lo tomaba como **sesión robada**, sacaba a la persona y lo marcaba en Seguridad.
-- Ahora la sesión solo se rechaza si cambian **a la vez** el navegador y la red, que es lo que pasa cuando
-  alguien copia una sesión ajena. Cambiar de vista en la misma red, o cambiar de red (Wi-Fi ↔ datos) con
-  el mismo navegador, sigue siendo la misma persona y no pasa nada.
-- En el personal, si el equipo está autorizado (equipos del personal), el cambio de vista nunca cuenta.
-- El evento en Seguridad ahora se llama «Sesión copiada a otro equipo».
+- Antes, si el navegador «se presentaba» distinto (vista de celular de las herramientas F12, modo escritorio),
+  el sistema lo tomaba como **sesión robada**, sacaba a la persona y lo marcaba como alerta «Alta».
+- Ahora, como en Kozmok (`compararNavegador`):
+  - **Actualización del navegador:** no cuenta.
+  - **Mismo navegador desde otra red** (Wi-Fi ↔ datos, otra red): es la misma persona, la sesión sigue.
+  - **Vista de celular de F12** en la misma computadora (misma red o mismo equipo autorizado): la sesión
+    sigue y se anota una vez cada 30 min como «Vista de celular en la computadora» (baja). También el camino
+    de regreso: sesión abierta en vista de celular y luego en vista normal.
+  - **Cualquier otra cosa** (otro navegador, aunque sea en la misma red, o la sesión en otro equipo): se cierra
+    esa sesión y se anota «Sesión copiada a otro equipo» (alta).
 
 ## Correos para cuentas y pedidos (programados, APAGADOS)
 

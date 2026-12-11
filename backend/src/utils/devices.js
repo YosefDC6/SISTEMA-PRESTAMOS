@@ -91,3 +91,25 @@ export function browserTag(ua = '') {
     : /iPhone|Mac/.test(os) ? 'apple' : os.toLowerCase();
   return `${browser.toLowerCase()}|${family}`;
 }
+
+// ── ¿El navegador "cambió" pero es la misma persona? ─────────────────
+// Igual que en Kozmok (compararNavegador): las actualizaciones no cuentan
+// (browserTag ignora la versión) y el modo celular de las herramientas de
+// desarrollador (F12) de la misma computadora tampoco. Además se acepta el
+// camino de regreso: sesión abierta en modo celular y luego en vista normal.
+const CHROMIUM = ['chrome', 'edge', 'opera'];
+const isMobileUA = (ua = '') => /Android|iPhone|iPad|iPod|Mobile/.test(ua);
+const isDesktopChromiumUA = (ua = '') => /Chrome\//.test(ua) && !isMobileUA(ua) && /Windows|Macintosh|X11|CrOS/.test(ua);
+
+/**
+ * tag = browserTag con que se abrió la sesión, ua = navegador de esta petición.
+ * → 'emulacion' si parece el modo celular de F12 (la IP se revisa aparte), o null.
+ */
+export function devtoolsLike(tag = '', ua = '') {
+  const [browser, family] = String(tag).split('|');
+  const wasDesktopChromium = CHROMIUM.includes(browser) && ['windows', 'apple', 'android-linux', 'chromeos'].includes(family);
+  const wasMobile = ['apple', 'android-linux'].includes(family);
+  if (wasDesktopChromium && isMobileUA(ua)) return 'emulacion';          // computadora → "celular"
+  if (wasMobile && isDesktopChromiumUA(ua)) return 'emulacion';         // "celular" → computadora
+  return null;
+}

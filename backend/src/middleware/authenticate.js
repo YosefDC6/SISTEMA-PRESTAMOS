@@ -2,7 +2,7 @@ import pool from '../config/db.js';
 import { logSecurityEvent, onceEvery, ipOf } from '../utils/securityEvents.js';
 import { extractBearer, verifyStaffToken, tokenMatchesPassword } from '../utils/tokens.js';
 import { checkRequestDevice } from '../modules/devices/devices.service.js';
-import { browserTag, deviceNameFromUA, devicesEnabled } from '../utils/devices.js';
+import { browserTag, deviceNameFromUA, devicesEnabled, devtoolsLike } from '../utils/devices.js';
 import { staffNeedsHttps, httpsUrlFor } from '../utils/secure.js';
 
 /**
@@ -43,15 +43,22 @@ export const authenticate = async (req, res, next) => {
       return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
     const deviceError = await checkRequestDevice(req, decoded);
     if (deviceError) return res.status(401).json({ error: deviceError, code: 'DEVICE' });
-    // La sesión vale en el navegador donde se abrió. Si el navegador "se presenta"
-    // distinto (vista de celular, modo escritorio, actualización) pero es el mismo
-    // equipo autorizado (o la misma red), es la misma persona: se acepta sin alarma.
+    // La sesión vale en el navegador donde se abrió (como en Kozmok):
+    //  - actualizaciones del navegador: no cuentan (browserTag ignora la versión)
+    //  - modo celular de F12 en el mismo equipo autorizado o la misma red: se acepta y se anota (baja)
+    //  - cualquier otra cosa: sesión copiada → se rechaza y se anota (alta)
     if (decoded.ub && decoded.ub !== browserTag(req.headers['user-agent'])) {
-      const sameDevice = devicesEnabled() && decoded.dev;      // ya pasó la revisión del equipo
-      const sameNet = decoded.lip && decoded.lip === ipOf(req);
-      if (!sameDevice && !sameNet) {
+      const ua = req.headers['user-agent'] || '';
+      const sameDevice = devicesEnabled() && !!decoded.dev;      // ya pasó la revisión del equipo (cookie del equipo)
+      const sameNet = !!decoded.lip && decoded.lip === ipOf(req);
+      if ((sameDevice || sameNet) && devtoolsLike(decoded.ub, ua)) {
+        if (onceEvery(`emulacion:u${u.id}:${ipOf(req)}`, 30)) {
+          logSecurityEvent(req, { type: 'sesion_emulacion', severity: 'baja', userId: u.id,
+            detail: `La sesión de «${decoded.username}» cambió a ${deviceNameFromUA(ua)} en el mismo equipo: parece la vista de celular de las herramientas de desarrollador (F12). La sesión sigue.` });
+        }
+      } else {
         logSecurityEvent(req, { type: 'sesion_robada', severity: 'alta', userId: u.id,
-          detail: `Una sesión de «${decoded.username}» llegó desde otro navegador y otra red (${deviceNameFromUA(req.headers['user-agent'])}); se rechazó` });
+          detail: `Una sesión de «${decoded.username}» llegó desde otro navegador (${deviceNameFromUA(ua)}); se rechazó` });
         return res.status(401).json({ error: 'Por seguridad, vuelve a iniciar sesión en este equipo.' });
       }
     }

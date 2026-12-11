@@ -19,6 +19,7 @@ export const EVENT_LABELS = {
   limite_peticiones: 'Demasiadas peticiones',
   token_invalido: 'Sesión falsa o alterada',
   sesion_robada: 'Sesión copiada a otro equipo',
+  sesion_emulacion: 'Vista de celular en la computadora',
   equipo_no_autorizado: 'Equipo no autorizado',
 };
 

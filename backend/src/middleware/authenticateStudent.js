@@ -2,7 +2,7 @@ import pool from '../config/db.js';
 import { logSecurityEvent, onceEvery, ipOf } from '../utils/securityEvents.js';
 import { extractBearer, verifyStudentToken, tokenMatchesPassword } from '../utils/tokens.js';
 import { checkStudentSession, revokeStudentSessions, sessionFromSameNetwork } from '../modules/students/studentSessions.js';
-import { browserTag, deviceNameFromUA } from '../utils/devices.js';
+import { browserTag, deviceNameFromUA, devtoolsLike } from '../utils/devices.js';
 
 /**
  * Autenticación de estudiantes. Solo acepta tokens de estudiante,
@@ -34,15 +34,22 @@ export const authenticateStudent = async (req, res, next) => {
       return res.status(401).json({ error: 'La cuenta no está activa.' });
     if (!tokenMatchesPassword(decoded, s.password_hash))
       return res.status(401).json({ error: 'La contraseña cambió. Vuelve a iniciar sesión.' });
-    // La sesión vale en el navegador donde se abrió. Si el navegador "se presenta"
-    // distinto (vista de celular, modo escritorio, actualización) pero sigue siendo
-    // la misma red, es la misma persona: se acepta sin alarma. Solo se rechaza si
-    // cambian a la vez el navegador y la red: eso sí parece una sesión copiada.
+    // La sesión vale en el navegador donde se abrió (como en Kozmok):
+    //  - actualizaciones del navegador: no cuentan (browserTag ignora la versión)
+    //  - mismo navegador desde otra red (Wi-Fi ↔ datos): es la misma persona
+    //  - modo celular de F12 en la misma computadora y red: se acepta y se anota (baja)
+    //  - cualquier otra cosa: sesión copiada → se cierra y se anota (alta)
     if (decoded.ub && decoded.ub !== browserTag(req.headers['user-agent'])) {
+      const ua = req.headers['user-agent'] || '';
       const sameNet = decoded.sid && await sessionFromSameNetwork(req, decoded.sid);
-      if (!sameNet) {
+      if (sameNet && devtoolsLike(decoded.ub, ua)) {
+        if (onceEvery(`emulacion:s${decoded.sid}`, 30)) {
+          logSecurityEvent(req, { type: 'sesion_emulacion', severity: 'baja', studentId: s.id,
+            detail: `La sesión de «${decoded.control_number}» cambió a ${deviceNameFromUA(ua)} en la misma red: parece la vista de celular de las herramientas de desarrollador (F12). La sesión sigue.` });
+        }
+      } else {
         logSecurityEvent(req, { type: 'sesion_robada', severity: 'alta', studentId: s.id,
-          detail: `Una sesión de «${decoded.control_number}» llegó desde otro navegador y otra red (${deviceNameFromUA(req.headers['user-agent'])}); se rechazó` });
+          detail: `Una sesión de «${decoded.control_number}» llegó desde otro navegador (${deviceNameFromUA(ua)})${sameNet ? '' : ' y otra red'}; se cerró` });
         if (decoded.sid) await revokeStudentSessions(s.id, { id: decoded.sid });
         return res.status(401).json({ error: 'Por seguridad, vuelve a iniciar sesión en este dispositivo.' });
       }

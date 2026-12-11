@@ -213,3 +213,23 @@ test('sesión: cambiar la vista o la red es la misma persona; cambiar las dos a 
   assert.equal(await hit(IPH, '172.20.0.9'), 401, 'otro navegador y otra red');
   assert.equal(await hit(WIN, '10.0.0.5'), 401, 'la sesión copiada queda cerrada');
 });
+
+test('sesión: otro navegador en la misma red sí se rechaza (no es la vista de celular)', { skip }, async () => {
+  process.env.JWT_SECRET ||= 'secreto-de-prueba-para-las-sesiones-1234567890';
+  const { authenticateStudent } = await import('../src/middleware/authenticateStudent.js');
+  const { startStudentSession } = await import('../src/modules/students/studentSessions.js');
+  const IPH = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+  const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+  const FF = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0';
+  const st = (await pool.query(`SELECT * FROM students WHERE control_number = '99990077'`)).rows[0];
+  const hit = (token, ua, ip) => new Promise((resolve) => {
+    const res = { status: (c) => ({ json: () => resolve(c) }) };
+    authenticateStudent({ headers: { authorization: `Bearer ${token}`, 'user-agent': ua }, ip }, res, () => resolve(200));
+  });
+  // Sesión abierta en vista de celular (F12) y luego vista normal: misma persona
+  const t1 = await startStudentSession({ headers: { 'user-agent': IPH }, ip: '192.168.1.70' }, st, false);
+  assert.equal(await hit(t1, WIN, '192.168.1.70'), 200);
+  // Copiar la sesión a Firefox en la misma red: se rechaza
+  const t2 = await startStudentSession({ headers: { 'user-agent': WIN }, ip: '192.168.1.70' }, st, false);
+  assert.equal(await hit(t2, FF, '192.168.1.70'), 401);
+});
