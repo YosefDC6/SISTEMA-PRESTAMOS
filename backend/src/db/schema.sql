@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS students (
   reset_requested_at TIMESTAMP WITH TIME ZONE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   last_login TIMESTAMP WITH TIME ZONE,
+  email VARCHAR(255),                         -- para avisos de devolución (opcional)
+  email_notices BOOLEAN NOT NULL DEFAULT TRUE,
   CONSTRAINT students_status_check CHECK (status IN ('active', 'inactive', 'pending'))
 );
 
@@ -339,4 +341,14 @@ CREATE TABLE IF NOT EXISTS inventory_count_lines (
   updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
   PRIMARY KEY (count_id, item_id)
+);
+
+-- Avisos de devolución enviados por correo (uno por tipo y préstamo)
+CREATE TABLE IF NOT EXISTS loan_email_notices (
+  loan_id INTEGER NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
+  kind VARCHAR(20) NOT NULL CHECK (kind IN ('due_today', 'overdue')),
+  to_email VARCHAR(255),
+  sent_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  error TEXT,
+  PRIMARY KEY (loan_id, kind)
 );

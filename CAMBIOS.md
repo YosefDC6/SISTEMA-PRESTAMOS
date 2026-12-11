@@ -430,6 +430,18 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Restaurar: `psql -U postgres -d lab_inventory -f respaldo-auto-….sql` (si está cifrada, primero
   `npm run descifrar-respaldo -- archivo.sql.cifrado`).
 
+## Avisos de devolución por correo (opcional)
+
+- Si en `backend/.env` se configura un correo (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`), cada
+  préstamo de un alumno recibe **un correo la mañana del día que vence** (desde `MAIL_NOTICE_HOUR`, 8:00) y
+  **otro si se le pasa la fecha**. Nunca más de esos dos por préstamo, y nada de madrugada.
+- El alumno pone su correo (o apaga los avisos) en **Mi cuenta → Mi perfil**. Con `STUDENT_EMAIL_PATTERN`
+  (ej. `L{control}@toluca.tecnm.mx`) se usa el correo de la escuela de quien no puso uno.
+- **Usuarios → Avisos por correo** (admin): si está activo, cuántos se enviaron o fallaron, correo de prueba
+  y «Revisar avisos ahora». Si no está configurado, muestra cómo hacerlo.
+- Usa el paquete `nodemailer` (se instala solo con `npm start`; necesita Node 20 o más nuevo).
+  Migración `018_avisos_correo`.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

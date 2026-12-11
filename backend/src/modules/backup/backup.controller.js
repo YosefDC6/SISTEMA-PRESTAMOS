@@ -26,6 +26,7 @@ const TABLES = [
   'return_items',
   'inventory_counts',
   'inventory_count_lines',
+  'loan_email_notices',
   'form_materials',
   'staff_devices',
   'student_sessions',

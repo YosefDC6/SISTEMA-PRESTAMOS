@@ -2,7 +2,7 @@
 // iniciada" y los dispositivos donde tiene la sesión abierta.
 import { useCallback, useEffect, useState } from 'react';
 import {
-  User, KeyRound, MonitorSmartphone, Smartphone, Monitor, Eye, EyeOff, LogOut, Check,
+  User, KeyRound, MonitorSmartphone, Smartphone, Monitor, Eye, EyeOff, LogOut, Check, Mail,
 } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
@@ -70,6 +70,52 @@ function ProfileTab() {
         </div>
       )}
       <p className="sp-hint">Si algún dato está mal, pídele al personal del laboratorio que lo corrija.</p>
+      {me?.mail_enabled && <EmailNotices me={me} onSaved={(r) => setMe((m) => ({ ...m, ...r }))} />}
+    </div>
+  );
+}
+
+// Correo al que llegan los avisos de "hoy vence" y "ya venció"
+function EmailNotices({ me, onSaved }) {
+  const [email, setEmail] = useState(me.email || '');
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const save = async (next = {}) => {
+    setSaving(true); setMsg(null);
+    try {
+      const r = await studentsAPI.updateEmail(next.email ?? email, next.email_notices ?? me.email_notices);
+      onSaved(r); setEmail(r.email || '');
+      setMsg({ ok: next.email_notices === undefined ? 'Correo guardado.' : (r.email_notices ? 'Avisos activados.' : 'Avisos desactivados.') });
+    } catch (e) { setMsg({ error: e?.error || 'No se pudo guardar.' }); }
+    finally { setSaving(false); }
+  };
+  const changed = (email.trim().toLowerCase()) !== (me.email || '');
+  return (
+    <div className="sp-mail">
+      <label className="sp-switch">
+        <span>
+          <strong><Mail size={15} /> Avisos por correo</strong>
+          <small>Te escribimos el día que vence tu préstamo y si se te pasa la fecha.</small>
+        </span>
+        <input type="checkbox" checked={me.email_notices} disabled={saving} onChange={(e) => save({ email_notices: e.target.checked })} />
+        <i aria-hidden="true" />
+      </label>
+      {me.email_notices && (
+        <form className="sp-mail-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <input className="form-input" type="email" inputMode="email" autoComplete="email" placeholder="tu correo (opcional)"
+            value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Button type="submit" size="sm" loading={saving} disabled={!changed}>Guardar</Button>
+        </form>
+      )}
+      {me.email_notices && (
+        <p className="sp-hint">
+          {me.effective_email
+            ? <>Los avisos llegan a <strong>{me.effective_email}</strong>{!me.email ? ' (tu correo de la escuela)' : ''}.</>
+            : 'Escribe tu correo para recibir los avisos.'}
+        </p>
+      )}
+      {msg?.error && <div className="sp-msg error">{msg.error}</div>}
+      {msg?.ok && <div className="sp-msg ok"><Check size={15} /> {msg.ok}</div>}
     </div>
   );
 }

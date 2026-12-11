@@ -223,3 +223,10 @@
   cursor: pointer;
 }
 .sp-device-close:hover { background: rgba(239, 68, 68, 0.08); border-color: var(--color-error); }
+
+/* Avisos por correo */
+.sp-mail { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 10px; }
+.sp-mail .sp-switch strong { display: inline-flex; align-items: center; gap: 6px; }
+.sp-mail-form { display: flex; gap: 8px; }
+.sp-mail-form .form-input { flex: 1; min-width: 0; }
+.sp-mail .sp-hint { margin: 0; }

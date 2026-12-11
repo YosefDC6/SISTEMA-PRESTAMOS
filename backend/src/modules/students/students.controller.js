@@ -12,6 +12,7 @@ import { STUDENT_CATEGORIES } from './studentNotifications.js';
 import { lockedMinutes, registerFailure, clearFailures, lockedMessage, failDelay, MAX_FAILS } from '../../utils/loginGuard.js';
 import { logSecurityEvent } from '../../utils/securityEvents.js';
 import { scrubAuditValues } from '../../utils/scrub.js';
+import { mailConfig, emailFor, EMAIL_RE } from '../mail/mail.service.js';
 
 // Las cuentas nuevas quedan "pendientes" hasta que el personal las active desde
 // Usuarios → Estudiantes (así nadie se registra con el número de control de
@@ -122,13 +123,31 @@ export const getMe = async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT s.id, s.control_number, s.full_name, s.career, s.group_name, s.status, s.created_at, s.last_login,
+              s.email, s.email_notices,
               (SELECT COUNT(*)::int FROM loans l WHERE l.student_db_id = s.id AND ${overdueExpr('l')}) AS overdue_loans,
               (SELECT COUNT(*)::int FROM loans l WHERE l.student_db_id = s.id AND l.status IN ('active','partial')) AS open_loans
        FROM students s WHERE s.id = $1`,
       [req.user.id]
     );
     if (!result.rows.length) throw notFound('Estudiante no encontrado.');
-    res.json(result.rows[0]);
+    const cfg = mailConfig();
+    res.json({ ...result.rows[0], effective_email: emailFor(result.rows[0], cfg), mail_enabled: cfg.enabled });
+  } catch (err) { next(err); }
+};
+
+// ─── CORREO PARA AVISOS ─────────────────────────────────────────────
+export const updateMyEmail = async (req, res, next) => {
+  try {
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    if (email && (email.length > 255 || !EMAIL_RE.test(email))) throw badRequest('Ese correo no parece válido.');
+    const notices = req.body?.email_notices === undefined ? null : !!req.body.email_notices;
+    const r = await pool.query(
+      `UPDATE students SET email = $2, email_notices = COALESCE($3, email_notices)
+        WHERE id = $1 RETURNING email, email_notices`,
+      [req.user.id, email || null, notices]);
+    if (!r.rows.length) throw notFound('Estudiante no encontrado.');
+    const cfg = mailConfig();
+    res.json({ ...r.rows[0], effective_email: emailFor({ ...r.rows[0], control_number: req.user.control_number }, cfg), mail_enabled: cfg.enabled });
   } catch (err) { next(err); }
 };
 

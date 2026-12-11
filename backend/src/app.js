@@ -39,6 +39,8 @@ import { authenticate } from './middleware/authenticate.js';
 import { authorize } from './middleware/authorize.js';
 import { startNotifications } from './modules/notifications/notifications.service.js';
 import { startAutoBackup } from './modules/backup/autoBackup.service.js';
+import { startMailNotices } from './modules/mail/mail.service.js';
+import mailRoutes from './modules/mail/mail.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -178,6 +180,7 @@ app.use('/api/users', usersRoutes);
 app.use('/api/categories', categoriesRoutes);
 app.use('/api/items', inventoryRoutes);
 app.use('/api/counts', countsRoutes);
+app.use('/api/mail', mailRoutes);
 app.use('/api/loans', loansRoutes);
 app.use('/api/returns', returnsRoutes);
 app.use('/api/audit', auditRoutes);
@@ -347,6 +350,7 @@ async function start() {
     // Revisión periódica de avisos para la campana del panel
     startNotifications();
     startAutoBackup();
+    startMailNotices();
     console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
     if (!HAY_FRONTEND) console.log('⚠️  No se encontró frontend/dist: usa "npm start" desde la carpeta principal para compilar la página.');
     if (ABIERTO_A_RED) {

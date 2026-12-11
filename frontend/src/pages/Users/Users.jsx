@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Plus, Edit2, Users, UserX, UserCheck, KeyRound, GraduationCap, ClipboardList, MonitorSmartphone, Trash2 } from 'lucide-react';
+import { Plus, Edit2, Users, UserX, UserCheck, KeyRound, GraduationCap, ClipboardList, MonitorSmartphone, Trash2, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usersAPI } from '../../api/users';
 import { studentsAPI } from '../../api/students';
+import MailTab from './MailTab';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -341,7 +342,15 @@ export default function UsersPage() {
             {pendingDevices > 0 && <Badge value="pending" style={{ marginLeft: 6 }}>{pendingDevices} por aprobar</Badge>}
           </button>
         )}
+        {isAdmin && (
+          <button className={`users-tab${tab === 'mail' ? ' active' : ''}`} onClick={() => setTab('mail')}>
+            <Mail size={15} />
+            Avisos por correo
+          </button>
+        )}
       </div>
+
+      {tab === 'mail' && isAdmin && <MailTab />}
 
       {tab === 'devices' && isAdmin && (
         <DevicesTab data={devices} loading={devicesLoading} reload={loadDevices} />

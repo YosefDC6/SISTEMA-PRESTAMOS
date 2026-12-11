@@ -24,6 +24,8 @@ export const studentsAPI = {
     unwrap(axios.get('/api/students/me', { headers: { Authorization: `Bearer ${token}` } })),
   // Material sin devolver (con fecha límite)
   myLoans: () => client.get('/students/me/loans').then(r => r.data),
+  // Correo para avisos de devolución
+  updateEmail: (email, email_notices) => client.patch('/students/me/email', { email, email_notices }).then(r => r.data),
   changePassword: (currentPassword, newPassword) =>
     client.post('/students/change-password', { currentPassword, newPassword }).then(r => r.data),
   // "Mantener la sesión iniciada" desde el perfil → { token, remember }

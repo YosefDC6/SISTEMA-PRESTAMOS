@@ -3,7 +3,7 @@ import {
   register, loginStudent, getMe, changePassword, refreshStudent, myLoans,
   listStudents, getStudent, toggleStudentStatus,
   requestResetPassword, resetStudentPassword,
-  mySessions, closeMySessions, logoutStudent, deleteStudent, myNotifications, readMyNotifications,
+  mySessions, closeMySessions, logoutStudent, deleteStudent, myNotifications, readMyNotifications, updateMyEmail,
 } from './students.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authenticateStudent } from '../../middleware/authenticateStudent.js';
@@ -21,6 +21,7 @@ router.post('/request-reset', requestResetPassword);
 router.get('/me', authenticateStudent, getMe);
 router.get('/me/loans', authenticateStudent, myLoans);
 router.post('/change-password', authenticateStudent, changePassword);
+router.patch('/me/email', authenticateStudent, updateMyEmail);
 router.post('/refresh', authenticateStudent, refreshStudent);
 router.post('/logout', authenticateStudent, logoutStudent);
 router.get('/me/sessions', authenticateStudent, mySessions);

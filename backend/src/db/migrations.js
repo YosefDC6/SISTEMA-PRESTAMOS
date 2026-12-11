@@ -449,4 +449,19 @@ export const migrations = [
       );
     `,
   },
+  {
+    id: '018_avisos_correo',
+    sql: `
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS email VARCHAR(255);
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS email_notices BOOLEAN NOT NULL DEFAULT TRUE;
+      CREATE TABLE IF NOT EXISTS loan_email_notices (
+        loan_id INTEGER NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
+        kind VARCHAR(20) NOT NULL CHECK (kind IN ('due_today', 'overdue')),
+        to_email VARCHAR(255),
+        sent_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        error TEXT,
+        PRIMARY KEY (loan_id, kind)
+      );
+    `,
+  },
 ];
