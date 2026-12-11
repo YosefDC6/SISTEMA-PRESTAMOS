@@ -251,7 +251,7 @@ function percentile(values, p) {
  * band: [desde, hasta] fracción de la altura que se cuenta (ignora trazos
  * del renglón vecino que se salen hacia esta casilla).
  */
-export function inkRatio(gray, box, inset = 2, band = [0, 1]) {
+export function inkRatio(gray, box, inset = 2, band = [0, 1], anyLine = false) {
   const x0 = Math.max(0, Math.round(box.x0 + inset)), x1 = Math.min(gray.width - 1, Math.round(box.x1 - inset));
   const y0 = Math.max(0, Math.round(box.y0 + inset)), y1 = Math.min(gray.height - 1, Math.round(box.y1 - inset));
   const w = x1 - x0 + 1, h = y1 - y0 + 1;
@@ -265,10 +265,30 @@ export function inkRatio(gray, box, inset = 2, band = [0, 1]) {
   for (let i = 0; i < vals.length; i++) dark[i] = vals[i] < thr ? 1 : 0;
   const skipRow = new Uint8Array(h), skipCol = new Uint8Array(w);
   const edgeY = Math.max(2, Math.round(h * 0.3)), edgeX = Math.max(2, Math.round(w * 0.12));
+  const rowSum = new Uint32Array(h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) rowSum[y] += dark[y * w + x];
   for (let y = 0; y < h; y++) {
-    if (y >= edgeY && y < h - edgeY) continue;
-    let s = 0; for (let x = 0; x < w; x++) s += dark[y * w + x];
-    if (s > w * 0.3) for (let d = -1; d <= 1; d++) if (y + d >= 0 && y + d < h) skipRow[y + d] = 1;
+    const nearEdge = y < edgeY || y >= h - edgeY;
+    if (nearEdge && rowSum[y] > w * 0.3) {
+      for (let d = -1; d <= 1; d++) if (y + d >= 0 && y + d < h) skipRow[y + d] = 1;
+      continue;
+    }
+    if (!anyLine) continue;
+    // Línea impresa que cruza a la mitad (p. ej. la de arriba de «Firma»). En la
+    // foto puede salir tenue, entrecortada e inclinada: se miran 5 renglones
+    // juntos, y solo cuenta si arriba y abajo casi no hay tinta (la letra a mano
+    // ocupa varios renglones de alto; una línea, no).
+    let cover = 0;
+    for (let x = 0; x < w; x++) {
+      let hit = 0;
+      for (let d = -2; d <= 2 && !hit; d++) if (y + d >= 0 && y + d < h) hit = dark[(y + d) * w + x];
+      cover += hit;
+    }
+    if (cover < w * 0.4) continue;
+    let around = 0;
+    for (const d of [-5, -4, 4, 5]) if (y + d >= 0 && y + d < h) around = Math.max(around, rowSum[y + d]);
+    if (around > w * 0.12) continue;
+    for (let d = -2; d <= 2; d++) if (y + d >= 0 && y + d < h) skipRow[y + d] = 1;
   }
   for (let x = 0; x < w; x++) {
     if (x >= edgeX && x < w - edgeX) continue;
@@ -290,6 +310,9 @@ export function inkRatio(gray, box, inset = 2, band = [0, 1]) {
 // Umbrales (fracción de pixeles con tinta)
 const CELL_INK = 0.013;
 const FIELD_INK = 0.012;
+// «Otro(s)»: renglones anchos sin casillas, donde un pedazo de la línea impresa
+// (inclinada en la foto) deja ~0.016; un número o palabra a mano deja 0.03 o más.
+const OTHER_INK = 0.022;
 
 /**
  * Analiza una imagen ya enderezada.
@@ -330,8 +353,8 @@ export function analyze(gray, mode, scale) {
     for (const r of OTHER_ROWS) for (let col = 0; col < 2; col++) {
       const nameBox = box(TABLE_X[col * 2], TABLE_X[col * 2 + 1], TABLE_Y[r], TABLE_Y[r + 1]);
       const qtyBox = box(TABLE_X[col * 2 + 1], TABLE_X[col * 2 + 2], TABLE_Y[r], TABLE_Y[r + 1]);
-      const ink = Math.max(inkRatio(gray, nameBox, 2, [0.25, 0.9]), inkRatio(gray, qtyBox, 2, [0.25, 0.9]));
-      others.push({ box: box(TABLE_X[col * 2], TABLE_X[col * 2 + 2], TABLE_Y[r], TABLE_Y[r + 1]), ink, filled: ink > CELL_INK });
+      const ink = Math.max(inkRatio(gray, nameBox, 2, [0.2, 0.8], true), inkRatio(gray, qtyBox, 2, [0.2, 0.8], true));
+      others.push({ box: box(TABLE_X[col * 2], TABLE_X[col * 2 + 2], TABLE_Y[r], TABLE_Y[r + 1]), ink, filled: ink > OTHER_INK });
     }
     const fields = {};
     for (const [k, f] of Object.entries(FIELDS)) {

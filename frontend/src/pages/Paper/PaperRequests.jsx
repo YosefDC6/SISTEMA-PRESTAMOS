@@ -234,7 +234,7 @@ function SlipCard({ entry, mode, materials, items, onChange, onSave, onDiscard }
               <div className="paper-inline">
                 <input className="form-input" value={form.student_id} disabled={disabled} inputMode="numeric"
                   onChange={(e) => set({ student_id: e.target.value, student_match: null })} onBlur={lookup}
-                  placeholder="Se llena al elegir el nombre" />
+                  placeholder="Elige el nombre" />
                 <button type="button" className="inv-action-btn" title="Buscar estudiante" onClick={lookup}><Search size={15} /></button>
               </div>
               {form.student_match && (

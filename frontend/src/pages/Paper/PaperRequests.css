@@ -61,6 +61,10 @@
 
 .paper-items { display: flex; flex-direction: column; gap: 8px; }
 .paper-items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 10px; }
+/* Igual que en la hoja: los 5 de la izquierda en una columna y los 5 de la derecha en otra */
+@media (min-width: 520px) {
+  .paper-items-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; }
+}
 .paper-item { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; border-radius: 8px; border: 1px solid var(--color-border-light); min-width: 0; }
 .paper-item--flag { border-color: #e67e22; background: rgba(230, 126, 34, 0.08); }
 .paper-item--bad { border-color: var(--color-out-of-service); }
