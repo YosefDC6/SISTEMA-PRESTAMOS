@@ -1,7 +1,6 @@
 // Etiquetas con código de barras Code 39 para los artículos del inventario.
 // Code 39 lo leen prácticamente todos los lectores USB (funcionan como teclado),
 // así que basta con escanear en el buscador de "Nuevo préstamo".
-import { jsPDF } from 'jspdf';
 
 // Cada carácter: 9 elementos alternando barra/espacio (n = angosto, w = ancho).
 export const CODE39 = {
@@ -54,7 +53,9 @@ function drawBarcode(doc, text, x, y, maxWidth, height) {
  * Genera un PDF tamaño carta con etiquetas (3 columnas × 10 filas).
  * items: [{ code, name }]. Se puede repetir un artículo para varias etiquetas.
  */
-export function labelsPdf(items, title = 'Laboratorio de Redes') {
+export async function labelsPdf(items, title = 'Laboratorio de Redes') {
+  // La librería de PDF se baja solo cuando se usa
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'letter' });
   const cols = 3, rows = 10;
   const marginX = 6, marginY = 12;

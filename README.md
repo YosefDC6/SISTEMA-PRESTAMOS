@@ -7,7 +7,7 @@ Los cambios respecto a la versión anterior están en `CAMBIOS.md`.
 
 ## Requisitos
 
-- Node.js 18.11 o más reciente (`node -v`)
+- Node.js 20 o más reciente (`node -v`; si tienes una versión vieja, `npm start` te avisa)
 - PostgreSQL encendido, con la base que ya usabas (o una nueva)
 
 ## Arranque (un solo comando)
@@ -253,7 +253,7 @@ Para trabajar en el diseño con recarga instantánea sigue sirviendo el modo de 
   escucha en el puerto 80 para eso. Si la consola dice que no pudo abrir el puerto 80, otro programa lo
   usa (por ejemplo IIS o Skype): ciérralo o usa el QR, que siempre funciona.
 - **`prestamos.local` no abre, pero la IP sí**: corre `npm run firewall` como administrador. Si sigue igual, la red bloquea mDNS: usa la IP o un nombre en el DNS (ver *Dirección fija*).
-- **`npm install` falla en `bcrypt`**: en Windows instala las "Herramientas de compilación de C++" o cambia a Node 20 LTS.
+- **`npm install` falla en `bcrypt`**: actualiza Node a la versión LTS más reciente (trae el módulo ya compilado).
 
 ## Solicitudes en papel
 

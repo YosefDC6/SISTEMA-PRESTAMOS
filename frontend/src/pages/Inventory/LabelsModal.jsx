@@ -17,13 +17,17 @@ export default function LabelsModal({ items, onClose }) {
   const invalid = items.filter(i => !canEncode(i.code));
   const total = valid.reduce((a, i) => a + (copies[i.id] || 0), 0);
 
-  const generate = () => {
+  const generate = async () => {
     setError('');
     const list = [];
     for (const it of valid) for (let k = 0; k < (copies[it.id] || 0); k++) list.push({ code: it.code, name: it.name });
     if (!list.length) return setError('Indica al menos una etiqueta.');
-    const { doc } = labelsPdf(list);
-    doc.save(`etiquetas_${new Date().toISOString().slice(0, 10)}.pdf`);
+    try {
+      const { doc } = await labelsPdf(list);
+      doc.save(`etiquetas_${new Date().toISOString().slice(0, 10)}.pdf`);
+    } catch {
+      setError('No se pudo generar el PDF. Revisa la conexión con el servidor e inténtalo otra vez.');
+    }
   };
 
   return (

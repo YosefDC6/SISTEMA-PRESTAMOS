@@ -21,8 +21,19 @@ const ES_WINDOWS = process.platform === 'win32';
 const paso = (msg) => console.log(`\n▶ ${msg}`);
 const fallar = (msg) => { console.error(`\n❌ ${msg}`); process.exit(1); };
 
+// Node 20 o más nuevo (lo piden nodemailer, react-router y vite)
+const NODE_MAYOR = parseInt(process.versions.node.split('.')[0], 10);
+if (NODE_MAYOR < 20) {
+  fallar(`Este sistema necesita Node 20 o más nuevo y tienes Node ${process.versions.node}.\n` +
+    '   Descarga la versión LTS de https://nodejs.org, instálala encima y vuelve a correr "npm start".');
+}
+
 function npm(args, cwd) {
-  const r = spawnSync('npm', args, { cwd, stdio: 'inherit', shell: ES_WINDOWS });
+  // En Windows npm es un .cmd y necesita la consola; se pasa como un solo comando
+  // (los argumentos son fijos de este archivo) para evitar el aviso DEP0190 de Node.
+  const r = ES_WINDOWS
+    ? spawnSync(['npm', ...args].join(' '), { cwd, stdio: 'inherit', shell: true })
+    : spawnSync('npm', args, { cwd, stdio: 'inherit' });
   if (r.status !== 0) fallar(`Falló "npm ${args.join(' ')}" en ${path.relative(RAIZ, cwd) || '.'}.`);
 }
 

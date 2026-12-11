@@ -19,6 +19,6 @@
     "revisar-seguridad": "npm audit --prefix backend --omit=dev && npm audit --prefix frontend --omit=dev"
   },
   "engines": {
-    "node": ">=18.11"
+    "node": ">=20"
   }
 }

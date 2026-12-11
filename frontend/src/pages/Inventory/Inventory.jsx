@@ -4,8 +4,6 @@ import { Plus, Search, Edit2, Trash2, ToggleLeft, Package, Download, Tag, Wrench
 import { inventoryAPI } from '../../api/inventory';
 import { categoriesAPI } from '../../api/categories';
 import { useAuth } from '../../context/AuthContext';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -86,6 +84,8 @@ export default function Inventory() {
     try {
       const allItems = await inventoryAPI.list();
       const sortedAllItems = [...allItems].sort((a, b) => a.name.localeCompare(b.name));
+      // La librería de PDF se baja solo cuando se usa (pesa ~350 KB)
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
       const burgundyColor = [74, 20, 38];

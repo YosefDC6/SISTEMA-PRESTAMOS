@@ -450,6 +450,20 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - «Cada sección» se arma con las mismas ayudas de **¿Cómo se usa?** (`utils/sectionHelp.js`): si cambias una
   pantalla y su ayuda, el manual se actualiza solo.
 
+## Mantenimiento técnico (diciembre)
+
+- **Node 20 o más nuevo** es obligatorio ahora. Si el equipo tiene uno más viejo, `npm start` lo dice y no
+  arranca: instala la versión LTS de nodejs.org encima.
+- **0 vulnerabilidades** en `npm audit` (backend y frontend): bcrypt 6, react-router 7, vite 6 y nodemailer 10.
+  Las contraseñas guardadas siguen funcionando igual.
+- Se quitó el aviso `DEP0190` que salía al arrancar en Windows.
+- La página carga más rápido: la librería de PDF (~400 KB) solo se baja al generar un PDF, y React va en un
+  archivo aparte que el navegador guarda entre actualizaciones (el archivo principal bajó de 1.1 MB a 0.5 MB).
+- Pruebas nuevas con base de datos real: esquema y migraciones (que cada una se pueda volver a correr),
+  importador de Excel y conteo físico. Necesitan PostgreSQL:
+  `TEST_PG_URL=postgres://postgres:CLAVE@localhost:5432/postgres npm test` (crean y borran una base temporal).
+  Sin esa variable, `npm test` corre solo las pruebas que no necesitan base.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final
