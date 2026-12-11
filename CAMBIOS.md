@@ -442,6 +442,14 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Usa el paquete `nodemailer` (se instala solo con `npm start`; necesita Node 20 o más nuevo).
   Migración `018_avisos_correo`.
 
+## Manual para nuevas generaciones
+
+- Nueva sección **Consultas → Manual** (para todo el personal): primer día, encender y apagar, qué hacer en
+  el turno, cada sección, fin de semestre, problemas comunes y cómo actualizar.
+- **Imprimir o guardar PDF** saca una versión limpia en hoja carta (sin menú).
+- «Cada sección» se arma con las mismas ayudas de **¿Cómo se usa?** (`utils/sectionHelp.js`): si cambias una
+  pantalla y su ayuda, el manual se actualiza solo.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

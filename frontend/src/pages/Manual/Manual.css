@@ -1,0 +1,67 @@
+/* Manual del laboratorio: lectura cómoda en pantalla y en papel */
+.manual-page { max-width: 880px; page: manual; }
+.man-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.man-head .btn { display: inline-flex; align-items: center; gap: 8px; }
+.man-toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.man-toc a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; font-size: 13.5px;
+  border: 1px solid var(--color-border); color: var(--color-text); text-decoration: none; background: var(--color-surface, #fff); }
+.man-toc a:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+.man-chapter { margin-bottom: 40px; scroll-margin-top: 16px; line-height: 1.6; }
+.man-chapter p { margin: 0 0 12px; max-width: 72ch; }
+.man-h2 { display: flex; align-items: center; gap: 10px; font-size: 1.35rem; margin: 0 0 14px; padding-bottom: 10px;
+  border-bottom: 2px solid color-mix(in srgb, var(--color-primary) 22%, transparent); }
+.man-h2 svg { color: var(--color-primary); }
+.man-steps { margin: 0 0 14px; padding-left: 22px; }
+.man-steps li { margin: 6px 0; padding-left: 4px; }
+.man-cmd { font-size: 0.88em; padding: 1px 6px; border-radius: 6px; background: var(--color-bg-subtle, rgba(0,0,0,.05));
+  border: 1px solid var(--color-border); white-space: nowrap; }
+.man-note { display: block; padding: 10px 14px; border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent, #c9a227) 12%, transparent); font-size: 14px; }
+.man-note svg { vertical-align: -3px; margin-right: 6px; }
+
+.man-two, .man-three { display: grid; gap: 12px; margin: 4px 0 16px; }
+.man-two { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.man-three { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.man-box { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface, #fff); }
+.man-box h3 { margin: 0 0 6px; font-size: 1rem; }
+.man-box p { margin: 0; font-size: 14px; }
+.man-box ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.man-box li { margin: 5px 0; }
+
+.man-group { margin-top: 18px; }
+.man-group-title { font-size: 0.95rem; color: var(--color-text-muted); margin: 0 0 8px; }
+.man-section { padding: 14px 0; border-top: 1px solid var(--color-border); break-inside: avoid; }
+.man-section h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 1.02rem; }
+.man-section h4 svg { color: var(--color-primary); }
+.man-section h4 a { color: inherit; text-decoration: none; }
+.man-section h4 a:hover { text-decoration: underline; }
+.man-section ol { margin: 6px 0; padding-left: 22px; font-size: 14.5px; }
+.man-section li { margin: 4px 0; }
+.man-tips { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--color-text-muted); }
+.man-tag { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 4px;
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent); color: var(--color-primary); }
+
+.man-faq { margin: 0; }
+.man-faq dt { font-weight: 650; margin-top: 14px; }
+.man-faq dd { margin: 4px 0 0; color: var(--color-text-muted); max-width: 72ch; }
+
+/* ── Papel ─────────────────────────────────────────────────── */
+@page manual { size: letter; margin: 0.6in 0.65in; }
+@media print {
+  body:has(.manual-page) .sidebar,
+  body:has(.manual-page) .man-noprint,
+  body:has(.manual-page) .man-toc,
+  body:has(.manual-page) .guide-fab,
+  body:has(.manual-page) .notification-bell { display: none !important; }
+  body:has(.manual-page) .page-wrapper { margin: 0 !important; padding: 0 !important; }
+  body:has(.manual-page) .page-content { padding: 0 !important; max-width: none !important; }
+  body:has(.manual-page), body:has(.manual-page) .page-wrapper { background: #fff !important; }
+  .manual-page { max-width: none; color: #111; font-size: 11pt; }
+  .manual-page a { color: inherit; text-decoration: none; }
+  .man-chapter { margin-bottom: 22pt; }
+  #secciones, #problemas { break-before: page; }
+  .man-box, .man-note, .man-steps li, .man-faq dd { break-inside: avoid; }
+  .man-box, .man-note, .man-cmd { background: #fff !important; }
+  .man-h2, .man-box h3 { break-after: avoid; }
+}

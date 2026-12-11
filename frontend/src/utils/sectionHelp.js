@@ -84,6 +84,14 @@ export const SECTION_HELP = {
     ],
     tips: ['"Debería haber" no incluye lo prestado: solo lo que tiene que estar en el laboratorio.', 'Solo puede haber un conteo abierto a la vez; varias personas pueden contar al mismo tiempo.'],
   },
+  '/manual': {
+    menu: 'Guía completa para quien entra al servicio social (se puede imprimir)',
+    what: 'Todo lo necesario para usar y cuidar el sistema: arranque, el turno, cada sección y qué hacer si algo falla.',
+    steps: [
+      'Léelo completo en tu primer día.',
+      'Dale "Imprimir o guardar PDF" para tener una copia en papel junto al servidor.',
+    ],
+  },
   '/reports': {
     menu: 'Descargar información para Excel y reportes bimestrales',
     what: 'Aquí sacas las cifras del laboratorio sin contar a mano: para tu reporte bimestral o para revisar a detalle en Excel.',

@@ -157,7 +157,7 @@
 @media print {
   @page { size: letter portrait; margin: 0; }
   html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
-  body > *:not(.qr-print-area) { display: none !important; }
+  body:has(> .qr-print-area) > *:not(.qr-print-area) { display: none !important; }
   .qr-print-area { display: block; }
   .qr-print-area .qr-poster {
     box-sizing: border-box;
