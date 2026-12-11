@@ -355,6 +355,13 @@ Los archivos de este paquete reemplazan a los del proyecto en las mismas rutas
 - Celular: tablas con desplazamiento, filtros apilados, cifras de Inicio en dos columnas y logo completo.
 - Sin mayúsculas ni azules sueltos en el resto de pantallas; etiquetas de rol y PDF del inventario en vino y oro.
 
+## Mejor uso del espacio
+
+- Mi perfil en dos columnas (foto y nombre a la izquierda, datos a la derecha; contraseñas nueva y de confirmación
+  lado a lado). Nuevo usuario en dos columnas con el rol como dos opciones.
+- Las páginas usan todo el ancho en pantallas grandes (sin tope de 1480 px); Copia de seguridad ya no queda
+  centrada y angosta; las tarjetas de Reportes se estiran para llenar el renglón.
+
 ## Mantenimiento
 
 - Migraciones versionadas en `src/db/migrations.js`. Para un cambio nuevo: agrega una migración al final

@@ -54,7 +54,7 @@
 .rp-main strong { font-size: 1rem; }
 .rp-main p { margin: 4px 0 0; font-size: 0.86rem; color: var(--color-text-muted); }
 
-.rp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.rp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .rp-card {
   display: flex; flex-direction: column; gap: 12px;
   padding: 16px;

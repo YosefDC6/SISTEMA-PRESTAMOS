@@ -49,28 +49,34 @@ function UserModal({ open, onClose, onSaved, user }) {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={user ? 'Editar usuario' : 'Nuevo usuario'}
+    <Modal open={open} onClose={onClose} title={user ? 'Editar usuario' : 'Nuevo usuario'} size="lg"
       footer={<>
         <Button variant="secondary" onClick={onClose}>Cancelar</Button>
         <Button form="user-form" type="submit" loading={loading}>{user ? 'Guardar' : 'Crear'}</Button>
       </>}>
       <form id="user-form" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="grid-2">
         <div className="form-group"><label className="form-label">Nombre completo *</label>
           <input className="form-input" autoComplete="off" value={form.full_name} onChange={e => set('full_name', e.target.value)} required placeholder="Nombre Apellido" /></div>
         <div className="form-group"><label className="form-label">Usuario *</label>
           <input className="form-input" autoComplete="off" value={form.username} onChange={e => set('username', e.target.value)} required placeholder="nombre_usuario" />
           <span className="form-hint">Con esto inicia sesión, por ejemplo <code>juan.perez</code>. Mejor sin espacios ni acentos.</span></div>
+        </div>
         {!user && (
           <div className="form-group"><label className="form-label">Contraseña *</label>
             <input className="form-input" type="password" autoComplete="new-password" value={form.password} onChange={e => set('password', e.target.value)} required placeholder="Contraseña" />
             <PasswordRules value={form.password} /></div>
         )}
-        <div className="form-group"><label className="form-label">Rol *</label>
-          <select className="form-input form-select" value={form.role} onChange={e => set('role', e.target.value)}>
-            <option value="aux">Auxiliar</option>
-            <option value="admin">Administrador</option>
-          </select>
-          <span className="form-hint"><strong>Auxiliar:</strong> presta, recibe devoluciones, atiende pedidos y consulta el inventario y los reportes. <strong>Administrador:</strong> además agrega o cambia el inventario y administra cuentas, categorías, historial, QR y respaldos.</span>
+        <div className="form-group"><span className="form-label">Rol *</span>
+          <div className="item-lend-choice" role="radiogroup" aria-label="Rol">
+            {[['aux', 'Auxiliar', 'Presta, recibe devoluciones, atiende pedidos y consulta inventario y reportes'],
+              ['admin', 'Administrador', 'Además cambia el inventario y administra cuentas, categorías, QR y respaldos']].map(([v, t, d]) => (
+              <button key={v} type="button" role="radio" aria-checked={form.role === v}
+                className={`item-lend-opt${form.role === v ? ' on' : ''}`} onClick={() => set('role', v)}>
+                <span><strong>{t}</strong><small>{d}</small></span>
+              </button>
+            ))}
+          </div>
         </div>
         {error && <div className="error-text">{error}</div>}
       </form>

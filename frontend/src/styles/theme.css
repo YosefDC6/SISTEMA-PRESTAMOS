@@ -249,3 +249,32 @@ code, .inv-code, kbd { font-family: var(--font-code); }
 @media (max-width: 768px) { .sidebar-logo { max-width: 190px !important; } }
 @media (max-width: 768px) { .sidebar-logo-text { font-size: 0.84rem; } .sidebar-logo { max-width: 200px !important; } }
 @media (max-width: 420px) { .sidebar-footer .sidebar-user-info { display: none; } }
+
+/* ── Mi perfil: tarjeta a la izquierda, datos a la derecha ────────── */
+.profile-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; align-items: start; }
+.profile-card {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 22px 16px; border-radius: var(--radius-lg);
+  background: var(--color-surface-alt); border: 1px solid var(--color-border);
+}
+.profile-card .profile-avatar-wrapper { margin-bottom: 8px; }
+.profile-card .profile-avatar-img, .profile-card .profile-avatar-initials { width: 104px !important; height: 104px !important; font-size: 2rem; }
+.profile-card-name { font-family: var(--font-display); font-weight: 600; font-size: 1rem; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.profile-card-role { font-size: 0.82rem; color: var(--color-text-muted); }
+.profile-card .profile-avatar-actions { flex-direction: row; justify-content: center; gap: 14px; margin-top: 8px; }
+.profile-card .profile-hint { font-size: 0.74rem; }
+.profile-fields { display: flex; flex-direction: column; gap: 16px; }
+.profile-tabs { margin-bottom: 20px; }
+.profile-pwd-pair { align-items: start; }
+@media (max-width: 680px) {
+  .profile-layout { grid-template-columns: 1fr; }
+}
+
+/* ── Pantallas anchas: el contenido usa todo el ancho ─────────────── */
+.page-content { max-width: none; }
+@media (min-width: 1600px) {
+  .page-content { padding-left: 40px; padding-right: 40px; }
+  .loan-card-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+}
+.profile-admin-hint { background: var(--color-primary-bg) !important; border-color: var(--color-primary-light) !important; color: var(--color-text) !important; }
+.profile-admin-hint svg { color: var(--color-primary) !important; }

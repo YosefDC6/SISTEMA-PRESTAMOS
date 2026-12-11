@@ -141,7 +141,7 @@ export default function ProfileModal({ open, onClose }) {
   const initials = user?.full_name?.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
 
   return (
-    <Modal open={open} onClose={onClose} title="Mi Perfil" size="md">
+    <Modal open={open} onClose={onClose} title="Mi perfil" size="lg">
       {/* Tabs */}
       <div className="profile-tabs">
         {TABS.map(({ id, label, icon: Icon }) => (
@@ -160,8 +160,9 @@ export default function ProfileModal({ open, onClose }) {
       {/* TAB: PERFIL */}
       {activeTab === 'profile' && (
         <form onSubmit={handleSaveProfile} className="profile-form">
-          {/* Avatar */}
-          <div className="profile-avatar-section">
+          <div className="profile-layout">
+          {/* Tarjeta con la foto y quién es */}
+          <aside className="profile-card">
             <div className="profile-avatar-wrapper">
               {avatarPreview
                 ? <img src={avatarPreview} alt="Avatar" className="profile-avatar-img" />
@@ -183,19 +184,22 @@ export default function ProfileModal({ open, onClose }) {
               style={{ display: 'none' }}
               onChange={handleFileChange}
             />
+            <strong className="profile-card-name">{fullName || user?.full_name}</strong>
+            <span className="profile-card-role">{user?.role === 'admin' ? 'Administrador' : 'Auxiliar'} · {user?.username}</span>
             <div className="profile-avatar-actions">
               <button type="button" className="profile-link-btn" onClick={() => fileInputRef.current?.click()}>
                 Cambiar foto
               </button>
               {avatarPreview && (
                 <button type="button" className="profile-link-btn danger" onClick={removeAvatar}>
-                  Eliminar foto
+                  Quitar foto
                 </button>
               )}
-              <span className="profile-hint">JPG, PNG, GIF · Máx 512 KB</span>
             </div>
-          </div>
+            <span className="profile-hint">JPG, PNG o GIF, hasta 512 KB</span>
+          </aside>
 
+          <div className="profile-fields">
           <div className="form-group">
             <label className="form-label">Nombre completo</label>
             <input
@@ -207,15 +211,17 @@ export default function ProfileModal({ open, onClose }) {
             />
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Usuario</label>
-            <input className="form-input" value={user?.username || ''} disabled />
+          <div className="grid-2">
+            <div className="form-group">
+              <label className="form-label">Usuario</label>
+              <input className="form-input" value={user?.username || ''} disabled />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Rol</label>
+              <input className="form-input" value={user?.role === 'admin' ? 'Administrador' : 'Auxiliar'} disabled />
+            </div>
           </div>
-
-          <div className="form-group">
-            <label className="form-label">Rol</label>
-            <input className="form-input" value={user?.role === 'admin' ? 'Administrador' : 'Auxiliar'} disabled />
-          </div>
+          <p className="form-hint">El usuario y el rol solo los cambia un administrador desde Usuarios.</p>
 
           {profileError && <div className="error-text">{profileError}</div>}
           {profileSuccess && (
@@ -223,6 +229,8 @@ export default function ProfileModal({ open, onClose }) {
               <CheckCircle size={15} /> Perfil actualizado correctamente
             </div>
           )}
+          </div>
+          </div>
 
           <div className="profile-footer">
             <Button variant="secondary" type="button" onClick={onClose}>Cancelar</Button>
@@ -261,6 +269,7 @@ export default function ProfileModal({ open, onClose }) {
             </div>
           </div>
 
+          <div className="grid-2 profile-pwd-pair">
           <div className="form-group">
             <label className="form-label">Nueva contraseña</label>
             <div className="profile-pwd-input">
@@ -306,6 +315,8 @@ export default function ProfileModal({ open, onClose }) {
             {confirmPwd && newPwd && confirmPwd !== newPwd && (
               <div className="error-text">Las contraseñas no coinciden</div>
             )}
+          </div>
+
           </div>
 
           {pwdError && <div className="error-text">{pwdError}</div>}
